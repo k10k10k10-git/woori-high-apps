@@ -3,6 +3,7 @@ import { auditedRemove as remove, auditedSet as set, auditedUpdate as update } f
 import { db } from "@/lib/firebase";
 import { paths } from "@/lib/paths";
 import {
+  limitSiteRequestText,
   normalizeSiteRequest,
   normalizeSiteRequestsRoot,
   unnotifiedResolvedRequests,
@@ -14,7 +15,7 @@ import { deleteSiteRequestAttachment, uploadSiteRequestAttachment } from "./atta
 export async function createSiteRequest(request: NewSiteRequest): Promise<string> {
   const target = push(ref(db, paths.siteRequests(request.ownerUid)));
   if (!target.key) throw new Error("요청 번호를 만들지 못했습니다.");
-  const { attachment, ...requestBody } = request;
+  const { attachment, ...requestBody } = limitSiteRequestText(request);
   let storedAttachment;
   try {
     storedAttachment = attachment
