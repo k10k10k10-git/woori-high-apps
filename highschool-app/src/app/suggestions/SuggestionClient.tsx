@@ -7,7 +7,7 @@ import LoginButton from "@/components/LoginButton";
 import { canAccessArea, describeRoles } from "@/features/portal/accessPolicy";
 import { prepareSiteRequestAttachment } from "@/features/suggestions/attachment";
 import { createSiteRequest } from "@/features/suggestions/db";
-import { canSendSiteRequest } from "@/features/suggestions/siteRequest";
+import { canSendSiteRequest, SITE_REQUEST_MAX } from "@/features/suggestions/siteRequest";
 
 type Draft = {
   category: string;
@@ -131,12 +131,12 @@ export default function SuggestionClient() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="제안 유형"><select value={draft.kind} onChange={(event) => update("kind", event.target.value)} className="form-control"><option>사이트 건의사항</option><option>오류 제보</option><option>사용법 문의</option><option>디자인 제안</option></select></Field>
               <Field label="화면 분류"><select value={draft.category} onChange={(event) => update("category", event.target.value)} className="form-control"><option>통합 홈</option><option>학기 운영</option><option>팀·주일 운영</option><option>수련회 행정</option><option>수련회 이가드</option><option>팀원·권한</option><option>기타</option></select></Field>
-              <Field label="제목" wide><input value={draft.title} onChange={(event) => update("title", event.target.value)} className="form-control" placeholder="예: 인원체크에서 취소 학생이 보여요" /></Field>
-              <Field label="현상·제안 내용" wide><textarea value={draft.description} onChange={(event) => update("description", event.target.value)} className="form-control min-h-32" placeholder="무엇이 불편했고 어떤 상황에서 발생했는지 적어 주세요." /></Field>
-              <Field label="페이지 이름 또는 주소"><input value={draft.page} onChange={(event) => update("page", event.target.value)} className="form-control" placeholder="예: 수련회 › 인원체크" /></Field>
+              <Field label="제목" wide><input value={draft.title} maxLength={SITE_REQUEST_MAX.title} onChange={(event) => update("title", event.target.value)} className="form-control" placeholder="예: 인원체크에서 취소 학생이 보여요" /></Field>
+              <Field label="현상·제안 내용" wide><textarea value={draft.description} maxLength={SITE_REQUEST_MAX.description} onChange={(event) => update("description", event.target.value)} className="form-control min-h-32" placeholder="무엇이 불편했고 어떤 상황에서 발생했는지 적어 주세요." /></Field>
+              <Field label="페이지 이름 또는 주소"><input value={draft.page} maxLength={SITE_REQUEST_MAX.page} onChange={(event) => update("page", event.target.value)} className="form-control" placeholder="예: 수련회 › 인원체크" /></Field>
               <Field label="중요도"><select value={draft.urgency} onChange={(event) => update("urgency", event.target.value)} className="form-control"><option>낮음</option><option>보통</option><option>높음</option><option>긴급 · 사역 진행 불가</option></select></Field>
-              <Field label="재현 방법" wide><textarea value={draft.reproduction} onChange={(event) => update("reproduction", event.target.value)} className="form-control min-h-24" placeholder="1. 어느 메뉴를 누르고  2. 무엇을 입력하면…" /></Field>
-              <Field label="원하는 결과" wide><textarea value={draft.expected} onChange={(event) => update("expected", event.target.value)} className="form-control min-h-24" placeholder="정상적이라면 어떻게 보여야 하는지 적어 주세요." /></Field>
+              <Field label="재현 방법" wide><textarea value={draft.reproduction} maxLength={SITE_REQUEST_MAX.reproduction} onChange={(event) => update("reproduction", event.target.value)} className="form-control min-h-24" placeholder="1. 어느 메뉴를 누르고  2. 무엇을 입력하면…" /></Field>
+              <Field label="원하는 결과" wide><textarea value={draft.expected} maxLength={SITE_REQUEST_MAX.expected} onChange={(event) => update("expected", event.target.value)} className="form-control min-h-24" placeholder="정상적이라면 어떻게 보여야 하는지 적어 주세요." /></Field>
               <Field label="스크린샷 첨부" wide><input key={fileInputKey} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { setAttachment(event.target.files?.[0] ?? null); setMessage(""); }} className="form-control file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold" /><p className="mt-1.5 text-[11px] text-slate-500">JPG·PNG·WEBP, 원본 12MB 이하. 전송할 때 최대 1600px·1.2MB로 줄여 요청 본문과 분리된 파일 저장소에 보관합니다.</p></Field>
             </div>
             <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-slate-50 px-4 text-sm text-slate-700"><input type="checkbox" checked={draft.anonymous} onChange={(event) => update("anonymous", event.target.checked)} className="h-4 w-4" />작성자 이름을 익명으로 표시</label>

@@ -47,6 +47,32 @@ export type NewSiteRequest = Omit<SiteRequest, "id" | "status" | "attachment" | 
   attachment?: PreparedSiteRequestAttachment;
 };
 
+/**
+ * 요청 글자 상한 — 입력 칸 maxLength, 저장 직전 자르기, 화면 표시(normalize)가 함께 쓴다.
+ * 운영 rtdb 규칙(우리틴즈 0166, 2026-12-10)의 상한(제목 1000·본문 5000·페이지 1000·이름 200·권한 1000)보다 작거나 같아야 한다.
+ * 넘으면 저장이 PERMISSION_DENIED 로 거절된다.
+ */
+export const SITE_REQUEST_MAX = {
+  title: 160,
+  description: 5000,
+  page: 300,
+  reproduction: 5000,
+  expected: 5000,
+  reporterName: 80,
+  roleLabel: 120,
+} as const;
+
+type LimitedField = keyof typeof SITE_REQUEST_MAX;
+
+/** 저장 직전에 글자 칸을 상한까지 자른다(붙여 넣기·프로필 이름처럼 입력 칸을 거치지 않는 값까지). */
+export function limitSiteRequestText<T extends Record<LimitedField, string>>(request: T): T {
+  const limited = { ...request };
+  for (const key of Object.keys(SITE_REQUEST_MAX) as LimitedField[]) {
+    limited[key] = request[key].slice(0, SITE_REQUEST_MAX[key]) as T[LimitedField];
+  }
+  return limited;
+}
+
 /** 짧은 제안도 유효하다. 제목과 본문이 비어 있지 않은지만 확인한다. */
 export function canSendSiteRequest(input: Pick<SiteRequest, "title" | "description">): boolean {
   return input.title.trim().length > 0 && input.description.trim().length > 0;
@@ -97,8 +123,8 @@ export function normalizeSiteRequest(ownerUid: string, id: string, value: unknow
   if (!value || typeof value !== "object") return null;
   const item = value as Partial<SiteRequest>;
   const createdAt = number(item.createdAt);
-  const title = text(item.title, 160).trim();
-  const description = text(item.description, 5000).trim();
+  const title = text(item.title, SITE_REQUEST_MAX.title).trim();
+  const description = text(item.description, SITE_REQUEST_MAX.description).trim();
   if (!createdAt || !title || !description) return null;
   const status: SiteRequestStatus = item.status === "resolved" ? "resolved" : "received";
   return {
@@ -108,13 +134,13 @@ export function normalizeSiteRequest(ownerUid: string, id: string, value: unknow
     category: text(item.category, 40) || "기타",
     title,
     description,
-    page: text(item.page, 300),
+    page: text(item.page, SITE_REQUEST_MAX.page),
     urgency: text(item.urgency, 40) || "보통",
-    reproduction: text(item.reproduction, 5000),
-    expected: text(item.expected, 5000),
+    reproduction: text(item.reproduction, SITE_REQUEST_MAX.reproduction),
+    expected: text(item.expected, SITE_REQUEST_MAX.expected),
     anonymous: item.anonymous === true,
-    reporterName: text(item.reporterName, 80),
-    roleLabel: text(item.roleLabel, 120),
+    reporterName: text(item.reporterName, SITE_REQUEST_MAX.reporterName),
+    roleLabel: text(item.roleLabel, SITE_REQUEST_MAX.roleLabel),
     createdAt,
     status,
     ...(attachment(ownerUid, id, item.attachment) ? { attachment: attachment(ownerUid, id, item.attachment) } : {}),
