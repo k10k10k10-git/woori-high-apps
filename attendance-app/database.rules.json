@@ -235,7 +235,20 @@
     "retreatPending": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {
-        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)"
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren()",
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 320"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "requestedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "iguardMembers": {
@@ -257,7 +270,104 @@
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)"
+        ".write": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren()",
+        "email": {
+          ".validate": "newData.isString() && newData.val().length <= 320"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "requestedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "siteRequests": {
+          ".validate": "newData.hasChildren()",
+          "$requestId": {
+              ".validate": "$requestId.matches(/^[-0-9A-Za-z_]{1,64}$/) && newData.hasChildren()",
+                "ownerUid": {
+                  ".validate": "newData.val() === $uid"
+                },
+                "kind": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                },
+                "category": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                },
+                "title": {
+                  ".validate": "newData.isString() && newData.val().length <= 1000"
+                },
+                "description": {
+                  ".validate": "newData.isString() && newData.val().length <= 5000"
+                },
+                "page": {
+                  ".validate": "newData.isString() && newData.val().length <= 1000"
+                },
+                "urgency": {
+                  ".validate": "newData.isString() && newData.val().length <= 100"
+                },
+                "reproduction": {
+                  ".validate": "newData.isString() && newData.val().length <= 5000"
+                },
+                "expected": {
+                  ".validate": "newData.isString() && newData.val().length <= 5000"
+                },
+                "anonymous": {
+                  ".validate": "newData.isBoolean()"
+                },
+                "reporterName": {
+                  ".validate": "newData.isString() && newData.val().length <= 200"
+                },
+                "roleLabel": {
+                  ".validate": "newData.isString() && newData.val().length <= 1000"
+                },
+                "createdAt": {
+                  ".validate": "newData.isNumber()"
+                },
+                "status": {
+                  ".validate": "newData.val() === 'received' || newData.val() === 'resolved'"
+                },
+                "resolvedAt": {
+                  ".validate": "newData.isNumber()"
+                },
+                "resolvedBy": {
+                  ".validate": "newData.isString() && newData.val().length <= 320"
+                },
+                "resolutionNote": {
+                  ".validate": "newData.isString() && newData.val().length <= 5000"
+                },
+                "notifiedAt": {
+                  ".validate": "newData.isNumber()"
+                },
+                "attachment": {
+                  ".validate": "newData.hasChildren()",
+                  "name": {
+                    ".validate": "newData.isString() && newData.val().length <= 200"
+                  },
+                  "type": {
+                    ".validate": "newData.val() === 'image/jpeg'"
+                  },
+                  "size": {
+                    ".validate": "newData.isNumber()"
+                  },
+                  "filePath": {
+                    ".validate": "newData.isString() && newData.val().length <= 1024"
+                  },
+                  "fileUrl": {
+                    ".validate": "newData.isString() && newData.val().length <= 4096 && (newData.val().matches(/^https:\\/\\/[a-z0-9]{20}\\.supabase\\.co\\/storage\\/v1\\/object\\/sign\\/highschool\\/site-requests\\/[A-Za-z0-9_-]+\\/[A-Za-z0-9_-]+\\/[A-Za-z0-9_-]+\\.[A-Za-z0-9]+\\?token=/) || newData.val().beginsWith('https://firebasestorage.googleapis.com/v0/b/woori-high.'))"
+                  },
+                  "$other": {
+                    ".validate": false
+                  }
+                },
+                "$other": {
+                  ".validate": false
+                }
+            }
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "retreats": {
