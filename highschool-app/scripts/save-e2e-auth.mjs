@@ -7,17 +7,24 @@
 //
 //   node scripts/save-e2e-auth.mjs
 //
-// 구글은 자동화 브라우저의 OAuth를 막는 경우가 있어, 설치된 실제 Chrome 채널과
-// 영구 프로필을 쓴다. 그래도 막히면 아래 안내대로 프로필을 재사용한다.
+// 구글은 자동화 브라우저의 OAuth를 막는 경우가 있어, 설치된 실제 브라우저와
+// 영구 프로필을 쓴다. 순서: CHROME_EXECUTABLE(직접 지정) → 에고라이트 → 크롬 →
+// (모두 없으면) Playwright의 Chrome 채널. 크롬을 지운 맥에서도 돌게 하려는 것(2026-12-15).
+// 그래도 막히면 아래 안내대로 프로필을 재사용한다.
 
 import { chromium } from "@playwright/test";
-import { writeFileSync, chmodSync, mkdirSync } from "node:fs";
+import { writeFileSync, chmodSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 const BASE_URL = process.env.E2E_BASE_URL || "https://woorihigh-app.vercel.app";
 const OUT = resolve(process.env.E2E_STORAGE_STATE || ".auth/user.json");
 const PROFILE = resolve(".auth/chrome-profile");
 const WAIT_MS = 5 * 60 * 1000;
+const BROWSER = [
+  process.env.CHROME_EXECUTABLE,
+  "/Applications/ego lite.app/Contents/MacOS/ego lite",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((p) => p && existsSync(p));
 
 mkdirSync(dirname(OUT), { recursive: true });
 mkdirSync(PROFILE, { recursive: true });
@@ -26,7 +33,7 @@ console.log(`\n창이 열리면 평소처럼 구글 로그인만 해주세요.`)
 console.log(`로그인이 감지되면 자동으로 저장하고 창을 닫습니다. (최대 5분 대기)\n`);
 
 const context = await chromium.launchPersistentContext(PROFILE, {
-  channel: "chrome",
+  ...(BROWSER ? { executablePath: BROWSER } : { channel: "chrome" }),
   headless: false,
   viewport: { width: 1280, height: 900 },
 });
