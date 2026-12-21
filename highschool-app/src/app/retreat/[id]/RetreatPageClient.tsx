@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowLeft, DotsThree, GearSix } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown, GearSix } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
@@ -104,6 +104,8 @@ function RetreatPageContent() {
   const [loading, setLoading] = useState(initialSnapshot?.retreat === undefined);
   const [loadError, setLoadError] = useState<"permission" | "failed" | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const moreGroupsRef = useRef<HTMLDetailsElement>(null);
+  const moreGroupsTriggerRef = useRef<HTMLElement>(null);
   const [editingSheet, setEditingSheet] = useState(false);
   const editingSheetRef = useRef(false);
   const [sheetForm, setSheetForm] = useState({ name: "", sheetUrl: "" });
@@ -116,6 +118,23 @@ function RetreatPageContent() {
   useEffect(() => {
     editingSheetRef.current = editingSheet;
   }, [editingSheet]);
+
+  useEffect(() => {
+    function dismissMoreGroups(event: PointerEvent) {
+      const menu = moreGroupsRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", dismissMoreGroups);
+    return () => document.removeEventListener("pointerdown", dismissMoreGroups);
+  }, []);
+
+  function closeMoreGroups() {
+    if (moreGroupsRef.current) moreGroupsRef.current.open = false;
+    moreGroupsTriggerRef.current?.focus();
+  }
 
   useEffect(() => {
     if (!mountedTabsRef.current.has(tab)) {
@@ -282,7 +301,7 @@ function RetreatPageContent() {
             </div>
 
             {/* 대그룹 탭 */}
-            <div className="flex gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
+            <div className="retreat-group-tabs flex flex-wrap gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
               {primaryGroups.map((g) => {
                 const isActive = g.label === activeGroup.label;
                 return (
@@ -299,22 +318,35 @@ function RetreatPageContent() {
                 );
               })}
               {moreGroups.length > 0 && (
-                <details className="retreat-more-groups relative shrink-0">
-                  <summary className="workspace-group-tab flex cursor-pointer list-none items-center gap-1">
-                    <DotsThree aria-hidden="true" size={17} weight="bold" /> 더보기
+                <details
+                  ref={moreGroupsRef}
+                  className="retreat-more-groups relative shrink-0"
+                  onBlur={(event) => {
+                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                      event.currentTarget.open = false;
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && event.currentTarget.open) {
+                      event.stopPropagation();
+                      closeMoreGroups();
+                    }
+                  }}
+                >
+                  <summary ref={moreGroupsTriggerRef} className="workspace-group-tab flex cursor-pointer list-none items-center gap-1">
+                    더보기 <CaretDown aria-hidden="true" size={13} weight="bold" />
                   </summary>
                   <div className="retreat-more-groups__menu">
                     {moreGroups.map((group) => (
                       <button
                         key={group.label}
                         type="button"
-                        onClick={(event) => {
+                        onClick={() => {
                           setTab(group.tabs[0].idx);
-                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          closeMoreGroups();
                         }}
                       >
-                        <strong>{group.label}</strong>
-                        <span>{group.tabs.map((item) => item.label).join(" · ")}</span>
+                        {group.label}
                       </button>
                     ))}
                   </div>
