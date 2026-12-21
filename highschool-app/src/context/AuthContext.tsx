@@ -86,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             isMainAdmin,
             hasRetreatAdmin: retreatAdmin != null,
             retreatAdminRole: retreatAdmin && typeof retreatAdmin === "object" ? retreatAdmin.role : undefined,
+            retreatAdminIguardFullAccess: retreatAdmin?.iguardFullAccess,
             hasIguardMember: iguardMember != null,
             iguardRole: iguardRoleSnap.val(),
             semesterRole: roleSource?.semesterRole,
