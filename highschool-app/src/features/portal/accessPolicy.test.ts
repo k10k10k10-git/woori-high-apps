@@ -232,6 +232,23 @@ describe("두 축을 각자 적용한다", () => {
 
 // ─── DB 값 해석 (하위호환이 핵심) ─────────────────────────────
 describe("resolveMinistryRoles — 기존 구성원이 권한을 잃지 않는다", () => {
+  it("계정별 이가드 승인으로 기획·정보를 열고 행정 권한을 보존한다", () => {
+    const source = {
+      isMainAdmin: false, hasRetreatAdmin: true, hasIguardMember: false,
+      semesterRole: "adminTeam", retreatRole: "adminTeam",
+    };
+    const approved = resolveMinistryRoles({ ...source, retreatAdminIguardFullAccess: true });
+    expect(iguardScopeOf(approved)).toBe("all");
+    expect(canEditArea("retreat-admin", approved)).toBe(true);
+    expect(canDestroyRetreat(approved)).toBe(false);
+    expect(canManageRolesOf(approved)).toBe(false);
+    expect(iguardScopeOf(resolveMinistryRoles(source))).toBe("execution");
+    expect(iguardScopeOf(resolveMinistryRoles({ ...source, retreatAdminIguardFullAccess: "true" }))).toBe("execution");
+    expect(iguardScopeOf(resolveMinistryRoles({
+      ...source, retreatRole: "fieldStaff", retreatAdminIguardFullAccess: true,
+    }))).toBe("execution");
+  });
+
   it("admins 노드가 최우선이다", () => {
     expect(resolveMinistryRoles({ isMainAdmin: true, hasRetreatAdmin: false, hasIguardMember: false }))
       .toEqual({ semester: "superAdmin", retreat: "superAdmin" });

@@ -48,7 +48,11 @@ export type RetreatRole =
   | "pastor"      // 교역자
   | "superAdmin"; // 통합관리자
 
-export type MinistryRoles = { semester: SemesterRole; retreat: RetreatRole };
+export type MinistryRoles = {
+  semester: SemesterRole;
+  retreat: RetreatRole;
+  iguardFullAccess?: true;
+};
 
 export const NO_ROLES: MinistryRoles = { semester: "none", retreat: "none" };
 
@@ -248,6 +252,7 @@ export function ownSundayTeam(roles: MinistryRoles, assignedTeamKeys?: readonly 
 }
 
 export function iguardScopeOf(roles: MinistryRoles): IguardScope {
+  if (roles.retreat === "adminTeam" && roles.iguardFullAccess) return "all";
   return RETREAT_CAPS[roles.retreat].field;
 }
 
@@ -354,6 +359,8 @@ export type RoleSource = {
   hasRetreatAdmin: boolean;
   /** 레거시 단일 역할 (retreatAdmins/{uid}.role) */
   retreatAdminRole?: unknown;
+  /** 행정팀의 이가드 기획·정보 탭 부여 (retreatAdmins/{uid}.iguardFullAccess) */
+  retreatAdminIguardFullAccess?: unknown;
   hasIguardMember: boolean;
   iguardRole?: unknown;
   /** 두 축 역할 — 없으면 레거시에서 파생한다 */
@@ -372,11 +379,15 @@ export function resolveMinistryRoles(input: RoleSource): MinistryRoles {
   if (input.isMainAdmin) return { semester: "superAdmin", retreat: "superAdmin" };
 
   const legacy = legacyRolesFrom(input);
+  const retreat = isRetreatRole(input.retreatRole) && input.retreatRole !== "superAdmin"
+    ? input.retreatRole : legacy.retreat;
+  const iguardFullAccess = input.hasRetreatAdmin && retreat === "adminTeam"
+    && input.retreatAdminIguardFullAccess === true;
   return {
     semester: isSemesterRole(input.semesterRole) && input.semesterRole !== "superAdmin"
       ? input.semesterRole : legacy.semester,
-    retreat: isRetreatRole(input.retreatRole) && input.retreatRole !== "superAdmin"
-      ? input.retreatRole : legacy.retreat,
+    retreat,
+    ...(iguardFullAccess ? { iguardFullAccess: true } : {}),
   };
 }
 
