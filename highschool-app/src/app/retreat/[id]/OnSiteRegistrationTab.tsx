@@ -60,8 +60,6 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setLoading(true);
-    setLoadError(null);
     const unsubClasses = subscribeToRetreatClassesByYear(retreat.id, retreat.year, (classesRaw) => {
       const students: ClassStudent[] = [];
       Object.entries(classesRaw).forEach(([classKey, cd]) => {

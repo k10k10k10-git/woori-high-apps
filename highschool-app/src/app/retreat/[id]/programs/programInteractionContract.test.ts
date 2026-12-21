@@ -89,7 +89,7 @@ describe("program preparation interaction contract", () => {
     const client = source("src/app/retreat/[id]/programs/ProgramPreparationClient.tsx");
     const localNavigation = client.slice(
       client.indexOf("function goToProgram"),
-      client.indexOf("const { user, loading: authLoading"),
+      client.indexOf("function handleTabKeyDown"),
     );
     expect(localNavigation).toContain("window.history.pushState");
     expect(localNavigation).toContain("window.history.replaceState");

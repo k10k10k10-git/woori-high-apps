@@ -1,4 +1,5 @@
 "use client";
+import { eventTimeMs } from "@/lib/eventTime";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { Retreat, Room, Group, Student, Participant, TeacherAttendance, PartialAttendance } from "@/lib/types";
 import { clearRooms, clearRoomAssignments, saveRooms, subscribeToRooms, subscribeToGroups, subscribeToRetreatStudentsByYear, subscribeToParticipants, subscribeToCellColors, subscribeToTeachers, subscribeToPartialAttendances, getRoomsBackups, restoreRoomsBackup } from "@/lib/db";
@@ -117,11 +118,8 @@ export default function RoomsTab({ retreat }: Props) {
   }
 
   useEffect(() => {
-    setLoading(true);
     initialLoaded.current = false;
     const unsubs: (() => void)[] = [];
-
-    setLoadError(null);
     // 출석부 학생 변경도 열린 방배정 화면에 즉시 반영한다.
     unsubs.push(subscribeToRetreatStudentsByYear(retreat.id, retreat.year, stds => {
       studentsBaseRef.current = stds;
@@ -616,8 +614,8 @@ export default function RoomsTab({ retreat }: Props) {
     }
   }
 
-  function addRoom() {
-    const id = `r_${Date.now()}`;
+  function addRoom(createdAt: number) {
+    const id = `r_${createdAt}`;
     const dong = newRoom.dong.trim();
     setRooms(prev => [...prev, {
       id,
@@ -820,6 +818,7 @@ export default function RoomsTab({ retreat }: Props) {
       </div>
 
       <RoomAutoAssignPanel
+        key={retreat.id}
         retreatId={retreat.id}
         roomCount={rooms.length}
         studentCount={roomAutoStudents.length}
@@ -861,7 +860,7 @@ export default function RoomsTab({ retreat }: Props) {
                 onChange={e => setNewRoom(p => ({...p, capacity: e.target.value}))} />
             </div>
             <div className="flex gap-2 mt-4">
-              <button onClick={addRoom} className="btn-primary flex-1 justify-center">추가</button>
+              <button onClick={(event) => addRoom(eventTimeMs(event))} className="btn-primary flex-1 justify-center">추가</button>
               <button onClick={() => setShowAddRoom(false)} className="btn-secondary flex-1 justify-center">취소</button>
             </div>
           </div>

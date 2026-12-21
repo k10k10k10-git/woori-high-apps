@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowsClockwise, ClipboardText, Copy, Eye, EyeSlash, IdentificationCard } from "@phosphor-icons/react";
 import { Cancellation, Retreat, TeacherAttendance } from "@/lib/types";
 import { subscribeToCancellations, subscribeToTeachers, subscribeToTeacherIdNumbers, updateTeacherIdNumber } from "@/lib/db";
@@ -26,40 +26,42 @@ interface Props {
 
 export default function InsuranceTab({ retreat }: Props) {
   const { toast } = useUI();
-  const [studentEntries, setStudentEntries] = useState<StudentEntry[]>([]);
   const [sheetStudentEntries, setSheetStudentEntries] = useState<StudentEntry[]>([]);
   const [teachers, setTeachers] = useState<TeacherAttendance[]>([]);
   const [teacherIdNumbers, setTeacherIdNumbers] = useState<Record<string, string>>({});
   const [cancellations, setCancellations] = useState<Cancellation[]>([]);
   const [teacherRows, setTeacherRows] = useState<TeacherRow[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(retreat.sheetId));
   const [error, setError] = useState("");
   const [showIds, setShowIds] = useState(false);
   const [buFilter, setBuFilter] = useState("전체");
   const [idColName, setIdColName] = useState("");
   const [sheetRefreshGeneration, setSheetRefreshGeneration] = useState(0);
 
-  useEffect(() => {
-    setLoading(true);
+  const sheetRequest = JSON.stringify([retreat.sheetId, retreat.sheetGid, sheetRefreshGeneration]);
+  const [lastSheetRequest, setLastSheetRequest] = useState(sheetRequest);
+  if (sheetRequest !== lastSheetRequest) {
+    setLastSheetRequest(sheetRequest);
+    setLoading(Boolean(retreat.sheetId));
     setError("");
-    let active = true;
-    if (retreat.sheetId) {
-      void (async () => {
-        try {
-        const result = await fetchInsuranceFromSheet(retreat.sheetId, retreat.sheetGid);
-          if (!active) return;
-          setSheetStudentEntries(result.entries);
-          setIdColName(result.idCol);
-        } catch (error) {
-          if (active) setError(error instanceof Error ? error.message : "오류가 발생했습니다.");
-        } finally {
-          if (active) setLoading(false);
-        }
-      })();
-    } else {
+    if (!retreat.sheetId) {
       setSheetStudentEntries([]);
-      setLoading(false);
+      setIdColName("");
     }
+  }
+
+  useEffect(() => {
+    if (!retreat.sheetId) return;
+    let active = true;
+    void fetchInsuranceFromSheet(retreat.sheetId, retreat.sheetGid).then((result) => {
+      if (!active) return;
+      setSheetStudentEntries(result.entries);
+      setIdColName(result.idCol);
+    }).catch((error: unknown) => {
+      if (active) setError(error instanceof Error ? error.message : "오류가 발생했습니다.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, [retreat.sheetGid, retreat.sheetId, sheetRefreshGeneration]);
 
@@ -73,16 +75,19 @@ export default function InsuranceTab({ retreat }: Props) {
     return () => unsubs.forEach((unsubscribe) => unsubscribe());
   }, [retreat.id]);
 
-  useEffect(() => {
-    setStudentEntries(excludeCancelledInsuranceStudents(sheetStudentEntries, cancellations));
-  }, [cancellations, sheetStudentEntries]);
+  const studentEntries = useMemo(
+    () => excludeCancelledInsuranceStudents(sheetStudentEntries, cancellations),
+    [sheetStudentEntries, cancellations],
+  );
 
-  useEffect(() => {
-    setTeacherRows((previous) => excludeAbsentInsuranceTeachers(teachers)
+  const [teacherSource, setTeacherSource] = useState({ teacherIdNumbers, teachers });
+  if (teacherSource.teacherIdNumbers !== teacherIdNumbers || teacherSource.teachers !== teachers) {
+    setTeacherSource({ teacherIdNumbers, teachers });
+    setTeacherRows(excludeAbsentInsuranceTeachers(teachers)
       .sort((a, b) => a.bu.localeCompare(b.bu) || a.classKey.localeCompare(b.classKey, "ko"))
       .map((teacher) => {
         const idNumber = teacherIdNumbers[teacher.id] || "";
-        const old = previous.find((row) => row.id === teacher.id);
+        const old = teacherRows.find((row) => row.id === teacher.id);
         return {
           ...teacher,
           idNumber,
@@ -90,7 +95,7 @@ export default function InsuranceTab({ retreat }: Props) {
           saving: old?.saving ?? false,
         };
       }));
-  }, [teacherIdNumbers, teachers]);
+  }
 
   async function saveTeacherIdNumber(teacherId: string, idNumber: string) {
     setTeacherRows(prev => prev.map(t => t.id === teacherId ? { ...t, saving: true } : t));

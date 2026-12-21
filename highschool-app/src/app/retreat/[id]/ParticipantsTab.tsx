@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { ArrowsClockwise, CloudArrowDown, Database, ShieldCheck } from "@phosphor-icons/react";
 import { Retreat, Participant, Student, SyncDuplicateGroup } from "@/lib/types";
 import { fetchSheetParticipants } from "@/lib/sheetsParser";
@@ -31,7 +31,7 @@ export default function ParticipantsTab({ retreat }: Props) {
   const [participants, setParticipants] = useState<Record<string, Participant>>({});
   const [students, setStudents] = useState<Record<string, Student>>({});
   const [cellColors, setCellColorsState] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [search, setSearch] = useState("");
   const [buFilter, setBuFilter] = useState<string>("전체");
@@ -43,17 +43,23 @@ export default function ParticipantsTab({ retreat }: Props) {
   const [showDuplicates, setShowDuplicates] = useState(false);
   const [bulkPlan, setBulkPlan] = useState<ParticipantBulkPlan | null>(null);
 
-  const loadData = useCallback(async () => {
+  const [desktopLayout, setDesktopLayout] = useState(isDesktop);
+  if (desktopLayout !== isDesktop) {
+    setDesktopLayout(isDesktop);
     setLoading(true);
     setError("");
-    try {
-      const [pData, sData, savedDups] = await Promise.all([
-        isDesktop ? getParticipantsWithContacts(retreat.id) : getParticipants(retreat.id),
-        getRetreatStudentsByYear(retreat.id, retreat.year),
-        // 중복 후보는 retreatsPrivate에 있어 조회 전용 역할(스탭팀장·이가드팀)에게는 닫혀 있다.
-        // 보조 정보라 실패해도 명단 자체는 보여야 한다 — 여기서 삼키고 빈 목록으로 진행한다.
-        getSyncDuplicates(retreat.id).catch(() => []),
-      ]);
+  }
+
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      isDesktop ? getParticipantsWithContacts(retreat.id) : getParticipants(retreat.id),
+      getRetreatStudentsByYear(retreat.id, retreat.year),
+      // 중복 후보는 retreatsPrivate에 있어 조회 전용 역할(스탭팀장·이가드팀)에게는 닫혀 있다.
+      // 보조 정보라 실패해도 명단 자체는 보여야 한다 — 여기서 삼키고 빈 목록으로 진행한다.
+      getSyncDuplicates(retreat.id).catch(() => []),
+    ]).then(([pData, sData, savedDups]) => {
+      if (!active) return;
       setParticipants(pData);
       setStudents(sData);
       // participantKey가 없는 옛 형식 중복 데이터(이번 기능 추가 이전 동기화분)는
@@ -71,15 +77,11 @@ export default function ParticipantsTab({ retreat }: Props) {
         return foundKey ? { ...d, participantKey: foundKey } : d;
       });
       setDuplicates(resolvedDups);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "참가자 데이터를 불러오지 못했습니다.");
-    } finally {
-      setLoading(false);
-    }
-  }, [isDesktop, retreat.id, retreat.year]);
-
-  useEffect(() => {
-    void loadData();
+    }).catch((e: unknown) => {
+      if (active) setError(e instanceof Error ? e.message : "참가자 데이터를 불러오지 못했습니다.");
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     const subscribeParticipants = isDesktop ? subscribeToParticipantsWithContacts : subscribeToParticipants;
     const unsubParticipants = subscribeParticipants(retreat.id, setParticipants,
       e => setError(prev => prev || `참가자 구독 실패: ${e.message}`));
@@ -87,8 +89,8 @@ export default function ParticipantsTab({ retreat }: Props) {
       e => setError(prev => prev || `출석부 학생 구독 실패: ${e.message}`));
     const unsubColors = subscribeToCellColors(retreat.id, setCellColorsState,
       e => setError(prev => prev || `구독 실패: ${e.message}`));
-    return () => { unsubParticipants(); unsubStudents(); unsubColors(); };
-  }, [isDesktop, loadData, retreat.id, retreat.year]);
+    return () => { active = false; unsubParticipants(); unsubStudents(); unsubColors(); };
+  }, [isDesktop, retreat.id, retreat.year]);
 
   async function prepareSheetSync() {
     if (!retreat.sheetId) {

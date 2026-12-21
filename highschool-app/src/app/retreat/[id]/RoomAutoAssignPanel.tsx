@@ -70,12 +70,6 @@ export default function RoomAutoAssignPanel({
   const targetAdultCount = adultCount - (settings.includeStaff ? 0 : staffCount);
 
   useEffect(() => {
-    setSettings({ ...DEFAULT_ROOM_AUTO_ASSIGN_SETTINGS, classPins: [] });
-    setSelectedClassKey("");
-    setSelectedRoomId("");
-    setConfigLoading(true);
-    setConfigNotice(null);
-    setConfigError(null);
     return subscribeToRoomAutoAssignConfig(retreatId, config => {
       if (!config) {
         setConfigLoading(false);

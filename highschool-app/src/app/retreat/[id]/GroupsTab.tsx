@@ -1,4 +1,5 @@
 "use client";
+import { eventTimeMs } from "@/lib/eventTime";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { X } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
@@ -118,11 +119,8 @@ export default function GroupsTab({ retreat }: Props) {
   }
 
   useEffect(() => {
-    setLoading(true);
     initialLoaded.current = false;
     const unsubs: (() => void)[] = [];
-
-    setLoadError(null);
     // 출석부 학생 변경도 열린 조편성 화면에 즉시 반영한다.
     unsubs.push(subscribeToRetreatStudentsByYear(retreat.id, retreat.year, stds => {
       studentsBaseRef.current = stds;
@@ -632,9 +630,9 @@ export default function GroupsTab({ retreat }: Props) {
     }
   }
 
-  function addGroup() {
+  function addGroup(createdAt: number) {
     if (!canEditRetreat) return;
-    const id = `g_${Date.now()}`;
+    const id = `g_${createdAt}`;
     const g: Group = {
       id,
       name: newGroup.name || `${groups.length + 1}조`,
@@ -802,7 +800,7 @@ export default function GroupsTab({ retreat }: Props) {
                 onChange={e => setNewGroup(p => ({...p, leader: e.target.value}))} /></label>
             </div>
             <div className="flex gap-2 mt-4">
-              <button type="button" onClick={addGroup} className="btn-primary flex-1 justify-center">추가</button>
+              <button type="button" onClick={(event) => addGroup(eventTimeMs(event))} className="btn-primary flex-1 justify-center">추가</button>
               <button type="button" onClick={() => setShowAddGroup(false)} className="btn-secondary flex-1 justify-center">취소</button>
             </div>
         </OverlayShell>
@@ -846,6 +844,7 @@ export default function GroupsTab({ retreat }: Props) {
         {/* Auto Assign Panel */}
         <div className="lg:col-span-1">
           <AutoAssignPanel
+            key={retreat.id}
             retreatId={retreat.id}
             participants={participants}
             teachers={allTeachers}

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, CheckCircle, Plus, X } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import OverlayShell from "@/components/OverlayShell";
 import { useUI } from "@/context/UIContext";
 import { seoulDateKey } from "@/features/portal/dailyMinistryMessage";
@@ -33,7 +33,11 @@ export default function ProgramMeetingMode({ program, posts, canEdit, initialMee
   const requestedMeetingMissing = selectedId === initialMeetingId && Boolean(initialMeetingId) && !meetings.some((meeting) => meeting.id === initialMeetingId);
   const selected = requestedMeetingMissing ? null : meetings.find((meeting) => meeting.id === selectedId) ?? meetings[0] ?? null;
 
-  useEffect(() => setCloseConfirm(false), [selected?.id]);
+  const [confirmMeetingId, setConfirmMeetingId] = useState(selected?.id);
+  if (confirmMeetingId !== selected?.id) {
+    setConfirmMeetingId(selected?.id);
+    setCloseConfirm(false);
+  }
 
   function requestClose() {
     if (busy || creating) {

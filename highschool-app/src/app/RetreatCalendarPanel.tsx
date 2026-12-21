@@ -103,10 +103,12 @@ export default function RetreatCalendarPanel({
   const [editNote,  setEditNote]  = useState("");
 
   // 수련회 전환 시 폼 초기화
-  useEffect(() => {
+  const [periodRetreatId, setPeriodRetreatId] = useState(retreat?.id);
+  if (periodRetreatId !== retreat?.id) {
+    setPeriodRetreatId(retreat?.id);
     setShowPeriodForm(false);
     setEditingPeriodId(null);
-  }, [retreat?.id]);
+  }
 
   // 마일스톤(준비 일정)은 전역 공유 — 선택된 수련회와 무관하게 항상 구독.
   useEffect(() => {

@@ -49,17 +49,16 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
     return m;
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const [classesRaw, partsMap, colors, existingCancellations, partials] = await Promise.all([
-        getRetreatClassesByYear(retreat.id, retreat.year),
-        getParticipants(retreat.id),
-        getCellColors(retreat.id),
-        getCancellations(retreat.id),
-        getPartialAttendances(retreat.id),
-      ]);
+  useEffect(() => {
+    let active = true;
+    void Promise.all([
+      getRetreatClassesByYear(retreat.id, retreat.year),
+      getParticipants(retreat.id),
+      getCellColors(retreat.id),
+      getCancellations(retreat.id),
+      getPartialAttendances(retreat.id),
+    ]).then(async ([classesRaw, partsMap, colors, existingCancellations, partials]) => {
+      if (!active) return;
       setParticipants(Object.values(partsMap));
       setCellColorsState(colors);
       setPartialMap(buildPartialMap(partials));
@@ -88,15 +87,11 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
           });
         }
       }
-    } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [retreat.id, retreat.year]);
-
-  useEffect(() => {
-    void load();
+    }).catch((e: unknown) => {
+      if (active) setLoadError(e instanceof Error ? e.message : String(e));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     const unsubColors = subscribeToCellColors(retreat.id, setCellColorsState,
       e => setLoadError(prev => prev ?? `구독 실패 - ${e.message}`));
     const unsubParts = subscribeToParticipants(retreat.id, (parts) => {
@@ -108,8 +103,8 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
     const unsubClasses = subscribeToRetreatClassesByYear(retreat.id, retreat.year, (next) => {
       setClasses(buildClassInfos(next));
     }, e => setLoadError(prev => prev ?? `출석부 반 구독 실패 - ${e.message}`));
-    return () => { unsubColors(); unsubParts(); unsubPartial(); unsubClasses(); };
-  }, [load, retreat.id, retreat.year]);
+    return () => { active = false; unsubColors(); unsubParts(); unsubPartial(); unsubClasses(); };
+  }, [retreat.id, retreat.year]);
 
   // 선택한 부의 클래스만
   const visibleClasses = useMemo(() => {

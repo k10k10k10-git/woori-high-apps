@@ -60,26 +60,6 @@ export default function AutoAssignPanel({ retreatId, participants, teachers, stu
   const [configError, setConfigError] = useState<string | null>(null);
 
   useEffect(() => {
-    setConfigLoading(true);
-    setConfigNotice(null);
-    setConfigError(null);
-    setScope("all");
-    // 다른 수련회로 이동했을 때 직전 수련회의 설정이 잠깐이라도 섞이지 않게 먼저 초기화한다.
-    setGroupCount1bu(10);
-    setGroupCount2bu(10);
-    setRules({ ...DEFAULT_AUTO_ASSIGN_RULES });
-    setStudentConflicts([]);
-    setTeacherConflicts([]);
-    setTeacherStudentConflicts([]);
-    setClassConflicts([]);
-    setClassAffinities([]);
-    setLeaderEntries1(Array.from({ length: 20 }, emptyLeaderEntry));
-    setLeaderEntries2(Array.from({ length: 20 }, emptyLeaderEntry));
-    setNewSC({ a: emptyPicker(), b: emptyPicker() });
-    setNewTC({ a: emptyTpicker(), b: emptyTpicker() });
-    setNewTSC({ teacher: emptyTpicker(), student: emptyPicker() });
-    setNewCC({ a: emptyClsPick(), b: emptyClsPick() });
-    setNewCA({ a: emptyClsPick(), b: emptyClsPick() });
     return subscribeToAutoAssignConfig(retreatId, config => {
       if (!config) {
         setConfigLoading(false);

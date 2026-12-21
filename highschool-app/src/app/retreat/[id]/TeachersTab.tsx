@@ -97,8 +97,6 @@ export default function TeachersTab({ retreat }: Props) {
   const [importing, setImporting] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    setLoadError(null);
     return subscribeToTeachers(retreat.id, (list) => {
       setTeachers(list.sort((a, b) => {
         if (a.bu !== b.bu) return a.bu < b.bu ? -1 : 1;

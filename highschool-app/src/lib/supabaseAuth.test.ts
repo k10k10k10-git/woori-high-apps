@@ -186,7 +186,7 @@ describe("이메일 로그인", () => {
 
   it("Google 로그인은 주소를 받아 직접 연다: 데스크톱 틀 안이면 바깥 창을 보낸다(2026-11-12 403 회귀)", async () => {
     const { instance, client } = setup();
-    const signInWithOAuth = vi.fn(async (_input: unknown) => ({ data: { provider: "google", url: "https://example.supabase.co/auth/v1/authorize?provider=google" }, error: null }));
+    const signInWithOAuth = vi.fn(async () => ({ data: { provider: "google", url: "https://example.supabase.co/auth/v1/authorize?provider=google" }, error: null }));
     (client.auth as Record<string, unknown>).signInWithOAuth = signInWithOAuth;
     const top = { location: { origin: "https://woorihigh-app.vercel.app", pathname: "/teams", search: "?tab=a", assign: vi.fn() } } as Record<string, unknown>;
     top.top = top;
