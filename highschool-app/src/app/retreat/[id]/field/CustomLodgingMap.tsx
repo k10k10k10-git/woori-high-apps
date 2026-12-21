@@ -104,10 +104,8 @@ export default function CustomLodgingMap({
     setPageCount(count);
   }, []);
 
-  useEffect(() => {
-    if (!mapId && maps[0]) setMapId(maps[0].id);
-    if (map && page > (map.pageCount || pageCount)) setPage(1);
-  }, [map, mapId, maps, page, pageCount]);
+  if (!mapId && map) setMapId(map.id);
+  if (map && page > (map.pageCount || pageCount)) setPage(1);
 
   const mapRooms = useMemo(() => {
     if (!map) return [];

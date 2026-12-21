@@ -97,6 +97,8 @@ export default function AttendanceGrid({
   const groups = useMemo(() => monthGroups(sessions), [sessions]);
   const sections = useMemo(() => memberSections(members), [members]);
   const selectedAttendance = attendanceByScope[scope];
+  const menuEntry = openCell ? selectedAttendance[openCell.sessId]?.[openCell.appKey] : undefined;
+  const menuStatus = menuEntry ? normalizeAttendanceStatus(menuEntry.s) : null;
   const columnCount = sessions.length + (teamOverviewOnly ? 5 : 8);
   const completionScopes = teamOverviewOnly ? ["team"] as const : ["team", "training"] as const;
 
@@ -284,29 +286,23 @@ export default function AttendanceGrid({
 
       {/* 메뉴는 body로 포털 — 표의 overflow에 잘리지 않는다 */}
       {openCell && menuAt && typeof document !== "undefined" && createPortal(
-        (() => {
-          const entry = selectedAttendance[openCell.sessId]?.[openCell.appKey];
-          const displayStatus = entry ? normalizeAttendanceStatus(entry.s) : null;
-          return (
-            <div ref={menuRef} role="menu"
-              style={{ left: menuAt.left, top: menuAt.top, width: 148 }}
-              className="fixed z-50 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-              {EDITABLE_ATTENDANCE_STATUSES.map((status) => (
-                <button key={status} role="menuitem"
-                  onClick={() => { onMark(openCell.appKey, openCell.sessId, status); closeMenu(); }}
-                  className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs font-medium hover:bg-slate-50 ${displayStatus === status ? MARK[status].cell : "text-slate-500"}`}>
-                  {MARK[status].text} {status}{displayStatus === status ? " (현재)" : ""}
-                </button>
-              ))}
-              {entry && (
-                <button role="menuitem" onClick={() => { onClear(openCell.appKey, openCell.sessId); closeMenu(); }}
-                  className="block w-full rounded-lg px-2 py-1.5 text-left text-xs text-slate-400 hover:bg-slate-50">
-                  ⌫ 기록 지우기
-                </button>
-              )}
-            </div>
-          );
-        })(),
+        <div ref={menuRef} role="menu"
+          style={{ left: menuAt.left, top: menuAt.top, width: 148 }}
+          className="fixed z-50 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+          {EDITABLE_ATTENDANCE_STATUSES.map((status) => (
+            <button key={status} role="menuitem"
+              onClick={() => { onMark(openCell.appKey, openCell.sessId, status); closeMenu(); }}
+              className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs font-medium hover:bg-slate-50 ${menuStatus === status ? MARK[status].cell : "text-slate-500"}`}>
+              {MARK[status].text} {status}{menuStatus === status ? " (현재)" : ""}
+            </button>
+          ))}
+          {menuEntry && (
+            <button role="menuitem" onClick={() => { onClear(openCell.appKey, openCell.sessId); closeMenu(); }}
+              className="block w-full rounded-lg px-2 py-1.5 text-left text-xs text-slate-400 hover:bg-slate-50">
+              ⌫ 기록 지우기
+            </button>
+          )}
+        </div>,
         document.body,
       )}
     </div>

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowLeft, DotsThree, GearSix } from "@phosphor-icons/react";
+import { ArrowLeft, CaretDown, GearSix } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
@@ -104,6 +104,8 @@ function RetreatPageContent() {
   const [loading, setLoading] = useState(initialSnapshot?.retreat === undefined);
   const [loadError, setLoadError] = useState<"permission" | "failed" | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const moreGroupsRef = useRef<HTMLDetailsElement>(null);
+  const moreGroupsTriggerRef = useRef<HTMLElement>(null);
   const [editingSheet, setEditingSheet] = useState(false);
   const editingSheetRef = useRef(false);
   const [sheetForm, setSheetForm] = useState({ name: "", sheetUrl: "" });
@@ -116,6 +118,23 @@ function RetreatPageContent() {
   useEffect(() => {
     editingSheetRef.current = editingSheet;
   }, [editingSheet]);
+
+  useEffect(() => {
+    function dismissMoreGroups(event: PointerEvent) {
+      const menu = moreGroupsRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", dismissMoreGroups);
+    return () => document.removeEventListener("pointerdown", dismissMoreGroups);
+  }, []);
+
+  function closeMoreGroups() {
+    if (moreGroupsRef.current) moreGroupsRef.current.open = false;
+    moreGroupsTriggerRef.current?.focus();
+  }
 
   useEffect(() => {
     if (!mountedTabsRef.current.has(tab)) {
@@ -282,7 +301,7 @@ function RetreatPageContent() {
             </div>
 
             {/* 대그룹 탭 */}
-            <div className="flex gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
+            <div className="retreat-group-tabs flex flex-wrap gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
               {primaryGroups.map((g) => {
                 const isActive = g.label === activeGroup.label;
                 return (
@@ -299,22 +318,35 @@ function RetreatPageContent() {
                 );
               })}
               {moreGroups.length > 0 && (
-                <details className="retreat-more-groups relative shrink-0">
-                  <summary className="workspace-group-tab flex cursor-pointer list-none items-center gap-1">
-                    <DotsThree aria-hidden="true" size={17} weight="bold" /> 더보기
+                <details
+                  ref={moreGroupsRef}
+                  className="retreat-more-groups relative shrink-0"
+                  onBlur={(event) => {
+                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                      event.currentTarget.open = false;
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && event.currentTarget.open) {
+                      event.stopPropagation();
+                      closeMoreGroups();
+                    }
+                  }}
+                >
+                  <summary ref={moreGroupsTriggerRef} className="workspace-group-tab flex cursor-pointer list-none items-center gap-1">
+                    더보기 <CaretDown aria-hidden="true" size={13} weight="bold" />
                   </summary>
                   <div className="retreat-more-groups__menu">
                     {moreGroups.map((group) => (
                       <button
                         key={group.label}
                         type="button"
-                        onClick={(event) => {
+                        onClick={() => {
                           setTab(group.tabs[0].idx);
-                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          closeMoreGroups();
                         }}
                       >
-                        <strong>{group.label}</strong>
-                        <span>{group.tabs.map((item) => item.label).join(" · ")}</span>
+                        {group.label}
                       </button>
                     ))}
                   </div>
@@ -430,35 +462,35 @@ function RetreatPageContent() {
           {/* 방문한 탭은 모두 마운트 후 유지한다. 첫 방문에만 준비하고 재방문은 즉시 복귀한다. */}
           {mountedTabs.has(TAB_IDX.PARTICIPANTS) && (
             <div style={{ display: effectiveTab === TAB_IDX.PARTICIPANTS ? "block" : "none" }}>
-              <ParticipantsTab retreat={retreat} />
+              <ParticipantsTab key={retreat.year} retreat={retreat} />
             </div>
           )}
           {mountedTabs.has(TAB_IDX.GROUPS) && (
             <div style={{ display: effectiveTab === TAB_IDX.GROUPS ? "block" : "none" }}>
-              <GroupsTab retreat={retreat} />
+              <GroupsTab key={retreat.year} retreat={retreat} />
             </div>
           )}
           {mountedTabs.has(TAB_IDX.ROOMS) && (
             <div style={{ display: effectiveTab === TAB_IDX.ROOMS ? "block" : "none" }}>
-              <RoomsTab retreat={retreat} />
+              <RoomsTab key={retreat.year} retreat={retreat} />
             </div>
           )}
           {mountedTabs.has(TAB_IDX.ROSTER) && (
             <div style={{ display: effectiveTab === TAB_IDX.ROSTER ? "block" : "none" }}>
-              <ClassRosterTab retreat={retreat} />
+              <ClassRosterTab key={retreat.year} retreat={retreat} />
             </div>
           )}
           {mountedTabs.has(TAB_IDX.NOTES) && <div style={{ display: effectiveTab === TAB_IDX.NOTES ? "block" : "none" }}><NotesTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.TEACHERS) && <div style={{ display: effectiveTab === TAB_IDX.TEACHERS ? "block" : "none" }}><TeachersTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.CARPOOL) && <div style={{ display: effectiveTab === TAB_IDX.CARPOOL ? "block" : "none" }}><CarpoolTab retreat={retreat} /></div>}
-          {mountedTabs.has(TAB_IDX.PARTIAL) && <div style={{ display: effectiveTab === TAB_IDX.PARTIAL ? "block" : "none" }}><PartialAttendanceTab retreat={retreat} /></div>}
+          {mountedTabs.has(TAB_IDX.PARTIAL) && <div style={{ display: effectiveTab === TAB_IDX.PARTIAL ? "block" : "none" }}><PartialAttendanceTab key={retreat.year} retreat={retreat} /></div>}
           {canSeeSensitive && mountedTabs.has(TAB_IDX.INSURANCE) && <div style={{ display: effectiveTab === TAB_IDX.INSURANCE ? "block" : "none" }}><InsuranceTab retreat={retreat} /></div>}
-          {canSeeSensitive && mountedTabs.has(TAB_IDX.CANCELLATION) && <div style={{ display: effectiveTab === TAB_IDX.CANCELLATION ? "block" : "none" }}><CancellationTab retreat={retreat} /></div>}
+          {canSeeSensitive && mountedTabs.has(TAB_IDX.CANCELLATION) && <div style={{ display: effectiveTab === TAB_IDX.CANCELLATION ? "block" : "none" }}><CancellationTab key={retreat.year} retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.SUPPLIES) && <div style={{ display: effectiveTab === TAB_IDX.SUPPLIES ? "block" : "none" }}><SuppliesTab retreat={retreat} /></div>}
-          {mountedTabs.has(TAB_IDX.ONSITE) && <div style={{ display: effectiveTab === TAB_IDX.ONSITE ? "block" : "none" }}><OnSiteRegistrationTab retreat={retreat} /></div>}
-          {canSeeSensitive && mountedTabs.has(TAB_IDX.PAYMENTS) && <div style={{ display: effectiveTab === TAB_IDX.PAYMENTS ? "block" : "none" }}><UnmatchedPaymentsTab retreat={retreat} /></div>}
+          {mountedTabs.has(TAB_IDX.ONSITE) && <div style={{ display: effectiveTab === TAB_IDX.ONSITE ? "block" : "none" }}><OnSiteRegistrationTab key={retreat.year} retreat={retreat} /></div>}
+          {canSeeSensitive && mountedTabs.has(TAB_IDX.PAYMENTS) && <div style={{ display: effectiveTab === TAB_IDX.PAYMENTS ? "block" : "none" }}><UnmatchedPaymentsTab key={retreat.year} retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.TSHIRT) && <div style={{ display: effectiveTab === TAB_IDX.TSHIRT ? "block" : "none" }}><TshirtTab retreat={retreat} /></div>}
-          {mountedTabs.has(TAB_IDX.MEALCOUNT) && <div style={{ display: effectiveTab === TAB_IDX.MEALCOUNT ? "block" : "none" }}><MealCountTab retreat={retreat} /></div>}
+          {mountedTabs.has(TAB_IDX.MEALCOUNT) && <div style={{ display: effectiveTab === TAB_IDX.MEALCOUNT ? "block" : "none" }}><MealCountTab key={retreat.year} retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.ADMINSUPPLIES) && <div style={{ display: effectiveTab === TAB_IDX.ADMINSUPPLIES ? "block" : "none" }}><AdminSuppliesTab retreat={retreat} /></div>}
           {canSeeSensitive && mountedTabs.has(TAB_IDX.MEDICAL) && <div style={{ display: effectiveTab === TAB_IDX.MEDICAL ? "block" : "none" }}><MedicalLogTab retreat={retreat} /></div>}
           </RetreatEditProvider>

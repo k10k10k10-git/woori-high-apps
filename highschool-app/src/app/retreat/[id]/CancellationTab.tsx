@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Retreat, Cancellation } from "@/lib/types";
 import {
   deleteCancellation, deleteCancellationWithRosterMarker, getCancellations, getCellColors, getRetreatClassesByYear,
@@ -37,16 +37,15 @@ export default function CancellationTab({ retreat }: Props) {
   const [rosterStudents, setRosterStudents] = useState<CancellationRosterStudent[]>([]);
   const rosterStudentsRef = useRef<CancellationRosterStudent[]>([]);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      // 1) cellColors + 학생 DB + 기존 취소명단 동시 로드
-      const [colors, classesRaw, existing] = await Promise.all([
-        getCellColors(retreat.id),
-        getRetreatClassesByYear(retreat.id, retreat.year),
-        getCancellations(retreat.id),
-      ]);
+  useEffect(() => {
+    let active = true;
+    // 1) cellColors + 학생 DB + 기존 취소명단 동시 로드
+    void Promise.all([
+      getCellColors(retreat.id),
+      getRetreatClassesByYear(retreat.id, retreat.year),
+      getCancellations(retreat.id),
+    ]).then(async ([colors, classesRaw, existing]) => {
+      if (!active) return;
       const roster = buildCancellationRosterStudents(classesRaw);
       setRosterStudents(roster);
       rosterStudentsRef.current = roster;
@@ -93,15 +92,11 @@ export default function CancellationTab({ retreat }: Props) {
         .filter((record): record is Cancellation & { studentKey: string } => !!record.studentKey && colors[record.studentKey] !== "red")
         .map(record => setCellColor(retreat.id, record.studentKey, "red")));
       setRecords(resolvedExisting);
-    } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [retreat.id, retreat.year]);
-
-  useEffect(() => {
-    void load();
+    }).catch((e: unknown) => {
+      if (active) setLoadError(e instanceof Error ? e.message : String(e));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     const unsubRecords = subscribeToCancellations(retreat.id, (next) => {
       setRecords(next.map((record) => {
         const studentKey = resolveCancellationStudentKey(record, rosterStudentsRef.current);
@@ -118,8 +113,8 @@ export default function CancellationTab({ retreat }: Props) {
         return studentKey ? { ...record, studentKey } : record;
       }));
     }, (error) => setLoadError((previous) => previous ?? error.message));
-    return () => { unsubRecords(); unsubClasses(); };
-  }, [load, retreat.id, retreat.year]);
+    return () => { active = false; unsubRecords(); unsubClasses(); };
+  }, [retreat.id, retreat.year]);
 
   async function handleSave() {
     if (!form.name.trim()) return toast("학생 이름을 입력해주세요.", "warning");

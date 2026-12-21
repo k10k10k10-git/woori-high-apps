@@ -102,9 +102,6 @@ export default function MealCountTab({ retreat }: Props) {
   const [newMeal, setNewMeal] = useState({ date: "", name: "점심" });
 
   useEffect(() => {
-    setDbListError(null);
-    setLoading(true);
-    setLoadError(null);
     const onDbError = (error: Error) => setDbListError(error.message);
     const unsubs = [
       subscribeToTeachers(retreat.id, setDbTeachers, onDbError),

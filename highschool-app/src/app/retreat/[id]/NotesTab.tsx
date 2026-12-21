@@ -30,8 +30,6 @@ export default function NotesTab({ retreat }: Props) {
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    setLoadError(null);
     return subscribeToParticipants(retreat.id, (next) => {
       setParticipants(next);
       setLoading(false);

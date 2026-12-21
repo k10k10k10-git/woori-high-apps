@@ -99,6 +99,16 @@ import {
 import { useProgramDiscardGuard } from "./useProgramDiscardGuard";
 import { getRetreatWorkspaceSnapshot, mergeRetreatWorkspaceSnapshot } from "@/lib/retreatWorkspaceCache";
 
+function mergeProgramMeetings(
+  programs: RetreatProgram[],
+  meetingsByProgram: Record<string, Record<string, RetreatProgramMeeting>>,
+) {
+  return programs.map((program) => {
+    const meetings = meetingsByProgram[program.id];
+    return meetings ? { ...program, meetings } : program;
+  });
+}
+
 function stripPrivateMeetings(program: RetreatProgram): RetreatProgram {
   const publicProgram = { ...program };
   delete publicProgram.meetings;
@@ -145,6 +155,45 @@ function ProgramPreparationWorkspace() {
   // 목록과 상세를 한 화면에 붙여 두면 둘 다 좁아진다. 선택한 프로그램을 주소에 두고
   // 화면을 가른다 — 목록에서 고르면 상세로, 상세에서 목록으로 되돌아온다.
   const selectedId = searchParams.get("program");
+
+  const { user, loading: authLoading, roles } = useAuth();
+  const { toast } = useUI();
+  const adminAllowed = canAccessArea("retreat-admin", roles);
+  const fieldAllowed = canAccessArea("retreat-field", roles);
+  const canEdit = canEditArea("retreat-admin", roles);
+  const { lock, unlocked, lockError, markUnlocked, retryLock } = useRetreatPinGate(retreatId, {
+    enabled: !authLoading && !!user && adminAllowed,
+    roles,
+  });
+
+  // 형제 업무 화면을 오갈 때 직전 실시간 스냅샷을 먼저 그린다. 구독은 즉시 다시
+  // 연결되므로 캐시는 로딩 깜빡임만 없애고 서버 값을 대체하지 않는다.
+  const [initialSnapshot] = useState(() => getRetreatWorkspaceSnapshot(retreatId));
+  const [retreat, setRetreat] = useState<Retreat | null>(initialSnapshot?.retreat ?? null);
+  // 공개 프로그램과 관리자 전용 회의 원문은 별도 구독한다. private 기록은 캐시에 넣지 않는다.
+  const [publicPrograms, setPublicPrograms] = useState<RetreatProgram[]>(() =>
+    (initialSnapshot?.programs ?? []).map(stripPrivateMeetings),
+  );
+  const [meetingsByProgram, setMeetingsByProgram] = useState<Record<string, Record<string, RetreatProgramMeeting>>>({});
+  const programs = useMemo(
+    () => mergeProgramMeetings(publicPrograms, meetingsByProgram),
+    [publicPrograms, meetingsByProgram],
+  );
+  const [groups, setGroups] = useState<Group[]>(initialSnapshot?.groups ?? []);
+  const [retreatReady, setRetreatReady] = useState(initialSnapshot?.retreat !== undefined);
+  const [programsReady, setProgramsReady] = useState(initialSnapshot?.programs !== undefined);
+  const [meetingsReady, setMeetingsReady] = useState(!canEdit);
+  const [groupsReady, setGroupsReady] = useState(initialSnapshot?.groups !== undefined);
+  const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
+  const loadError = Object.keys(loadErrors).length > 0;
+  const [subscriptionGeneration, setSubscriptionGeneration] = useState(0);
+  const [meetingLoadError, setMeetingLoadError] = useState("");
+  const [meetingSessionVersion, setMeetingSessionVersion] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<RetreatProgram | null>(null);
+  const discardGuard = useProgramDiscardGuard();
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function goToProgram(programId: string, nextSection?: ProgramSectionKey) {
     const params = new URLSearchParams(searchParams.toString());
@@ -195,44 +244,6 @@ function ProgramPreparationWorkspace() {
     }
     window.history.pushState(null, "", `?${params.toString()}`);
   }
-  const { user, loading: authLoading, roles } = useAuth();
-  const { toast } = useUI();
-  const adminAllowed = canAccessArea("retreat-admin", roles);
-  const fieldAllowed = canAccessArea("retreat-field", roles);
-  const canEdit = canEditArea("retreat-admin", roles);
-  const { lock, unlocked, lockError, markUnlocked, retryLock } = useRetreatPinGate(retreatId, {
-    enabled: !authLoading && !!user && adminAllowed,
-    roles,
-  });
-
-  // 형제 업무 화면을 오갈 때 직전 실시간 스냅샷을 먼저 그린다. 구독은 즉시 다시
-  // 연결되므로 캐시는 로딩 깜빡임만 없애고 서버 값을 대체하지 않는다.
-  const [initialSnapshot] = useState(() => getRetreatWorkspaceSnapshot(retreatId));
-  const [retreat, setRetreat] = useState<Retreat | null>(initialSnapshot?.retreat ?? null);
-  // 공개 프로그램과 관리자 전용 회의 원문은 별도 구독한다. private 기록은 캐시에 넣지 않는다.
-  const [publicPrograms, setPublicPrograms] = useState<RetreatProgram[]>(() =>
-    (initialSnapshot?.programs ?? []).map(stripPrivateMeetings),
-  );
-  const [meetingsByProgram, setMeetingsByProgram] = useState<Record<string, Record<string, RetreatProgramMeeting>>>({});
-  const programs = useMemo(() => publicPrograms.map((program) => {
-    const meetings = meetingsByProgram[program.id];
-    return meetings ? { ...program, meetings } : program;
-  }), [meetingsByProgram, publicPrograms]);
-  const [groups, setGroups] = useState<Group[]>(initialSnapshot?.groups ?? []);
-  const [retreatReady, setRetreatReady] = useState(initialSnapshot?.retreat !== undefined);
-  const [programsReady, setProgramsReady] = useState(initialSnapshot?.programs !== undefined);
-  const [meetingsReady, setMeetingsReady] = useState(!canEdit);
-  const [groupsReady, setGroupsReady] = useState(initialSnapshot?.groups !== undefined);
-  const [loadErrors, setLoadErrors] = useState<Record<string, string>>({});
-  const loadError = Object.keys(loadErrors).length > 0;
-  const [subscriptionGeneration, setSubscriptionGeneration] = useState(0);
-  const [meetingLoadError, setMeetingLoadError] = useState("");
-  const [meetingSessionVersion, setMeetingSessionVersion] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<RetreatProgram | null>(null);
-  const discardGuard = useProgramDiscardGuard();
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;

@@ -127,12 +127,12 @@ export default function BrainstormPanel({ authorName }: Props) {
   }
 
   // ── 수정/삭제 ────────────────────────────────────────────
-  async function handleSaveEdit(note: BrainstormNote) {
+  async function handleSaveEdit(note: BrainstormNote, updatedAt: number) {
     const text = editText.trim();
     const title = editTitle.trim();
     if (!text && !title) return toast("내용을 입력해주세요.", "warning");
     try {
-      await updateBrainstormNote(note.id, { title: title || undefined, text, updatedAt: Date.now() });
+      await updateBrainstormNote(note.id, { title: title || undefined, text, updatedAt });
       setEditId(null);
     } catch (e) {
       toast(`수정 오류: ${e instanceof Error ? e.message : String(e)}`, "error");
@@ -188,7 +188,7 @@ export default function BrainstormPanel({ authorName }: Props) {
       offsetX: e.clientX - pos.x,
       offsetY: e.clientY - pos.y,
       moved: false,
-      lastWrite: 0,
+      lastWrite: -Infinity,
     };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
@@ -201,20 +201,19 @@ export default function BrainstormPanel({ authorName }: Props) {
     d.moved = true;
     setDragPos({ id: d.id, x, y });
     // 드래그 중에도 다른 사용자 화면에 실시간 반영 (200ms 스로틀)
-    const now = Date.now();
-    if (now - d.lastWrite > 200) {
-      d.lastWrite = now;
+    if (e.timeStamp - d.lastWrite > 200) {
+      d.lastWrite = e.timeStamp;
       void updateBrainstormNote(d.id, { x, y }).catch(() => {});
     }
   }
 
-  async function handleCardPointerUp() {
+  async function handleCardPointerUp(updatedAt: number) {
     const d = dragRef.current;
     dragRef.current = null;
     if (!d) return;
     if (d.moved && dragPos && dragPos.id === d.id) {
       try {
-        await updateBrainstormNote(d.id, { x: dragPos.x, y: dragPos.y, updatedAt: Date.now() });
+        await updateBrainstormNote(d.id, { x: dragPos.x, y: dragPos.y, updatedAt });
       } catch (e) {
         toast(`이동 저장 오류: ${e instanceof Error ? e.message : String(e)}`, "error");
       }
@@ -302,7 +301,7 @@ export default function BrainstormPanel({ authorName }: Props) {
                 key={note.id}
                 onPointerDown={e => handleCardPointerDown(e, note)}
                 onPointerMove={handleCardPointerMove}
-                onPointerUp={handleCardPointerUp}
+                onPointerUp={() => void handleCardPointerUp(Date.now())}
                 className="brainstorm-note absolute rounded-xl select-none group"
                 style={{
                   left: pos.x, top: pos.y, width: CARD_W,
@@ -339,7 +338,7 @@ export default function BrainstormPanel({ authorName }: Props) {
                       <div className="flex items-center justify-between mt-2">
                         {renderColorPicker(note.color, cKey => handleChangeColor(note, cKey))}
                         <div className="flex gap-1.5">
-                          <button onClick={() => handleSaveEdit(note)} className="text-xs font-semibold text-blue-600 hover:text-blue-700">저장</button>
+                          <button onClick={() => void handleSaveEdit(note, Date.now())} className="text-xs font-semibold text-blue-600 hover:text-blue-700">저장</button>
                           <button onClick={() => setEditId(null)} className="text-xs text-slate-500 hover:text-slate-700">취소</button>
                         </div>
                       </div>

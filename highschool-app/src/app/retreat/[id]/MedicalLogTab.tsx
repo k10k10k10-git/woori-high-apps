@@ -1,4 +1,5 @@
 "use client";
+import { subscribeSafely } from "@/lib/subscribeSafely";
 import { useEffect, useState, useMemo } from "react";
 import { DownloadSimple, Image as ImageIcon, X } from "@phosphor-icons/react";
 import { Retreat, MedicalLog, Participant } from "@/lib/types";
@@ -195,7 +196,6 @@ export default function MedicalLogTab({ retreat }: Props) {
 
   useEffect(() => {
     let alive = true;
-    setLoadError(null);
 
     const unsubPresets = subscribeToMedicinePresets(retreat.id, (p) => {
       if (alive) setPresets(p);
@@ -222,15 +222,13 @@ export default function MedicalLogTab({ retreat }: Props) {
       if (alive) setLoadError(e instanceof Error ? e.message : "참가자 데이터를 불러오지 못했습니다.");
     });
 
-    try {
-      const unsub = subscribeToMedicalLogs(retreat.id, list => {
+    const unsubLogs = subscribeSafely(
+      () => subscribeToMedicalLogs(retreat.id, (list) => {
         if (alive) setLogs(list);
-      }, e => { if (alive) setLoadError(prev => prev ?? `구독 실패 - ${e.message}`); });
-      return () => { alive = false; unsub(); unsubPresets(); unsubParticipants(); };
-    } catch (e) {
-      if (alive) setLoadError(e instanceof Error ? e.message : "의료 기록을 불러오지 못했습니다.");
-      return () => { alive = false; unsubPresets(); unsubParticipants(); };
-    }
+      }, (error) => { if (alive) setLoadError((previous) => previous ?? `구독 실패 - ${error.message}`); }),
+      (error) => { if (alive) setLoadError(error.message || "의료 기록을 불러오지 못했습니다."); },
+    );
+    return () => { alive = false; unsubLogs(); unsubPresets(); unsubParticipants(); };
   }, [retreat.id, toast]);
 
   function buildMedicalLogRows() {

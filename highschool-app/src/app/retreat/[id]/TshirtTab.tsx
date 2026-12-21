@@ -1,4 +1,5 @@
 "use client";
+import { subscribeSafely } from "@/lib/subscribeSafely";
 import { useEffect, useState, useMemo } from "react";
 import { X } from "@phosphor-icons/react";
 import { Retreat, TshirtOrder, TSHIRT_DESIGNS, TSHIRT_SIZES } from "@/lib/types";
@@ -89,18 +90,13 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
   const [importMsg,  setImportMsg]  = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
   useEffect(() => {
-    setLoadError(null);
-    try {
-      const unsub = subscribeToTshirtOrders(retreat.id, list => {
+    return subscribeSafely(
+      () => subscribeToTshirtOrders(retreat.id, (list) => {
         setOrders(list);
         setLoading(false);
-      }, e => { setLoadError(prev => prev ?? `구독 실패 - ${e.message}`); setLoading(false); });
-      return unsub;
-    } catch (e) {
-      setLoadError(e instanceof Error ? e.message : String(e));
-      setLoading(false);
-      return undefined;
-    }
+      }, (error) => { setLoadError((previous) => previous ?? `구독 실패 - ${error.message}`); setLoading(false); }),
+      (error) => { setLoadError(error.message); setLoading(false); },
+    );
   }, [retreat.id]);
 
   // ── 집계 ──────────────────────────────────────────────────

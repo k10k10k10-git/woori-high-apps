@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useAuth } from "@/context/AuthContext";
 import { useUI } from "@/context/UIContext";
@@ -434,9 +434,25 @@ export default function NewFriendsTab({
     .map((friend) => friend.id).sort(), [friends, ledgers, getStorageSid, sid]);
   const registryKey = registryIds.join("|");
 
+  const [ledgerScope, setLedgerScope] = useState({ years, attempt: ledgerAttempt });
+  if (ledgerScope.years !== years || ledgerScope.attempt !== ledgerAttempt) {
+    setLedgerScope({ years, attempt: ledgerAttempt });
+    setLedgerError(null);
+  }
+  const [registryScope, setRegistryScope] = useState({ key: registryKey, attempt: registryAttempt });
+  if (registryScope.key !== registryKey || registryScope.attempt !== registryAttempt) {
+    setRegistryScope({ key: registryKey, attempt: registryAttempt });
+    setRegistryError(null);
+  }
+  const accountId = user?.uid ?? null;
+  const [classScope, setClassScope] = useState({ accountId, storageSids });
+  if (classScope.accountId !== accountId || classScope.storageSids !== storageSids) {
+    setClassScope({ accountId, storageSids });
+    setClassError(null);
+  }
+
   useEffect(() => {
     let active = true;
-    setLedgerError(null);
     years.forEach((year) => {
       fetchYearLedger(Number(year)).then((ledger) => {
         if (active) setLedgers((current) => current[year] === ledger ? current : { ...current, [year]: ledger });
@@ -450,7 +466,6 @@ export default function NewFriendsTab({
   useEffect(() => {
     if (!registryKey) return;
     let active = true;
-    setRegistryError(null);
     fetchRegistryStates(registryKey.split("|")).then((states) => {
       if (active) setRegistryStates(states);
     }).catch((error: Error) => {
@@ -464,20 +479,22 @@ export default function NewFriendsTab({
     ? deriveRegistryProgress(friend, registryStates[friend.id])
     : deriveNewFriendRosterProgress(friend);
 
+  const readClassOptions = useEffectEvent((storageSid: string, signal: AbortSignal) =>
+    user ? fetchClassOptions(user, storageSid, signal) : Promise.resolve([]),
+  );
   useEffect(() => {
-    setClassError(null);
-    if (!user) return;
+    if (!accountId) return;
     const controller = new AbortController();
     storageSids.forEach((storageSid) => {
       const year = yearForStorageSid(storageSid);
-      fetchClassOptions(user, storageSid, controller.signal).then((next) => {
+      readClassOptions(storageSid, controller.signal).then((next) => {
         if (!controller.signal.aborted) setClassesBySid((current) => ({ ...current, [storageSid]: next }));
       }).catch((error: Error) => {
         if (!controller.signal.aborted) setClassError((current) => [current, `${year}: ${error.message}`].filter(Boolean).join(" / "));
       });
     });
     return () => controller.abort();
-  }, [user, storageSids]);
+  }, [accountId, storageSids]);
 
   const stageCounts = useMemo(() => friends.reduce<Record<string, number>>((acc, friend) => {
     const ledger = ledgers[yearForStorageSid(getStorageSid?.(friend) ?? sid)];

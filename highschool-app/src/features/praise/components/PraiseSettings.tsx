@@ -148,10 +148,24 @@ function PraiseSettingsWorkspace({ view, execute, busy }: Props) {
   const selectedSemester = semesters.find((semester) => semester.id === metaDraft?.value.semesterId);
   const teams = selectedSemester?.teams ?? [];
 
+  const referencesRequest = view.permissions.manage && editingMeta ? `${view.meta.id}:${referencesRetry}` : null;
+  const [lastReferencesRequest, setLastReferencesRequest] = useState<string | null>(null);
+  if (lastReferencesRequest !== referencesRequest) {
+    setLastReferencesRequest(referencesRequest);
+    setReferencesLoading(referencesRequest !== null);
+    setReferencesError("");
+  }
+  const accountsRequest = view.permissions.manage && editingAccount && !dataLocked ? `${view.meta.id}:${accountsRetry}` : null;
+  const [lastAccountsRequest, setLastAccountsRequest] = useState<string | null>(null);
+  if (lastAccountsRequest !== accountsRequest) {
+    setLastAccountsRequest(accountsRequest);
+    setAccountsLoading(accountsRequest !== null);
+    setAccountsError("");
+  }
+
   useEffect(() => {
     if (!view.permissions.manage || !editingMeta) return;
     const controller = new AbortController(); let active = true;
-    setReferencesLoading(true); setReferencesError("");
     void listPraiseReferences(view.meta.id, controller.signal).then((result) => {
       if (active) { setSemesters(result.semesters); setReferencesLoading(false); }
     }).catch((reason: unknown) => {
@@ -163,7 +177,6 @@ function PraiseSettingsWorkspace({ view, execute, busy }: Props) {
   useEffect(() => {
     if (!view.permissions.manage || !editingAccount || dataLocked) return;
     const controller = new AbortController(); let active = true;
-    setAccountsLoading(true); setAccountsError("");
     void listPraiseAccounts(view.meta.id, controller.signal).then((result) => {
       if (active) { setAccounts(result.accounts); setAccountsLoading(false); }
     }).catch((reason: unknown) => {

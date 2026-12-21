@@ -39,7 +39,7 @@ function PraisePeopleBody(props: PraisePeopleProps) {
   const [inactive, setInactive] = useState(false);
   const [draft, setDraft] = useState<PraisePersonInput | null>(null);
   const [revision, setRevision] = useState(0);
-  const baseline = useRef<PraisePersonInput | null>(null);
+  const [baseline, setBaseline] = useState<PraisePersonInput | null>(null);
   const [savedLink, setSavedLink] = useState(false);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -63,26 +63,30 @@ function PraisePeopleBody(props: PraisePeopleProps) {
   const editorPersonId = editorOpen ? draft?.id : null;
   const existingDraft = Boolean(draft && view.people.some((person) => person.id === draft.id));
   const editorWriteLocked = existingDraft ? personWriteLocked : dataWriteLocked;
-  const dirty = Boolean(draft && baseline.current && !samePersonInput(draft, baseline.current));
+  const dirty = Boolean(draft && baseline && !samePersonInput(draft, baseline));
   useEffect(() => {
     if (!requestedPersonId) { handledRequest.current = ""; return; }
     if (handledRequest.current === requestedPersonId || !view.permissions.manage || locked) return;
-    handledRequest.current = requestedPersonId;
-    const person = view.people.find((candidate) => candidate.id === requestedPersonId);
-    if (!person) { onRequestedPersonClose?.(); return; }
-    if (dirty && !window.confirm("저장하지 않은 팀원 변경을 닫고 선택한 팀원을 열까요?")) { onRequestedPersonClose?.(); return; }
-    editorOpener.current = null;
-    focusedPerson.current = null;
-    restoreFocus.current = false;
-    setSection("people");
-    setVisited((current) => new Set([...current, "people"]));
-    const nextDraft = structuredClone(person);
-    baseline.current = structuredClone(nextDraft);
-    setDraft(nextDraft);
-    setRevision(person.revision);
-    setSavedLink(Boolean(person.rosterLink && Object.keys(person.rosterLink).length));
-    setRosterQuery("");
-    setSaveError("");
+    // 외부 화면에서 들어온 편집 요청의 확인 창은 화면 전환이 반영된 뒤 연다.
+    const frame = window.requestAnimationFrame(() => {
+      handledRequest.current = requestedPersonId;
+      const person = view.people.find((candidate) => candidate.id === requestedPersonId);
+      if (!person) { onRequestedPersonClose?.(); return; }
+      if (dirty && !window.confirm("저장하지 않은 팀원 변경을 닫고 선택한 팀원을 열까요?")) { onRequestedPersonClose?.(); return; }
+      editorOpener.current = null;
+      focusedPerson.current = null;
+      restoreFocus.current = false;
+      setSection("people");
+      setVisited((current) => new Set([...current, "people"]));
+      const nextDraft = structuredClone(person);
+      setBaseline(structuredClone(nextDraft));
+      setDraft(nextDraft);
+      setRevision(person.revision);
+      setSavedLink(Boolean(person.rosterLink && Object.keys(person.rosterLink).length));
+      setRosterQuery("");
+      setSaveError("");
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [dirty, locked, onRequestedPersonClose, requestedPersonId, view.people, view.permissions.manage]);
   useEffect(() => {
     if (section !== "people") { focusedPerson.current = null; return; }
@@ -100,11 +104,20 @@ function PraisePeopleBody(props: PraisePeopleProps) {
       }
     }
   }, [editorPersonId, locked, section]);
+  const rosterRequest = editorOpen
+    ? JSON.stringify([view.meta.id, view.meta.semesterId, view.meta.teamId, rosterAttempt])
+    : null;
+  const [lastRosterRequest, setLastRosterRequest] = useState<string | null>(null);
+  if (lastRosterRequest !== rosterRequest) {
+    setLastRosterRequest(rosterRequest);
+    setRoster(null);
+    setRosterError("");
+    setRosterLoading(rosterRequest !== null);
+  }
   useEffect(() => {
     if (!editorOpen) return;
     const controller = new AbortController();
     let active = true;
-    setRoster(null); setRosterError(""); setRosterLoading(true);
     void listPraiseRoster(view.meta.id, controller.signal).then((result) => {
       if (active) setRoster(result);
     }).catch(() => {
@@ -124,14 +137,14 @@ function PraisePeopleBody(props: PraisePeopleProps) {
     if (person && person.id === editorPersonId) { editorHeading.current?.focus(); focusedPerson.current = person.id; }
     restoreFocus.current = false;
     const nextDraft = person ? structuredClone(person) : emptyPerson();
-    baseline.current = structuredClone(nextDraft);
+    setBaseline(structuredClone(nextDraft));
     setDraft(nextDraft); setRevision(person?.revision ?? 0);
     setSavedLink(Boolean(person?.rosterLink && Object.keys(person.rosterLink).length));
     setRosterQuery(""); setSaveError("");
   };
   const close = () => {
     if (locked || savingRef.current) return;
-    if (!dirty || window.confirm("저장하지 않은 팀원 변경을 닫을까요?")) { restoreFocus.current = true; baseline.current = null; setDraft(null); if (requestedPersonId) onRequestedPersonClose?.(); }
+    if (!dirty || window.confirm("저장하지 않은 팀원 변경을 닫을까요?")) { restoreFocus.current = true; setBaseline(null); setDraft(null); if (requestedPersonId) onRequestedPersonClose?.(); }
   };
   const change = (patch: Partial<PraisePersonInput>) => {
     if (locked || editorWriteLocked || savingRef.current) return;
@@ -187,7 +200,7 @@ function PraisePeopleBody(props: PraisePeopleProps) {
         savingRef.current = true; setSaving(true); setSaveError("");
         try {
           const type = view.meta.mode === "shadow" && existingDraft ? "person.reconcile" : "person.save";
-          if (await execute({ type, expectedRevision: revision, person: draft })) { restoreFocus.current = true; baseline.current = null; setDraft(null); if (requestedPersonId) onRequestedPersonClose?.(); }
+          if (await execute({ type, expectedRevision: revision, person: draft })) { restoreFocus.current = true; setBaseline(null); setDraft(null); if (requestedPersonId) onRequestedPersonClose?.(); }
         } catch { setSaveError("팀원을 저장하지 못했습니다. 입력 내용을 확인한 뒤 다시 시도해 주세요."); }
         finally { savingRef.current = false; setSaving(false); }
       }}>

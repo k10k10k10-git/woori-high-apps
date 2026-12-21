@@ -57,8 +57,6 @@ export default function PartialAttendanceTab({ retreat }: Props) {
   const [editingNote, setEditingNote] = useState("");
 
   useEffect(() => {
-    setLoading(true);
-    setLoadError(null);
     const ready = new Set<string>();
     const markReady = (source: string) => {
       ready.add(source);
@@ -164,14 +162,14 @@ export default function PartialAttendanceTab({ retreat }: Props) {
     setEditingNote(row.partial?.note ?? "");
   }
 
-  async function saveType(row: ParticipantRow, type: PartialType, note?: string, day?: 1 | 2 | 3) {
+  async function saveType(updatedAt: number, row: ParticipantRow, type: PartialType, note?: string, day?: 1 | 2 | 3) {
     setSavingKey(row.studentKey);
     try {
       const data = {
         type,
         day: type === "당일참석" ? (day ?? 2) : undefined, // 당일참석만 일차 기록
         note: note?.trim() || undefined,
-        updatedAt: Date.now(),
+        updatedAt,
       };
       await savePartialAttendance(retreat.id, row.studentKey, data);
       setEditingKey(null);
@@ -343,7 +341,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
                                 // 당일참석은 일차 선택이 필요해 항상 편집 패널을 연다
                                 type === "당일참석" || row.partial?.type === type
                                   ? openEditor(row, type)
-                                  : void saveType(row, type, row.partial?.note)}
+                                  : void saveType(Date.now(), row, type, row.partial?.note)}
                               disabled={disabled}
                               className={`px-2.5 py-1 rounded-md border text-xs disabled:opacity-40 ${
                                 row.partial?.type === type ? TYPE_COLORS[type] : "border-slate-200 text-slate-500 hover:bg-slate-50"
@@ -416,7 +414,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
               />
               <div className="flex gap-2">
                 <button
-                  onClick={() => saveType(editingRow, editingType, editingNote, editingDay)}
+                  onClick={() => saveType(Date.now(), editingRow, editingType, editingNote, editingDay)}
                   disabled={savingKey === editingRow.studentKey}
                   className="btn-primary flex-1 justify-center text-sm"
                 >

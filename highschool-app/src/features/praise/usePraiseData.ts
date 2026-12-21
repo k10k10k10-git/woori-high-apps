@@ -13,6 +13,11 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
   const [errorCode, setErrorCode] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [messageScope, setMessageScope] = useState({ workspaceId, attendanceMeeting });
+  if (messageScope.workspaceId !== workspaceId || messageScope.attendanceMeeting !== attendanceMeeting) {
+    setMessageScope({ workspaceId, attendanceMeeting });
+    setError(""); setErrorCode(""); setNotice("");
+  }
   const writing = useRef(false);
   const retry = useRef<{ workspaceId: string; signature: string; operationId: string } | null>(null);
   const selected = useRef({ workspaceId, attendanceMeeting });
@@ -20,7 +25,6 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
   useEffect(() => {
     const scope = { workspaceId, attendanceMeeting };
     selected.current = scope;
-    setError(""); setErrorCode(""); setNotice("");
     if (!workspaceId) return;
     const current = subscribePraiseWorkspace(workspaceId, (next) => {
       if (selected.current !== scope) return;

@@ -25,7 +25,7 @@ export default function NewRetreatButton({ hrefAfterCreate, onCreated, className
   const [error, setError] = useState("");
   const parsed = form.sheetUrl.trim() ? parseSheetUrl(form.sheetUrl) : null;
 
-  async function submit() {
+  async function submit(createdAt: number) {
     const name = form.name.trim();
     const year = Number(form.year);
     if (!name) return toast("수련회 이름을 입력해주세요.", "warning");
@@ -44,7 +44,7 @@ export default function NewRetreatButton({ hrefAfterCreate, onCreated, className
         year,
         sheetId: parsed?.sheetId ?? "",
         sheetGid: parsed?.sheetGid ?? "",
-        createdAt: Date.now(),
+        createdAt,
         groupCount: 0,
       });
       setOpen(false);
@@ -115,7 +115,7 @@ export default function NewRetreatButton({ hrefAfterCreate, onCreated, className
             {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
             <div className="mt-5 flex gap-2">
               <button onClick={() => setOpen(false)} className="btn-secondary flex-1 justify-center">취소</button>
-              <button onClick={() => void submit()} disabled={saving} className="btn-primary flex-1 justify-center">
+              <button onClick={() => void submit(Date.now())} disabled={saving} className="btn-primary flex-1 justify-center">
                 {saving ? "만드는 중…" : "만들기"}
               </button>
             </div>

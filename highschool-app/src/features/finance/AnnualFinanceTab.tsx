@@ -59,7 +59,7 @@ function FinanceWorkspace({ year, canEdit = true, onBusyChange }: Props) {
   const unresolved = useRef(false);
   const busyCallback = useRef(onBusyChange);
   const operation = useRef<{ fingerprint: string; id: string; command: CommandInput } | null>(null);
-  busyCallback.current = onBusyChange;
+  useEffect(() => { busyCallback.current = onBusyChange; }, [onBusyChange]);
   const locked = busy || uncertain;
 
   useEffect(() => {
@@ -134,7 +134,7 @@ function FinanceWorkspace({ year, canEdit = true, onBusyChange }: Props) {
     const saved = operation.current;
     if (saved && await execute(saved.command) && alive.current) { setEditor(null); setOpening(null); setCancelling(false); }
   }
-  const actionFailure = actionError ? <div className={styles.error} role="alert"><p>{actionError}</p>{uncertain && <p>저장 결과가 확인될 때까지 입력과 화면 이동이 잠깁니다. 아래에서 결과를 확인해 주세요.</p>}{operation.current && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void recoverOperation()}>저장 결과 확인</button>}</div> : null;
+  const actionFailure = actionError ? <div className={styles.error} role="alert"><p>{actionError}</p>{uncertain && <p>저장 결과가 확인될 때까지 입력과 화면 이동이 잠깁니다. 아래에서 결과를 확인해 주세요.</p>}{uncertain && <button type="button" className="btn-secondary" disabled={busy} onClick={() => void recoverOperation()}>저장 결과 확인</button>}</div> : null;
 
   const entries = useMemo(() => view?.entries ?? [], [view]);
   const summary = financeSummary(entries, view?.openingBalance ?? 0);
