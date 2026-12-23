@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -71,27 +71,20 @@ it("행정 화면에서 해당 수련회의 업무 선택으로 돌아간다", (
   expect(mocks.router.push).toHaveBeenCalledWith("/events?retreat=retreat-fixture");
 });
 
-it("더보기에서 그룹을 고르거나 메뉴를 벗어나면 선택 목록이 닫힌다", () => {
+it("행정 그룹을 가로 탭에 모두 표시하고 물품·비용과 현장을 바로 연다", () => {
   render(<RetreatPageClient />);
   act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 }));
-  const trigger = screen.getByText("더보기");
-  const menu = trigger.closest("details")!;
+  const groups = within(screen.getByRole("tablist", { name: "탭 그룹" }));
+  const tabs = within(screen.getByRole("tablist", { name: "세부 탭" }));
+  expect(groups.getAllByRole("tab").map(button => button.textContent))
+    .toEqual(["명단", "편성", "이동·참석", "물품·비용", "현장"]);
+  expect(groups.queryByText("더보기")).not.toBeInTheDocument();
 
-  fireEvent.click(trigger);
-  expect(menu.open).toBe(true);
-  const supplies = screen.getByRole("button", { name: "물품·비용" });
-  expect(screen.getByRole("button", { name: "현장" })).toBeInTheDocument();
-  fireEvent.keyDown(supplies, { key: "Escape" });
-  expect(menu.open).toBe(false);
-  expect(trigger).toHaveFocus();
+  fireEvent.click(groups.getByRole("tab", { name: "물품·비용" }));
+  expect(groups.getByRole("tab", { name: "물품·비용", selected: true })).toBeInTheDocument();
+  expect(tabs.getByRole("tab", { name: "여행자 보험", selected: true })).toBeInTheDocument();
 
-  fireEvent.click(trigger);
-  fireEvent.pointerDown(screen.getByRole("heading", { name: "가상 수련회" }));
-  expect(menu.open).toBe(false);
-
-  fireEvent.click(trigger);
-  fireEvent.click(supplies);
-  expect(menu.open).toBe(false);
-  expect(screen.getByRole("tab", { name: "물품·비용", selected: true })).toBeInTheDocument();
-  expect(screen.getByRole("tab", { name: "여행자 보험", selected: true })).toBeInTheDocument();
+  fireEvent.click(groups.getByRole("tab", { name: "현장" }));
+  expect(groups.getByRole("tab", { name: "현장", selected: true })).toBeInTheDocument();
+  expect(tabs.getByRole("tab", { name: "현장 등록", selected: true })).toBeInTheDocument();
 });

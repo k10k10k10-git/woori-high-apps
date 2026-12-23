@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowLeft, CaretDown, GearSix } from "@phosphor-icons/react";
+import { ArrowLeft, GearSix } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
@@ -104,8 +104,6 @@ function RetreatPageContent() {
   const [loading, setLoading] = useState(initialSnapshot?.retreat === undefined);
   const [loadError, setLoadError] = useState<"permission" | "failed" | null>(null);
   const [retryKey, setRetryKey] = useState(0);
-  const moreGroupsRef = useRef<HTMLDetailsElement>(null);
-  const moreGroupsTriggerRef = useRef<HTMLElement>(null);
   const [editingSheet, setEditingSheet] = useState(false);
   const editingSheetRef = useRef(false);
   const [sheetForm, setSheetForm] = useState({ name: "", sheetUrl: "" });
@@ -118,23 +116,6 @@ function RetreatPageContent() {
   useEffect(() => {
     editingSheetRef.current = editingSheet;
   }, [editingSheet]);
-
-  useEffect(() => {
-    function dismissMoreGroups(event: PointerEvent) {
-      const menu = moreGroupsRef.current;
-      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
-        menu.open = false;
-      }
-    }
-
-    document.addEventListener("pointerdown", dismissMoreGroups);
-    return () => document.removeEventListener("pointerdown", dismissMoreGroups);
-  }, []);
-
-  function closeMoreGroups() {
-    if (moreGroupsRef.current) moreGroupsRef.current.open = false;
-    moreGroupsTriggerRef.current?.focus();
-  }
 
   useEffect(() => {
     if (!mountedTabsRef.current.has(tab)) {
@@ -205,16 +186,8 @@ function RetreatPageContent() {
   // 민감 탭(환불계좌·주민번호·의료 기록)은 역할이 허용할 때만 보여준다.
   // retreatsPrivate는 Rules에서도 통합관리자·교역자·행정팀만 허용한다.
   const sensitiveTabs: number[] = canSeeSensitive ? [] : [TAB_IDX.CANCELLATION, TAB_IDX.MEDICAL, TAB_IDX.INSURANCE, TAB_IDX.PAYMENTS];
-  const visibleGroups = RETREAT_TAB_GROUPS;
-
-  // 현재 탭이 속한 그룹
-  const activeGroupIdx = visibleGroups.findIndex(g => g.tabs.some(t => t.idx === tab));
-  const safeGroupIdx = activeGroupIdx >= 0 ? activeGroupIdx : 0;
-  const activeGroup  = visibleGroups[safeGroupIdx];
-  // 명단·편성·이동은 일상 흐름으로 바로 두고, 저빈도 물품·현장 분류는 필요할 때 연다.
-  // 현재 저빈도 그룹을 보고 있다면 그 그룹은 항상 1차 탭에 남겨 현재 위치를 잃지 않게 한다.
-  const primaryGroups = visibleGroups.filter((_, index) => index < 3 || index === safeGroupIdx);
-  const moreGroups = visibleGroups.filter((group) => !primaryGroups.includes(group));
+  const activeGroup = RETREAT_TAB_GROUPS.find(group => group.tabs.some(item => item.idx === tab))
+    ?? RETREAT_TAB_GROUPS[0];
   // 주소를 직접 입력해 민감 탭으로 들어오는 경로도 막는다.
   const effectiveTab = tab;
 
@@ -302,56 +275,18 @@ function RetreatPageContent() {
 
             {/* 대그룹 탭 */}
             <div className="retreat-group-tabs flex flex-wrap gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
-              {primaryGroups.map((g) => {
-                const isActive = g.label === activeGroup.label;
-                return (
-                  <button
-                    key={g.label}
-                    onClick={() => setTab(g.tabs[0].idx)}
-                    className="workspace-group-tab"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-controls="tab-content-panel"
-                  >
-                    {g.label}
-                  </button>
-                );
-              })}
-              {moreGroups.length > 0 && (
-                <details
-                  ref={moreGroupsRef}
-                  className="retreat-more-groups relative shrink-0"
-                  onBlur={(event) => {
-                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
-                      event.currentTarget.open = false;
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && event.currentTarget.open) {
-                      event.stopPropagation();
-                      closeMoreGroups();
-                    }
-                  }}
+              {RETREAT_TAB_GROUPS.map((group) => (
+                <button
+                  key={group.label}
+                  onClick={() => setTab(group.tabs[0].idx)}
+                  className="workspace-group-tab"
+                  role="tab"
+                  aria-selected={group === activeGroup}
+                  aria-controls="tab-content-panel"
                 >
-                  <summary ref={moreGroupsTriggerRef} className="workspace-group-tab flex cursor-pointer list-none items-center gap-1">
-                    더보기 <CaretDown aria-hidden="true" size={13} weight="bold" />
-                  </summary>
-                  <div className="retreat-more-groups__menu">
-                    {moreGroups.map((group) => (
-                      <button
-                        key={group.label}
-                        type="button"
-                        onClick={() => {
-                          setTab(group.tabs[0].idx);
-                          closeMoreGroups();
-                        }}
-                      >
-                        {group.label}
-                      </button>
-                    ))}
-                  </div>
-                </details>
-              )}
+                  {group.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>
