@@ -2,35 +2,6 @@
    globals.css는 토큰과 기반만 담고, 특정 화면의 표면 규칙은 여기에 둔다. */
 
 /* ── 수련회 행정 워크스페이스 ───────────────────────────── */
-.retreat-more-groups summary::-webkit-details-marker { display: none; }
-.retreat-more-groups[open] summary svg { transform: rotate(180deg); }
-
-.retreat-more-groups__menu {
-  position: absolute;
-  inset-block-start: calc(100% + 4px);
-  inset-inline: 0;
-  z-index: 50;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-  color: var(--color-text-primary);
-}
-.retreat-more-groups__menu button {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  padding: 4px;
-  font-size: 12px;
-  font-weight: 650;
-  text-align: center;
-  white-space: nowrap;
-}
-.retreat-more-groups__menu button + button { border-top: 1px solid var(--color-border); }
-.retreat-more-groups__menu button:hover { background: var(--color-surface-hover); }
-.retreat-more-groups__menu button:focus-visible { outline-offset: -2px; }
-
 @media (max-width: 380px) {
   .retreat-group-tabs .workspace-group-tab { padding-inline: 8px; }
 }
