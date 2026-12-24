@@ -109,7 +109,7 @@ export const RETREAT_ROLE_HINTS: Record<RetreatRole, string> = {
   pastor: "행정·현장 전체 + 삭제·복구",
   leader: "행정 조회, 현장 전체",
   adminTeam: "행정 전체 + 민감정보, 현장 실행",
-  iguardTeam: "현장 실행·기획 (행정 제외)",
+  iguardTeam: "현장 실행·기획 (수련회 행정 조회 가능)",
   fieldStaff: "현장 실행탭만",
   none: "접근 불가",
 };
