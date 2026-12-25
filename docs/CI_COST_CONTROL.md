@@ -8,7 +8,7 @@
 
 1. `git status --short`로 기존 변경을 확인하고 작업 브랜치에서 같은 목적의 수정을 묶는다. 작은 수정마다 push하지 않는다.
 2. 루트 `npm run test:ci-scope`를 실행한다. 대상 앱에서 `npm run lint` → `npm run typecheck` → `npm test` → `npm run build`를 순서대로 실행한다. 전체 감사는 루트 `npm run verify`를 사용한다. 같은 앱의 typecheck와 build를 병렬 실행하지 않는다.
-3. 통합 앱 게시 전에는 `npm run test:coverage`, 빌드 후 `node scripts/check-praise-runtime.mjs`, `npm run quality:lighthouse`도 확인한다. UI 변경은 `npm run test:e2e:new-staff`와 `npx playwright test --config=playwright.admin-finance.config.ts`로 격리된 합성 데이터를 검증한다. 실제 운영 인증/DB 저장 검증을 뜻하지 않는다.
+3. 통합 앱 게시 전에는 `npm run test:coverage`, 빌드 후 `node scripts/check-praise-runtime.mjs`, `npm run quality:lighthouse`도 확인한다. 브라우저 검사는 아래 변경 범위 표에 따라 합성 데이터로 실행한다. 계정·권한 화면만 확인할 때는 `npx playwright test --config=playwright.new-staff.config.ts account-search-local.e2e.ts`를 사용한다.
 4. 실패를 해결하고 같은 목적의 변경을 한 번 게시한다. 사용자 지시가 로컬 전용이면 검증 결과까지만 보고하며 push·PR·병합·배포를 실행하지 않는다. `[skip ci]`나 테스트 삭제·실패 무시로 사용량을 줄이지 않는다.
 
 위 순서는 이 저장소의 기본 작업 방식이다. 일반 코드·로그인·저장·권한 검사는 그대로 유지한다. 수정 중에는 관련 로컬 검사로 피드백을 받고, 같은 목적의 변경을 묶은 뒤 게시 전 전체 기준을 검증한다. 이 작업만으로 다른 저장소나 전역 설정을 변경하지 않는다.
@@ -21,7 +21,8 @@
 |---|---|---|---|
 | 루트/문서 폴더의 Markdown, 앱 최상위 Markdown, `.claude/HANDOFF.md` | 분류 회귀·변경 형식 검사 | 동일 | 불필요 |
 | 통합 앱 `src/**/*.test.ts(x)` | 전체 | 핵심 검사 | 불필요 |
-| 기존 스탭 E2E 4파일만 | 전체 | 핵심 검사 | 스탭 묶음, 기존 4개 화면 환경 모두 |
+| 계정·권한의 역할 안내 JSON 또는 `account-search-local.e2e.ts`만 | 전체 | 핵심 검사 | 계정·권한 및 통합검색, 기존 4개 화면 환경 모두 |
+| 나머지 스탭 E2E 3파일만 | 전체 | 핵심 검사 | 스탭 묶음, 기존 4개 화면 환경 모두 |
 | 회계 E2E 파일만 | 전체 | 핵심 검사 | 회계 묶음, 기존 4개 화면 환경 모두 |
 | 통합 앱 `src/**/*.module.css` | 전체 | 핵심 검사 | 스탭+회계 모두 |
 | TS/TSX 실행 코드, 로그인·저장·권한·공통 전역 CSS, 의존성, 설정, 공유 fixture, Rules, CI 스크립트, 미분류 경로 | 전체 | 전체 | 스탭+회계 모두 |
@@ -29,6 +30,7 @@
 - **전체 품질 검사:** lint → typecheck → 전체 단위/렌더 테스트+coverage 임계값 → build → production API 비로그인 401 → Lighthouse. PR의 실행 코드 품질 기준은 유지한다.
 - **main 핵심 검사:** lint → typecheck → 전체 단위/렌더 테스트 → build → production API 비로그인 401. 위 허용 목록에 한해서 PR과 중복되는 coverage 계측·Lighthouse만 줄인다. 검사 대상 테스트 자체는 줄이지 않는다.
 - 여러 종류가 섞이면 검사 범위를 합치고, 전체 검사 경로가 하나라도 있으면 전체다. 일반 UI TSX도 저장/권한 영향 여부를 경로만으로 확정할 수 없어 전체다. CSS Module의 전역 선택자 가능성 때문에 두 UI 묶음을 유지한다.
+- 계정·권한의 역할 안내 문구는 `highschool-app/src/features/portal/roleHints.json`에 있다. 권한 판정, 역할 배정, 공통 구성 요소를 함께 수정하면 전체 검사 범위가 적용된다.
 - 학생 앱 실행 코드와 Agent OS는 기존 별도 워크플로가 검사하며 통합 앱 무거운 검사는 생략한다. 공유 `attendance-app/database.rules.json`은 통합 앱도 전체 검사한다. 다른 워크플로의 기존 path 필터와 필수 검사 설정은 이번에 변경하지 않는다.
 
 ## 필수 검사와 배포 안전

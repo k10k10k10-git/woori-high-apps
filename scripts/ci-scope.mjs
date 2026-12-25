@@ -2,10 +2,9 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const full = (reason, deploy = true) => ({ quality: "full", staff: true, finance: true, deploy, reason });
+const full = (reason, deploy = true) => ({ quality: "full", staff: true, finance: true, accounts: false, deploy, reason });
 const staffSpecs = new Set([
-  "new-staff-local.e2e.ts", "account-search-local.e2e.ts",
-  "retreat-flow-local.e2e.ts", "meetings-local.e2e.ts",
+  "new-staff-local.e2e.ts", "retreat-flow-local.e2e.ts", "meetings-local.e2e.ts",
 ].map((name) => `highschool-app/e2e/${name}`));
 const runGit = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
 
@@ -13,7 +12,7 @@ const runGit = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer
 export function classify(paths) {
   if (!paths.length) return full("변경 목록 없음: 전체 검사");
   const deploy = paths.some((path) => path.startsWith("highschool-app/"));
-  let quality = "none", staff = false, finance = false;
+  let quality = "none", staff = false, finance = false, accounts = false;
   for (const path of paths) {
     if (!path || path.startsWith("/") || path.split("/").includes("..")) return full("알 수 없는 경로");
     if (/^(?:[^/]+\.md|docs\/.+\.md|highschool-app\/(?:[^/]+\.md|docs\/.+\.md|\.impeccable\/critique\/.+\.md))$/.test(path)) continue;
@@ -24,13 +23,18 @@ export function classify(paths) {
     if (/^\.github\/workflows\/(?:agent-os-security|attendance-browser|attendance-quality)\.yml$/.test(path)) continue;
     quality = "core";
     if (/^highschool-app\/src\/.+\.(?:test|render\.test)\.tsx?$/.test(path)) continue;
+    if (path === "highschool-app/src/features/portal/roleHints.json" || path === "highschool-app/e2e/account-search-local.e2e.ts") {
+      accounts = true;
+      continue;
+    }
     if (staffSpecs.has(path)) { staff = true; continue; }
     if (path === "highschool-app/e2e/admin-finance-local.e2e.ts") { finance = true; continue; }
     // CSS Module도 전역 선택자를 포함할 수 있으므로 두 UI 묶음을 모두 확인한다.
     if (/^highschool-app\/src\/.+\.module\.css$/.test(path)) { staff = finance = true; continue; }
     return full(`전체 검사 경로: ${path}`, deploy);
   }
-  return { quality, staff, finance, deploy, reason: quality === "none" ? "문서 또는 독립 로컬 도구" : "테스트 또는 모듈 스타일만 변경" };
+  // 스탭 묶음에 계정·권한 시나리오가 포함된다.
+  return { quality, staff, finance, accounts: accounts && !staff, deploy, reason: quality === "none" ? "문서 또는 독립 로컬 도구" : "안내 문구, 테스트 또는 모듈 스타일 변경" };
 }
 
 export function eventScope(eventName, event, git = runGit) {
@@ -69,5 +73,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT,
     Object.entries(scope).filter(([key]) => key !== "reason").map(([key, value]) => `${key}=${value}\n`).join(""));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-    `검사 범위: quality=${scope.quality}, staff=${scope.staff}, finance=${scope.finance}, deploy=${scope.deploy}\n\n${scope.reason}\n`);
+    `검사 범위: quality=${scope.quality}, staff=${scope.staff}, finance=${scope.finance}, accounts=${scope.accounts}, deploy=${scope.deploy}\n\n${scope.reason}\n`);
 }

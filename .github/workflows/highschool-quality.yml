@@ -22,6 +22,7 @@ jobs:
       quality: ${{ steps.scope.outputs.quality }}
       staff: ${{ steps.scope.outputs.staff }}
       finance: ${{ steps.scope.outputs.finance }}
+      accounts: ${{ steps.scope.outputs.accounts }}
       deploy: ${{ steps.scope.outputs.deploy }}
     steps:
       - uses: actions/checkout@v7
@@ -108,17 +109,19 @@ jobs:
         run: exit 1
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true'
+        if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true' || needs.changes.outputs.accounts == 'true'
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: highschool-app/package-lock.json
       - run: npm ci
-        if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true'
+        if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true' || needs.changes.outputs.accounts == 'true'
       - run: npx playwright install --with-deps chromium webkit
-        if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true'
+        if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true' || needs.changes.outputs.accounts == 'true'
       - run: npm run test:e2e:new-staff
         if: needs.changes.outputs.staff == 'true'
+      - run: npx playwright test --config=playwright.new-staff.config.ts account-search-local.e2e.ts
+        if: needs.changes.outputs.accounts == 'true'
       - run: npx playwright test --config=playwright.admin-finance.config.ts
         if: needs.changes.outputs.finance == 'true'
       - uses: actions/upload-artifact@v7
@@ -131,7 +134,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: No synthetic UI changes
-        if: needs.changes.outputs.staff == 'false' && needs.changes.outputs.finance == 'false'
+        if: needs.changes.outputs.staff == 'false' && needs.changes.outputs.finance == 'false' && needs.changes.outputs.accounts == 'false'
         run: echo "합성 UI 대상 변경 없음. 분류 회귀 검사를 통과했습니다."
 
   # 운영 인증 상태는 PR 코드에 제공하지 않는다. 수동 main 실행은 기존 인증 가드를 유지한다.

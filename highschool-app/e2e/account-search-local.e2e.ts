@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import roleHints from "../src/features/portal/roleHints.json";
 
 for (const theme of ["light", "dark"]) {
   test(`${theme}: 계정 역할·담당 연결과 검색창의 여백·연도별 기록`, async ({ page }, info) => {
@@ -8,6 +9,20 @@ for (const theme of ["light", "dark"]) {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(`/?scenario=actualAccounts&state=admin&theme=${theme}`);
     await expect(page.getByRole("heading", { name: "계정·권한" })).toBeVisible();
+    const guide = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: "역할 안내" }) });
+    const guideToggle = guide.locator("summary");
+    await guideToggle.click();
+    for (const [index, hints] of [roleHints.semester, roleHints.retreat].entries()) {
+      const section = guide.locator("section").nth(index);
+      const visibleHints = Object.entries(hints).filter(([role]) => role !== "none").map(([, hint]) => hint.trim());
+      for (const hint of new Set(visibleHints)) {
+        expect(hint.length).toBeGreaterThan(0);
+        await expect(section.getByText(hint, { exact: true })).toHaveCount(visibleHints.filter((text) => text === hint).length);
+        await expect(section.getByText(hint, { exact: true }).first()).toBeVisible();
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await guideToggle.click();
     const unlinked = page.getByRole("article", { name: "합성 미연결 스탭 계정 권한" });
     await expect(unlinked.getByText(/담당 팀 연결이 필요합니다/)).toBeVisible();
     await expect(unlinked.getByRole("combobox", { name: "합성 미연결 스탭 학기 역할" })).toHaveValue("barnabas");

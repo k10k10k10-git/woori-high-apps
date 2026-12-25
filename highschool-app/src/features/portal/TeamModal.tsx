@@ -40,14 +40,13 @@ import {
   NO_ROLES,
   resolveMinistryRoles,
   roleBadgeLabel,
-  RETREAT_ROLE_HINTS,
   RETREAT_ROLE_LABELS,
-  SEMESTER_ROLE_HINTS,
   SEMESTER_ROLE_LABELS,
   type MinistryRoles,
   type RetreatRole,
   type SemesterRole,
 } from "./accessPolicy";
+import roleHints from "./roleHints.json";
 import { desiredStateFor, planRoleAssignment } from "./roleAssign";
 import { applyRoleSteps } from "./applyRole";
 import OverlayShell from "@/components/OverlayShell";
@@ -64,6 +63,11 @@ import {
   type TeamMemberships,
 } from "@/features/teams/teamModel";
 import styles from "./teamAccounts.module.css";
+
+const ROLE_HINTS: {
+  semester: Record<SemesterRole, string>;
+  retreat: Record<RetreatRole, string>;
+} = roleHints;
 
 type TeamMember = {
   uid: string;
@@ -103,14 +107,6 @@ const RETREAT_CHIP: Record<RetreatRole, string> = {
 
 function memberLabel(member: { name: string; email: string }) {
   return member.name || member.email || "이름 미설정";
-}
-
-/** 표시 안내도 현재 팀 연결 판정에 맞춘다. 저장된 기본 역할을 팀 연결로 추정하지 않는다. */
-function semesterAccessHint(role: SemesterRole) {
-  if (role === "leader") return "담당 팀을 연결하면 해당 팀을 운영합니다. 다른 팀의 학기 기록은 조회할 수 있습니다.";
-  if (role === "adminTeam") return "행정 업무를 운영합니다. 다른 팀 업무는 별도 담당 연결이 필요합니다.";
-  if (["barnabas", "worship", "praise", "media", "design", "staff"].includes(role)) return "실제 팀 업무는 아래 담당 사역팀 연결과 팀 내 역할에 따라 열립니다.";
-  return SEMESTER_ROLE_HINTS[role];
 }
 
 type TeamModalProps = { onClose?: () => void; embedded?: boolean };
@@ -441,7 +437,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
               {ASSIGNABLE_SEMESTER_ROLES.filter((role) => role !== "none").map((role) => (
                 <div key={role} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2">
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold leading-none ${SEMESTER_CHIP[role]}`}>{SEMESTER_ROLE_LABELS[role]}</span>
-                  <span className="text-[11px] leading-snug text-slate-500">{semesterAccessHint(role)}</span>
+                  <span className="text-[11px] leading-snug text-slate-500">{ROLE_HINTS.semester[role]}</span>
                   <span className="ml-auto shrink-0 text-xs font-bold text-slate-400">{semesterCounts.get(role) ?? 0}명</span>
                 </div>
               ))}
@@ -454,7 +450,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
               {ASSIGNABLE_RETREAT_ROLES.filter((role) => role !== "none").map((role) => (
                 <div key={role} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2">
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold leading-none ${RETREAT_CHIP[role]}`}>{RETREAT_ROLE_LABELS[role]}</span>
-                  <span className="text-[11px] leading-snug text-slate-500">{RETREAT_ROLE_HINTS[role]}</span>
+                  <span className="text-[11px] leading-snug text-slate-500">{ROLE_HINTS.retreat[role]}</span>
                   <span className="ml-auto shrink-0 text-xs font-bold text-slate-400">{retreatCounts.get(role) ?? 0}명</span>
                 </div>
               ))}
@@ -623,7 +619,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                                 <option key={role} value={role}>{SEMESTER_ROLE_LABELS[role]}</option>
                               ))}
                             </select>
-                            <span className={styles.fieldHint}>{semesterAccessHint(member.roles.semester)}</span>
+                            <span className={styles.fieldHint}>{ROLE_HINTS.semester[member.roles.semester]}</span>
                           </label>
                           <label className={styles.roleField}>
                             수련회 기본 권한
@@ -638,7 +634,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                                 <option key={role} value={role}>{RETREAT_ROLE_LABELS[role]}</option>
                               ))}
                             </select>
-                            <span className={styles.fieldHint}>{RETREAT_ROLE_HINTS[member.roles.retreat]}</span>
+                            <span className={styles.fieldHint}>{ROLE_HINTS.retreat[member.roles.retreat]}</span>
                           </label>
                         </div>
                         <section className={styles.accessSummary} aria-label="현재 사역팀 접근 범위">

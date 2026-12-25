@@ -90,30 +90,6 @@ export const ASSIGNABLE_RETREAT_ROLES = [
   "superAdmin", "pastor", "leader", "adminTeam", "iguardTeam", "fieldStaff", "none",
 ] as const satisfies readonly RetreatRole[];
 
-export const SEMESTER_ROLE_HINTS: Record<SemesterRole, string> = {
-  superAdmin: "학기·주일 전체 + 출석부 반영",
-  pastor: "학기·주일 전체 (출석부 반영 제외)",
-  leader: "학기·주일 수정 (학기 삭제 제외)",
-  adminTeam: "행정·바나바 새친구 처리 및 출석부 반영",
-  barnabas: "주일 바나바팀 수정, 학기는 조회",
-  worship: "주일 예배팀 수정, 학기는 조회",
-  praise: "찬양팀 출결·등단은 담당 권한에 따라 이용, 학기는 조회",
-  media: "주일 미디어팀 수정(기능 준비 중), 학기는 조회",
-  design: "주일 기획디자인팀 수정(기능 준비 중), 학기는 조회",
-  staff: "학기 조회만 · 주일 팀 미배정",
-  none: "접근 불가",
-};
-
-export const RETREAT_ROLE_HINTS: Record<RetreatRole, string> = {
-  superAdmin: "행정·현장 전체 + 삭제·복구",
-  pastor: "행정·현장 전체 + 삭제·복구",
-  leader: "행정 조회, 현장 전체",
-  adminTeam: "행정 전체 + 민감정보, 현장 실행",
-  iguardTeam: "현장 실행·기획 (수련회 행정 조회 가능)",
-  fieldStaff: "현장 실행탭만",
-  none: "접근 불가",
-};
-
 // ── 능력표 ────────────────────────────────────────────────────
 
 export type PortalArea = "home" | "semester" | "sunday" | "retreat-admin" | "retreat-field";
@@ -423,12 +399,6 @@ export function roleBadgeLabel(roles: MinistryRoles): string {
   if (roles.semester === "none") return retreat;
   if (roles.retreat === "none") return semester;
   return semester === retreat ? semester : `${semester} 및 ${retreat}`;
-}
-
-export function describeRolesHint(roles: MinistryRoles): string {
-  const semester = SEMESTER_ROLE_HINTS[roles.semester];
-  const retreat = RETREAT_ROLE_HINTS[roles.retreat];
-  return semester === retreat ? semester : `학기: ${semester} / 방학: ${retreat}`;
 }
 
 /** 목록 정렬·표시용 — 두 축 중 높은 쪽의 등급 (클수록 높다) */

@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { classify, eventScope } from "./ci-scope.mjs";
 
+const roleHints = "highschool-app/src/features/portal/roleHints.json";
+const accountCheck = "npx playwright test --config=playwright.new-staff.config.ts account-search-local.e2e.ts";
 const cases = [
   ["루트 문서", ["AGENTS.md", "CLAUDE.md", "docs/CI.md"], "none", false, false, false],
   ["앱 문서", ["highschool-app/CLAUDE.md"], "none", false, false, true],
@@ -16,20 +18,25 @@ const cases = [
   ["단위 검사", ["highschool-app/src/features/portal/accessPolicy.test.ts"], "core", false, false, true],
   ["렌더 검사", ["highschool-app/src/features/portal/MyPageModal.render.test.tsx"], "core", false, false, true],
   ["스탭 E2E", ["highschool-app/e2e/new-staff-local.e2e.ts"], "core", true, false, true],
-  ["계정 검색 E2E", ["highschool-app/e2e/account-search-local.e2e.ts"], "core", true, false, true],
+  ["계정 검색 E2E", ["highschool-app/e2e/account-search-local.e2e.ts"], "core", false, false, true, true],
+  ["권한 안내 문구", [roleHints], "core", false, false, true, true],
+  ["권한 안내와 회계 검사", [roleHints, "highschool-app/e2e/admin-finance-local.e2e.ts"], "core", false, true, true, true],
+  ["권한 안내와 스탭 검사 중복 방지", [roleHints, "highschool-app/e2e/new-staff-local.e2e.ts"], "core", true, false, true],
   ["회계 E2E", ["highschool-app/e2e/admin-finance-local.e2e.ts"], "core", false, true, true],
   ["모듈 스타일", ["highschool-app/src/features/portal/PortalHome.module.css"], "core", true, true, true],
   ["혼합 테스트", ["AGENTS.md", "highschool-app/e2e/admin-finance-local.e2e.ts", "highschool-app/e2e/meetings-local.e2e.ts"], "core", true, true, true],
 ];
-for (const [label, paths, quality, staff, finance, deploy] of cases) {
+for (const [label, paths, quality, staff, finance, deploy, accounts = false] of cases) {
   test(label, () => assert.deepEqual(
-    (({ reason, ...scope }) => scope)(classify(paths)), { quality, staff, finance, deploy },
+    (({ reason, ...scope }) => scope)(classify(paths)), { quality, staff, finance, accounts, deploy },
   ));
 }
 for (const path of [
   "highschool-app/src/context/AuthContext.tsx",
   "highschool-app/src/features/portal/accessPolicy.ts",
   "highschool-app/src/features/portal/roleAssign.ts",
+  "highschool-app/src/features/portal/TeamModal.tsx",
+  "highschool-app/src/features/portal/roleHints.ts",
   "highschool-app/src/features/semester/db.ts",
   "highschool-app/src/features/finance/client.ts",
   "highschool-app/src/features/finance/FinancePanel.tsx",
@@ -50,8 +57,15 @@ for (const path of [
     assert.equal(result.quality, "full");
     assert.equal(result.staff, true);
     assert.equal(result.finance, true);
+    assert.equal(result.accounts, false);
   });
 }
+test("권한 판정과 안내 문구를 함께 바꾸면 전체 검사", () => {
+  for (const paths of [[roleHints, "highschool-app/src/features/portal/accessPolicy.ts"], ["highschool-app/src/features/portal/accessPolicy.ts", roleHints]]) {
+    const { reason, ...scope } = classify(paths);
+    assert.deepEqual(scope, { quality: "full", staff: true, finance: true, accounts: false, deploy: true });
+  }
+});
 test("빈 목록·이상 경로는 전체 검사", () => {
   for (const paths of [[], [""], ["../secret"], ["/tmp/file"], ["highschool-app/src/a\nb.ts"]]) {
     assert.equal(classify(paths).quality, "full");
@@ -114,6 +128,7 @@ test("워크플로: 필수 이름·실패 전파·전체 검사·인증 경계 �
   }
   assert.ok(workflow.includes("- run: npm test\n        if: github.event_name == 'push' && needs.changes.outputs.quality == 'core'"));
   assert.ok(workflow.includes("- run: npm run test:e2e:new-staff\n        if: needs.changes.outputs.staff == 'true'"));
+  assert.ok(workflow.includes(`- run: ${accountCheck}\n        if: needs.changes.outputs.accounts == 'true'`));
   assert.ok(workflow.includes("- run: npx playwright test --config=playwright.admin-finance.config.ts\n        if: needs.changes.outputs.finance == 'true'"));
   assert.match(workflow, /if: github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /node scripts\/require-e2e-auth.mjs/);
@@ -131,7 +146,7 @@ test("PR/main 유형별 실제 run 조건 회귀", () => {
       { changes: { result: "success", outputs: Object.fromEntries(Object.entries(scope).map(([key, value]) => [key, String(value)])) } },
       { event_name: eventName },
     )).map(([, command]) => command);
-  for (const [label, paths, quality, staff, finance] of cases) {
+  for (const [label, paths, quality, staff, finance, , accounts = false] of cases) {
     const scope = classify(paths);
     for (const eventName of ["pull_request", "push"]) {
       const verify = commands("verify", scope, eventName);
@@ -143,8 +158,10 @@ test("PR/main 유형별 실제 run 조건 회귀", () => {
       assert.equal(verify.includes("npm run quality:lighthouse"), quality !== "none" && eventName !== "push", label);
       assert.equal(verify.includes("npm test"), quality === "core" && eventName === "push", label);
       assert.equal(ui.includes("npm run test:e2e:new-staff"), staff, label);
+      assert.equal(ui.includes(accountCheck), accounts, label);
       assert.equal(ui.includes("npx playwright test --config=playwright.admin-finance.config.ts"), finance, label);
-      assert.equal(ui.includes("npx playwright install --with-deps chromium webkit"), staff || finance, label);
+      assert.equal(ui.includes("npm ci"), staff || finance || accounts, label);
+      assert.equal(ui.includes("npx playwright install --with-deps chromium webkit"), staff || finance || accounts, label);
     }
   }
   const full = classify(["highschool-app/src/lib/db.ts"]);
@@ -154,6 +171,7 @@ test("PR/main 유형별 실제 run 조건 회귀", () => {
     assert.ok(verify.includes("npm run quality:lighthouse"));
     assert.ok(commands("new-staff-ui", full, eventName).includes("npm run test:e2e:new-staff"));
     assert.ok(commands("new-staff-ui", full, eventName).includes("npx playwright test --config=playwright.admin-finance.config.ts"));
+    assert.ok(!commands("new-staff-ui", full, eventName).includes(accountCheck));
   }
 });
 
@@ -173,7 +191,7 @@ test("CLI: 실제 출력·이벤트 fallback·변경 범위 whitespace 실패 �
     writeFileSync(join(dir, "README.md"), "새 문서\n"); git(["add", "README.md"]); git(["-c", "core.hooksPath=/dev/null", "commit", "-qm", "docs"]);
     writeFileSync(eventFile, JSON.stringify({ before, after: git(["rev-parse", "HEAD"]).trim() }));
     assert.equal(JSON.parse(cli()).quality, "none");
-    assert.match(readFileSync(output, "utf8"), /^quality=none\nstaff=false\nfinance=false\ndeploy=false\n$/);
+    assert.match(readFileSync(output, "utf8"), /^quality=none\nstaff=false\nfinance=false\naccounts=false\ndeploy=false\n$/);
     writeFileSync(join(dir, "README.md"), "나쁜 형식  \n"); git(["add", "README.md"]); git(["-c", "core.hooksPath=/dev/null", "commit", "-qm", "bad whitespace"]);
     writeFileSync(eventFile, JSON.stringify({ before, after: git(["rev-parse", "HEAD"]).trim() }));
     assert.throws(cli, (error) => error.status !== 0 && error.stdout.includes("trailing whitespace"));
