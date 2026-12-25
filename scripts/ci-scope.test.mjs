@@ -9,6 +9,8 @@ import { classify, eventScope } from "./ci-scope.mjs";
 
 const roleHints = "highschool-app/src/features/portal/roleHints.json";
 const accountCheck = "npx playwright test --config=playwright.new-staff.config.ts account-search-local.e2e.ts";
+const accountLint = "npx eslint src/features/portal/TeamModal.tsx e2e/account-search-local.e2e.ts";
+const accountTests = "npm test -- src/features/portal/accessPolicy.test.ts src/features/portal/TeamModal.render.test.tsx";
 const cases = [
   ["루트 문서", ["AGENTS.md", "CLAUDE.md", "docs/CI.md"], "none", false, false, false],
   ["앱 문서", ["highschool-app/CLAUDE.md"], "none", false, false, true],
@@ -18,9 +20,10 @@ const cases = [
   ["단위 검사", ["highschool-app/src/features/portal/accessPolicy.test.ts"], "core", false, false, true],
   ["렌더 검사", ["highschool-app/src/features/portal/MyPageModal.render.test.tsx"], "core", false, false, true],
   ["스탭 E2E", ["highschool-app/e2e/new-staff-local.e2e.ts"], "core", true, false, true],
-  ["계정 검색 E2E", ["highschool-app/e2e/account-search-local.e2e.ts"], "core", false, false, true, true],
-  ["권한 안내 문구", [roleHints], "core", false, false, true, true],
+  ["계정 검색 E2E", ["highschool-app/e2e/account-search-local.e2e.ts"], "accounts", false, false, true, true],
+  ["권한 안내 문구", ["AGENTS.md", roleHints], "accounts", false, false, true, true],
   ["권한 안내와 회계 검사", [roleHints, "highschool-app/e2e/admin-finance-local.e2e.ts"], "core", false, true, true, true],
+  ["회계 검사와 권한 안내", ["highschool-app/e2e/admin-finance-local.e2e.ts", roleHints], "core", false, true, true, true],
   ["권한 안내와 스탭 검사 중복 방지", [roleHints, "highschool-app/e2e/new-staff-local.e2e.ts"], "core", true, false, true],
   ["회계 E2E", ["highschool-app/e2e/admin-finance-local.e2e.ts"], "core", false, true, true],
   ["모듈 스타일", ["highschool-app/src/features/portal/PortalHome.module.css"], "core", true, true, true],
@@ -120,11 +123,8 @@ test("워크플로: 필수 이름·실패 전파·전체 검사·인증 경계 �
     assert.match(workflow, new RegExp(`  ${job}:\\n(?:    #[^\\n]*\\n)?    needs: changes\\n    if: always\\(\\)`));
   }
   assert.equal((workflow.match(/if: needs.changes.result != 'success'\n        run: exit 1/g) ?? []).length, 2);
-  for (const command of ["npm run lint", "npm run typecheck", "npm run build", "node scripts/check-praise-runtime.mjs"]) {
+  for (const command of ["npm run typecheck", "npm run build"]) {
     assert.ok(workflow.includes(`- run: ${command}\n        if: needs.changes.outputs.quality != 'none'`));
-  }
-  for (const command of ["npm run test:coverage", "npm run quality:lighthouse"]) {
-    assert.ok(workflow.includes(`- run: ${command}\n        if: needs.changes.outputs.quality != 'none' && (github.event_name != 'push' || needs.changes.outputs.quality == 'full')`));
   }
   assert.ok(workflow.includes("- run: npm test\n        if: github.event_name == 'push' && needs.changes.outputs.quality == 'core'"));
   assert.ok(workflow.includes("- run: npm run test:e2e:new-staff\n        if: needs.changes.outputs.staff == 'true'"));
@@ -153,9 +153,13 @@ test("PR/main 유형별 실제 run 조건 회귀", () => {
       const ui = commands("new-staff-ui", scope, eventName);
       assert.equal(verify.includes("npm ci"), quality !== "none", label);
       assert.equal(verify.includes("npm run build"), quality !== "none", label);
-      assert.equal(verify.includes("node scripts/check-praise-runtime.mjs"), quality !== "none", label);
-      assert.equal(verify.includes("npm run test:coverage"), quality !== "none" && eventName !== "push", label);
-      assert.equal(verify.includes("npm run quality:lighthouse"), quality !== "none" && eventName !== "push", label);
+      assert.equal(verify.includes("npm run typecheck"), quality !== "none", label);
+      assert.equal(verify.includes("npm run lint"), quality === "core", label);
+      assert.equal(verify.includes(accountLint), quality === "accounts", label);
+      assert.equal(verify.includes(accountTests), quality === "accounts", label);
+      assert.equal(verify.includes("node scripts/check-praise-runtime.mjs"), quality === "core", label);
+      assert.equal(verify.includes("npm run test:coverage"), quality === "core" && eventName !== "push", label);
+      assert.equal(verify.includes("npm run quality:lighthouse"), quality === "core" && eventName !== "push", label);
       assert.equal(verify.includes("npm test"), quality === "core" && eventName === "push", label);
       assert.equal(ui.includes("npm run test:e2e:new-staff"), staff, label);
       assert.equal(ui.includes(accountCheck), accounts, label);
@@ -167,8 +171,13 @@ test("PR/main 유형별 실제 run 조건 회귀", () => {
   const full = classify(["highschool-app/src/lib/db.ts"]);
   for (const eventName of ["pull_request", "push", "workflow_dispatch", "merge_group"]) {
     const verify = commands("verify", full, eventName);
+    assert.ok(verify.includes("npm run lint"));
+    assert.ok(verify.includes("npm run typecheck"));
+    assert.ok(verify.includes("npm run build"));
+    assert.ok(verify.includes("node scripts/check-praise-runtime.mjs"));
     assert.ok(verify.includes("npm run test:coverage"));
     assert.ok(verify.includes("npm run quality:lighthouse"));
+    assert.ok(!verify.includes(accountTests));
     assert.ok(commands("new-staff-ui", full, eventName).includes("npm run test:e2e:new-staff"));
     assert.ok(commands("new-staff-ui", full, eventName).includes("npx playwright test --config=playwright.admin-finance.config.ts"));
     assert.ok(!commands("new-staff-ui", full, eventName).includes(accountCheck));

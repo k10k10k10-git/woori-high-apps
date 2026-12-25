@@ -68,21 +68,25 @@ jobs:
       - run: npm ci
         if: needs.changes.outputs.quality != 'none'
       - run: npm run lint
-        if: needs.changes.outputs.quality != 'none'
+        if: needs.changes.outputs.quality == 'core' || needs.changes.outputs.quality == 'full'
+      - run: npx eslint src/features/portal/TeamModal.tsx e2e/account-search-local.e2e.ts
+        if: needs.changes.outputs.quality == 'accounts'
       - run: npm run typecheck
         if: needs.changes.outputs.quality != 'none'
       - run: npm run test:coverage
-        if: needs.changes.outputs.quality != 'none' && (github.event_name != 'push' || needs.changes.outputs.quality == 'full')
+        if: needs.changes.outputs.quality == 'full' || (needs.changes.outputs.quality == 'core' && github.event_name != 'push')
       - run: npm test
         if: github.event_name == 'push' && needs.changes.outputs.quality == 'core'
+      - run: npm test -- src/features/portal/accessPolicy.test.ts src/features/portal/TeamModal.render.test.tsx
+        if: needs.changes.outputs.quality == 'accounts'
       - run: npm run build
         if: needs.changes.outputs.quality != 'none'
       - run: node scripts/check-praise-runtime.mjs
-        if: needs.changes.outputs.quality != 'none'
+        if: needs.changes.outputs.quality == 'core' || needs.changes.outputs.quality == 'full'
       - run: npm run quality:lighthouse
-        if: needs.changes.outputs.quality != 'none' && (github.event_name != 'push' || needs.changes.outputs.quality == 'full')
+        if: needs.changes.outputs.quality == 'full' || (needs.changes.outputs.quality == 'core' && github.event_name != 'push')
       - uses: actions/upload-artifact@v7
-        if: always() && needs.changes.outputs.quality != 'none'
+        if: always() && (needs.changes.outputs.quality == 'core' || needs.changes.outputs.quality == 'full')
         with:
           name: highschool-quality-reports
           path: |

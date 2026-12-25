@@ -21,12 +21,13 @@ export function classify(paths) {
     // 학생 앱 실행 코드는 별도 CI가 담당한다. 두 앱이 공유하는 Rules는 전체 검사다.
     if (path.startsWith("attendance-app/") && path !== "attendance-app/database.rules.json") continue;
     if (/^\.github\/workflows\/(?:agent-os-security|attendance-browser|attendance-quality)\.yml$/.test(path)) continue;
-    quality = "core";
-    if (/^highschool-app\/src\/.+\.(?:test|render\.test)\.tsx?$/.test(path)) continue;
     if (path === "highschool-app/src/features/portal/roleHints.json" || path === "highschool-app/e2e/account-search-local.e2e.ts") {
+      if (quality === "none") quality = "accounts";
       accounts = true;
       continue;
     }
+    quality = "core";
+    if (/^highschool-app\/src\/.+\.(?:test|render\.test)\.tsx?$/.test(path)) continue;
     if (staffSpecs.has(path)) { staff = true; continue; }
     if (path === "highschool-app/e2e/admin-finance-local.e2e.ts") { finance = true; continue; }
     // CSS Module도 전역 선택자를 포함할 수 있으므로 두 UI 묶음을 모두 확인한다.
