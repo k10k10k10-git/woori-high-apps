@@ -77,8 +77,7 @@ it("이가드팀은 신청서 탭을 볼 수 있어도 생성 화면을 열 수 
   mocks.roles = { semester: "none", retreat: "iguardTeam" };
   render(<RetreatPageClient />);
   act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 }));
-  expect(screen.getByRole("link", { name: "신청서 권한 필요" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "신청서 권한 필요" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("tab", { name: "신청서 · 권한 필요", selected: true })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "신청서 관리 접근 권한이 필요합니다." })).toBeInTheDocument();
   expect(mocks.mounted.some(name => name.includes("RetreatApplicationBuilder"))).toBe(false);
 });
@@ -89,7 +88,7 @@ it("행정 그룹을 가로 탭에 모두 표시하고 물품·비용과 현장�
   const groups = within(screen.getByRole("tablist", { name: "탭 그룹" }));
   const tabs = within(screen.getByRole("tablist", { name: "세부 탭" }));
   expect(groups.getAllByRole("tab").map(button => button.textContent))
-    .toEqual(["명단", "편성", "이동·참석", "물품·비용", "현장"]);
+    .toEqual(["신청서", "명단", "편성", "이동·참석", "물품·비용", "현장"]);
   expect(groups.queryByText("더보기")).not.toBeInTheDocument();
 
   fireEvent.click(groups.getByRole("tab", { name: "물품·비용" }));
@@ -99,4 +98,19 @@ it("행정 그룹을 가로 탭에 모두 표시하고 물품·비용과 현장�
   fireEvent.click(groups.getByRole("tab", { name: "현장" }));
   expect(groups.getByRole("tab", { name: "현장", selected: true })).toBeInTheDocument();
   expect(tabs.getByRole("tab", { name: "현장 등록", selected: true })).toBeInTheDocument();
+});
+
+it("신청서 탭을 열어도 명단과 같은 줄에 남고 명단으로 돌아갈 수 있다", () => {
+  const { rerender } = render(<RetreatPageClient />);
+  act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 }));
+  fireEvent.click(screen.getByRole("tab", { name: "신청서" }));
+  expect(mocks.router.push).toHaveBeenLastCalledWith("/events/retreat-fixture/administration?section=application");
+
+  mocks.query = "section=application";
+  rerender(<RetreatPageClient />);
+  expect(screen.getByRole("tab", { name: "신청서", selected: true })).toBeInTheDocument();
+  expect(screen.getByRole("tabpanel", { name: "신청서" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "행정" })).toHaveAttribute("aria-current", "page");
+  fireEvent.click(screen.getByRole("tab", { name: "명단" }));
+  expect(mocks.router.push).toHaveBeenLastCalledWith("/events/retreat-fixture/administration");
 });
