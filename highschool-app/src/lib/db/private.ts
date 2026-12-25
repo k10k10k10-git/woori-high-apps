@@ -1,17 +1,34 @@
 import { ref, get, push, onValue, query, orderByChild, equalTo } from "@/lib/rtdb";
-import { auditedSet as set, auditedUpdate as update, auditedRemove as remove } from "@/features/activityLog/write";
+import { auditedSet as set, auditedUpdate as update, auditedRemove as remove, auditedRunTransaction as runTransaction } from "@/features/activityLog/write";
 import { db } from "../firebase";
 import { Cancellation, UnmatchedPayment, MedicalLog } from "../types";
 import { paths } from "../paths";
 import { snapToList, stripUndefined } from "./core";
-import { retreatFormPath, type RetreatFormDetails } from "@/features/retreatApplication/forms";
+import { readPublishedFormDetails, retreatFormPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
 
 export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
   await update(ref(db, retreatFormPath(retreatId, formId)), { ...details, createdAt: Date.now(), open: true });
 }
 
-export async function closeRetreatApplicationForm(retreatId: string, formId: string): Promise<void> {
-  await set(ref(db, `${retreatFormPath(retreatId, formId)}/open`), false);
+export async function changeRetreatApplicationForm(
+  retreatId: string,
+  formId: string,
+  change: "close" | "delete" | { original: PublishedRetreatFormDetails; details: PublishedRetreatFormDetails },
+): Promise<boolean> {
+  const result = await runTransaction(ref(db, retreatFormPath(retreatId, formId)), current => {
+    const details = readPublishedFormDetails(current);
+    if (!details) return undefined;
+    const form = current as { open?: boolean; deleted?: boolean };
+    if (form.deleted) return change === "delete" ? form : undefined;
+    if (change === "delete") return { ...form, open: false, deleted: true };
+    if (change === "close") return { ...form, open: false };
+    // 다른 관리자가 바꾼 안내 항목은 덮어쓰지 않는다.
+    const saved = JSON.stringify(details);
+    if (saved === JSON.stringify(change.details)) return form;
+    if (saved !== JSON.stringify(change.original)) return undefined;
+    return { ...form, ...change.details };
+  }, { applyLocally: false });
+  return result.committed;
 }
 
 // ── Cancellations ─────────────────────────────────────────

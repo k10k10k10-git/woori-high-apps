@@ -1,0 +1,94 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { UIProvider } from "@/context/UIContext";
+import { formFields, formResponsesPath, retreatFormsPath, retreatFormPath } from "@/features/retreatApplication/forms";
+import RetreatApplicationBuilder from "./RetreatApplicationBuilder";
+
+const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
+const mock = vi.hoisted(() => ({ listen: vi.fn(), transaction: vi.fn() }));
+vi.mock("@/lib/firebase", () => ({ db: {} }));
+vi.mock("@/lib/rtdb", () => ({ onValue: mock.listen, ref: (_db: unknown, path: string) => path }));
+vi.mock("@/features/activityLog/write", () => ({ auditedRunTransaction: mock.transaction }));
+
+const initialForm = {
+  ...Object.fromEntries(formFields.map(field => [field.key, `예시 ${field.label}`])),
+  open: false,
+  createdAt: 10,
+};
+let stored: Record<string, unknown>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  stored = { ...initialForm };
+  mock.listen.mockImplementation((path, listener) => {
+    listener({ val: () => path === retreatFormsPath("sample") ? { [formId]: stored } : {} });
+    return () => {};
+  });
+  mock.transaction.mockImplementation(async (path, update) => {
+    expect(path).toBe(retreatFormPath("sample", formId));
+    const next = update(stored);
+    if (next === undefined) return { committed: false };
+    stored = next;
+    mock.listen.mock.calls[0][1]({ val: () => ({ [formId]: stored }) });
+    return { committed: true };
+  });
+});
+afterEach(cleanup);
+
+function renderBuilder() {
+  render(<UIProvider><RetreatApplicationBuilder retreatId="sample" retreatName="예시 수련회" /></UIProvider>);
+}
+
+function editTitle(title: string) {
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  const form = screen.getByRole("form", { name: "신청서 수정" });
+  fireEvent.change(within(form).getByRole("textbox", { name: "제목" }), { target: { value: title } });
+  fireEvent.submit(form);
+}
+
+it("기존 내용을 채워 수정하고 공유 링크와 접수 상태를 유지한다", async () => {
+  renderBuilder();
+  const href = screen.getByRole("link", { name: "신청서 열기" }).getAttribute("href");
+  const create = screen.getByRole("form", { name: "신청서 만들기" });
+  fireEvent.change(within(create).getByRole("textbox", { name: "제목" }), { target: { value: "작성 중" } });
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  const edit = screen.getByRole("form", { name: "신청서 수정" });
+  const title = within(edit).getByRole("textbox", { name: "제목" });
+  expect(title).toHaveValue("예시 제목");
+  expect(title).toHaveFocus();
+  expect(within(edit).getByRole("textbox", { name: "2차 등록기간" })).toHaveValue("예시 2차 등록기간");
+  fireEvent.change(title, { target: { value: "새 제목" } });
+  fireEvent.submit(edit);
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서 내용을 수정했습니다"));
+  expect(stored).toEqual({ ...initialForm, title: "새 제목" });
+  expect(screen.getByRole("link", { name: "신청서 열기" })).toHaveAttribute("href", href);
+  expect(within(create).getByRole("textbox", { name: "제목" })).toHaveValue("작성 중");
+});
+
+it("다른 관리자가 먼저 수정하면 저장을 중단하고 입력한 내용을 유지한다", async () => {
+  renderBuilder();
+  stored = { ...stored, title: "다른 관리자가 저장한 제목" };
+  editTitle("내가 수정한 제목");
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("다른 곳에서 신청서가 변경되었거나 삭제되었습니다"));
+  expect(screen.getByRole("textbox", { name: "제목" })).toHaveValue("내가 수정한 제목");
+  expect(stored.title).toBe("다른 관리자가 저장한 제목");
+});
+
+it("삭제 확인 후 목록에서 내리고 기존 응답 경로를 계속 쓴다", async () => {
+  stored = { ...initialForm, open: true };
+  renderBuilder();
+  fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "취소" }));
+  expect(mock.transaction).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "삭제" }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("공유 링크가 닫힙니다");
+  fireEvent.click(within(dialog).getByRole("button", { name: "확인" }));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서를 삭제했습니다"));
+  expect(stored).toEqual({ ...initialForm, open: false, deleted: true });
+  expect(screen.queryByRole("link", { name: "신청서 열기" })).not.toBeInTheDocument();
+  screen.getByText("삭제한 신청서").click();
+  fireEvent.click(screen.getByRole("button", { name: "응답 보기" }));
+  expect(mock.listen.mock.calls[1][0]).toBe(formResponsesPath("sample", formId));
+});

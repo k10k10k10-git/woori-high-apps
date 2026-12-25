@@ -12,7 +12,7 @@ export const registrationPeriodFields = [
 ] as const;
 export const paymentAccountField = { key: "paymentAccount", label: "입금 계좌", max: 160 } as const;
 export const formFields = [...eventFields, ...registrationPeriodFields, paymentAccountField] as const;
-const legacyFields = [...eventFields, { key: "paymentSchedule", max: 800 }, paymentAccountField] as const;
+export const legacyFields = [...eventFields, { key: "paymentSchedule", label: "입금 일정", max: 800 }, paymentAccountField] as const;
 
 export type RetreatFormDetails = Record<(typeof formFields)[number]["key"], string>;
 export type PublishedRetreatFormDetails = RetreatFormDetails | Record<(typeof legacyFields)[number]["key"], string>;

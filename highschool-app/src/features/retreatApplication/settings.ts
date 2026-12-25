@@ -8,8 +8,9 @@ export async function getPublishedForm(retreatId: string, formId: string) {
   const value = await database.get(retreatFormPath(retreatId, formId));
   const details = readPublishedFormDetails(value);
   if (!details) return null;
-  const open = (value as { open?: unknown }).open === true;
-  return { details, open };
+  const form = value as { open?: unknown; deleted?: unknown };
+  if (form.deleted === true) return null;
+  return { details, open: form.open === true };
 }
 
 export function applicationContact() {
