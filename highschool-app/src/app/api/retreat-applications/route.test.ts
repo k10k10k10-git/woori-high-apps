@@ -27,7 +27,6 @@ const formPath = `retreatsPrivate/sample/applicationForms/${formId}`;
 const responsePath = `retreatsPrivate/sample/applicationResponses/${formId}/${id}`;
 const form = {
   ...Object.fromEntries(formFields.map(field => [field.key, "예시 " + field.label])),
-  sheetId: "example-sheet-1",
   open: true,
 };
 const answers = {
@@ -55,11 +54,10 @@ describe("온라인 수련회 신청 접수", () => {
     vi.useRealTimers();
   });
 
-  it("마감했거나 시트를 연결하지 않았으면 쓰기를 거부한다", async () => {
+  it("마감했거나 존재하지 않는 신청서의 응답을 거부한다", async () => {
     storage.set(formPath, { ...form, open: false });
     expect((await submit()).status).toBe(403);
-    storage.set(formPath, { ...form, sheetId: null });
-    expect((await submit()).status).toBe(403);
+    expect((await submit(answers, "https://app.example", otherFormId)).status).toBe(403);
     expect(storage.size).toBe(1);
   });
 

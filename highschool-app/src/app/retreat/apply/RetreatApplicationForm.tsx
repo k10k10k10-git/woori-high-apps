@@ -402,7 +402,6 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                   </label>
                   <p className={styles.hint} id="consent-hint">
                     학생 기본 정보와 연락처, 보험 신청 여부, 기타 사항은 신청 접수와 수련회 운영 및 연락에 사용합니다.
-                    {intake && " 응답은 담당자가 접근하는 비공개 Google Sheets에도 정리합니다."}
                     {" "}동의하지 않으면 온라인으로 제출할 수 없습니다.
                   </p>
                   <FieldError id="consent" message={errors.consent} />

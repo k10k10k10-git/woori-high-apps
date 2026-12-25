@@ -4,11 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { db } from "@/lib/firebase";
 import { onValue, ref, set, update } from "@/lib/rtdb";
+import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
   formFields, formLink, isApplicationId, readFormDetails, retreatFormPath, retreatFormsPath,
 } from "@/features/retreatApplication/forms";
 
-type SavedForm = { id: string; title: string; open: boolean; sheetId?: string; createdAt?: number };
+type SavedForm = { id: string; title: string; open: boolean; createdAt?: number };
 type FormList = Record<string, Omit<SavedForm, "id">>;
 
 export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
@@ -16,6 +17,8 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   retreatName: string;
 }) {
   const [forms, setForms] = useState<SavedForm[]>([]);
+  const [selectedId, setSelectedId] = useState<string>();
+  const selectedForm = forms.find(form => form.id === selectedId);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -48,11 +51,11 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     setError("");
     setMessage("");
     try {
-      // 재시도는 같은 ID를 사용하고 기존 시트 연결 정보를 보존한다.
+      // 저장 확인을 받지 못했더라도 같은 ID로 재시도한다.
       await update(ref(db, retreatFormPath(retreatId, id)), { ...details, createdAt: Date.now(), open: true });
       pendingId.current = null;
       element.reset();
-      setMessage("신청서를 만들었습니다. 응답 시트가 연결되면 온라인 접수가 열립니다.");
+      setMessage("신청서를 만들었습니다. 링크를 참가자에게 공유할 수 있습니다.");
     } catch {
       setError("신청서를 만들지 못했습니다. 입력 내용을 그대로 두고 다시 시도해 주세요.");
     } finally {
@@ -74,7 +77,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
       <h2 className="page-title">수련회 신청서</h2>
-      <p className="text-sm text-slate-500">생성한 링크를 참가자에게 공유하세요. 응답은 신청서별 비공개 Google Sheets 파일로 정리됩니다.</p>
+      <p className="text-sm text-slate-500">생성한 링크를 참가자에게 공유하세요. 제출된 응답은 이 화면에서 신청서별로 확인할 수 있습니다.</p>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {message && <p role="status" className="text-sm">{message}</p>}
       {status === "failed" && <button type="button" className="btn-secondary"
@@ -84,13 +87,14 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
           {forms.map(form => <li key={form.id} className="flex flex-wrap items-center gap-2">
             <strong className="mr-auto">{form.title}</strong>
             <Link className="btn-secondary" href={formLink(retreatId, form.id)} prefetch={false} target="_blank" rel="noreferrer">신청서 열기</Link>
-            {form.sheetId && /^[a-zA-Z0-9_-]{10,100}$/.test(form.sheetId)
-              ? <a className="btn-secondary" href={`https://docs.google.com/spreadsheets/d/${form.sheetId}/edit`} target="_blank" rel="noreferrer">응답 시트</a>
-              : <span className="text-sm text-slate-500">응답 시트 준비 중</span>}
+            <button type="button" className="btn-secondary" aria-expanded={selectedId === form.id}
+              onClick={() => setSelectedId(id => id === form.id ? undefined : form.id)}>응답 보기</button>
             {form.open && <button type="button" className="btn-secondary" onClick={() => void close(form.id)}>접수 마감</button>}
           </li>)}
         </ul>
       </section>}
+      {selectedForm && status === "ready" && <RetreatApplicationResponses key={selectedForm.id}
+        retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />}
       <form onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기">
         <fieldset disabled={busy || status !== "ready"} className="space-y-4">
           {formFields.map(({ key, label, max }) => <label key={key} className="block space-y-2">
