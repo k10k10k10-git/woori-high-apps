@@ -1,0 +1,106 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applicationDraft } from "@/features/retreatApplication/application";
+import { formFields } from "@/features/retreatApplication/forms";
+
+vi.mock("server-only", () => ({}));
+const storage = vi.hoisted(() => new Map<string, unknown>());
+vi.mock("@/features/praise/server/supabaseAdmin", () => ({
+  getPraiseAdmin: () => ({
+    database: {
+      async get(path: string) { return storage.get(path) ?? null; },
+      async transaction(path: string, update: (previous: unknown) => unknown) {
+        const next = update(storage.get(path) ?? null);
+        if (next === undefined) return { committed: false, value: storage.get(path) };
+        storage.set(path, next);
+        return { committed: true, value: next };
+      },
+    },
+  }),
+}));
+
+import { POST } from "./route";
+
+const id = "348714d2-ebfb-454c-b641-5f80ffe68fde";
+const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
+const otherFormId = "4ccc2df2-a5dc-4121-a4da-e4b1dbf83128";
+const formPath = `retreatsPrivate/sample/applicationForms/${formId}`;
+const responsePath = `retreatsPrivate/sample/applicationResponses/${formId}/${id}`;
+const form = {
+  ...Object.fromEntries(formFields.map(field => [field.key, "예시 " + field.label])),
+  sheetId: "example-sheet-1",
+  open: true,
+};
+const answers = {
+  ...applicationDraft, name: "예시학생", gender: "여", part: "1", grade: "3", classNo: "11",
+  studentPhone: "없음", guardianPhone: "01000000000", insurance: "no", consent: true,
+};
+
+function submit(payload: Record<string, unknown> = answers, origin = "https://app.example", target = formId) {
+  return POST(new Request("https://app.example/api/retreat-applications", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify({ id, answers: payload, retreatId: "sample", formId: target }),
+  }));
+}
+
+describe("온라인 수련회 신청 접수", () => {
+  beforeEach(() => {
+    storage.clear();
+    storage.set(formPath, form);
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-07-10T09:00:00+09:00"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("마감했거나 시트를 연결하지 않았으면 쓰기를 거부한다", async () => {
+    storage.set(formPath, { ...form, open: false });
+    expect((await submit()).status).toBe(403);
+    storage.set(formPath, { ...form, sheetId: null });
+    expect((await submit()).status).toBe(403);
+    expect(storage.size).toBe(1);
+  });
+
+  it.each(["yes", "no"])("보험 선택이 %s일 때 비공개 응답 한 건만 저장하고 재시도를 기존 접수로 반환한다", async (insurance) => {
+    const submitted = { ...answers, insurance };
+    const first = await submit(submitted);
+    expect(first.status).toBe(201);
+    expect(await first.json()).toEqual({ receipt: "348714D2" });
+    expect(first.headers.get("cache-control")).toContain("no-store");
+    expect((await submit({ ...submitted, guardianPhone: "010-0000-0000" })).status).toBe(200);
+    expect((await submit({ ...submitted, name: "다른학생" })).status).toBe(409);
+    expect([...storage.keys()]).toEqual([formPath, responsePath]);
+    expect(storage.get(responsePath)).toMatchObject({ name: "예시학생", guardianPhone: "010-0000-0000", insurance });
+  });
+
+  it("같은 접수 ID를 다른 신청서에 사용해도 응답을 서로 섞지 않는다", async () => {
+    storage.set(`retreatsPrivate/sample/applicationForms/${otherFormId}`, form);
+    expect((await submit()).status).toBe(201);
+    expect((await submit({ ...answers, name: "다른학생" }, "https://app.example", otherFormId)).status).toBe(201);
+    expect(storage.get(responsePath)).toMatchObject({ name: "예시학생" });
+    expect(storage.get(`retreatsPrivate/sample/applicationResponses/${otherFormId}/${id}`)).toMatchObject({ name: "다른학생" });
+  });
+
+  it("반 편성, 보험 선택, 개인정보 입력 제한을 서버에서도 검사한다", async () => {
+    for (const [payload, field] of [
+      [{ ...answers, part: "2" }, "classNo"],
+      [{ ...answers, insurance: "" }, "insurance"],
+      [{ ...answers, consent: false }, "consent"],
+      [{ ...answers, notes: "예시 000000-0000000" }, "notes"],
+    ] as const) {
+      const response = await submit(payload);
+      expect(response.status).toBe(400);
+      expect((await response.json()).errors[field]).toEqual(expect.any(String));
+    }
+    expect((await submit({ ...answers, insurance: "yes", residentNumber: "000000-0000000" })).status).toBe(400);
+    expect(storage.size).toBe(1);
+  });
+
+  it("다른 출처와 과도하게 큰 요청을 거부한다", async () => {
+    expect((await submit(answers, "https://other.example")).status).toBe(403);
+    expect((await submit({ ...answers, notes: "가".repeat(4000) })).status).toBe(413);
+    expect(storage.size).toBe(1);
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { ArrowLeft, GearSix } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
@@ -53,6 +53,7 @@ const TshirtTab = dynamic(() => import("./TshirtTab"), { ssr: false, loading: ta
 const MedicalLogTab = dynamic(() => import("./MedicalLogTab"), { ssr: false, loading: tabFallback });
 const MealCountTab = dynamic(() => import("./MealCountTab"), { ssr: false, loading: tabFallback });
 const AdminSuppliesTab = dynamic(() => import("./AdminSuppliesTab"), { ssr: false, loading: tabFallback });
+const RetreatApplicationBuilder = dynamic(() => import("./RetreatApplicationBuilder"), { ssr: false, loading: tabFallback });
 // ── 탭 인덱스 상수 ────────────────────────────────────────────
 const TAB_IDX = {
   PARTICIPANTS: 0,
@@ -86,6 +87,7 @@ function RetreatPageContent() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  const showApplication = useSearchParams().get("section") === "application";
   const { user, loading: authLoading, roleError, roles } = useAuth();
   const adminAllowed = canAccessArea("retreat-admin", roles);
   const canSeeSensitive = canSeeSensitiveRetreat(roles);
@@ -253,8 +255,9 @@ function RetreatPageContent() {
                 {retreat.year}년
               </span>
               <h1 className="font-bold text-white text-xs sm:text-base truncate min-w-0">{retreat.name}</h1>
-              <RetreatAreaNav retreatId={id} current="admin" adminAllowed fieldAllowed={canAccessArea("retreat-field", roles)} />
-               <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
+              <RetreatAreaNav retreatId={id} current={showApplication ? "application" : "admin"} adminAllowed
+                applicationAllowed={canEditAdmin} fieldAllowed={canAccessArea("retreat-field", roles)} />
+               {!showApplication && <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
                  <button
                    onClick={() => setEditingSheet(true)}
                    className="hidden shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex"
@@ -270,11 +273,11 @@ function RetreatPageContent() {
                  >
                    <GearSix aria-hidden="true" size={17} />
                  </button>
-               </div>
+               </div>}
             </div>
 
             {/* 대그룹 탭 */}
-            <div className="retreat-group-tabs flex flex-wrap gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
+            {!showApplication && <div className="retreat-group-tabs flex flex-wrap gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
               {RETREAT_TAB_GROUPS.map((group) => (
                 <button
                   key={group.label}
@@ -287,12 +290,12 @@ function RetreatPageContent() {
                   {group.label}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
         </div>
 
         {/* 2단: 흰 배경 — 소그룹 탭 (가로 스크롤, 모바일 터치 최적화) */}
-        <div className="workspace-tabs relative">
+        {!showApplication && <div className="workspace-tabs relative">
           <div className="max-w-6xl mx-auto px-0 sm:px-4">
             <div className="flex gap-0 overflow-x-auto scrollbar-hide tab-scroll-container" role="tablist" aria-label="세부 탭">
               {activeGroup.tabs.map((t) => (
@@ -313,14 +316,18 @@ function RetreatPageContent() {
           {/* 그라데이션 페이드 힌트 (좌 + 우) */}
           <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-white to-transparent pointer-events-none sm:hidden" />
           <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none sm:hidden" />
-        </div>
+        </div>}
 
       </header>
+
+      {showApplication && <WorkspaceAccessGate area="신청서 관리" allowed={canEditAdmin}>
+        {canEditAdmin && <RetreatApplicationBuilder retreatId={id} retreatName={retreat.name} />}
+      </WorkspaceAccessGate>}
 
       {/* ══════════════════════════════════════════════════════
           시트 설정 모달
       ══════════════════════════════════════════════════════ */}
-      {editingSheet && (
+      {!showApplication && editingSheet && (
         <OverlayShell label="신청 응답 시트 설정" onClose={() => setEditingSheet(false)} panelClassName="card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-lg mb-4">신청 응답 시트 설정</h3>
             <p className="text-sm text-slate-500 mb-4">
@@ -379,7 +386,7 @@ function RetreatPageContent() {
           탭 컨텐츠
           - 방문한 탭: 한 번 마운트되면 CSS display로 토글 (Firebase 재구독 방지)
       ══════════════════════════════════════════════════════ */}
-        <main className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6" role="tabpanel" id="tab-content-panel">
+        {!showApplication && <main className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6" role="tabpanel" id="tab-content-panel">
           {!canEditAdmin && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               조회 전용입니다. 명단·편성·이동·물품을 볼 수 있고 저장은 되지 않습니다.
@@ -430,7 +437,7 @@ function RetreatPageContent() {
           {canSeeSensitive && mountedTabs.has(TAB_IDX.MEDICAL) && <div style={{ display: effectiveTab === TAB_IDX.MEDICAL ? "block" : "none" }}><MedicalLogTab retreat={retreat} /></div>}
           </RetreatEditProvider>
           </fieldset>
-        </main>
+        </main>}
     </div>
   );
 }

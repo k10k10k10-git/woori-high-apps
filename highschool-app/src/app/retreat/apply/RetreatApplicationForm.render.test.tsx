@@ -1,0 +1,122 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import RetreatApplicationPage from "./page";
+import RetreatApplicationForm from "./RetreatApplicationForm";
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+it("첫 화면에서 신청 기간, 회비, 입금과 환불 안내가 보인다", () => {
+  render(<RetreatApplicationForm intake={null} paymentAccount="예시 은행 계좌" contact={{ name: "예시 목사", phone: "010-0000-0000" }} />);
+
+  const fees = within(screen.getByRole("region", { name: "신청·회비 안내" }));
+  expect(fees.getByText("1차 등록")).toBeVisible();
+  expect(fees.getByText("2차 등록")).toBeVisible();
+  expect(fees.getByText("75,000원")).toBeVisible();
+  expect(fees.getByText("80,000원")).toBeVisible();
+  expect(fees.getByRole("heading", { name: "회비 납부 방법" })).toBeVisible();
+  expect(fees.getByText("예시 은행 계좌")).toBeVisible();
+  expect(fees.getByText("입금자명")).toBeVisible();
+  expect(fees.getByText("111가상학생")).toBeVisible();
+  expect(fees.getByText(/출발 4일 전\(월요일\)까지 100%/)).toBeVisible();
+  expect(fees.getByText(/비용이 부담되는 경우 선생님과 교역자/)).toBeVisible();
+  expect(fees.getByRole("link", { name: "010-0000-0000" })).toHaveAttribute("href", "tel:01000000000");
+});
+
+it("첫 화면에서 포스터 없이 신청서를 시작할 수 있다", () => {
+  render(<RetreatApplicationForm intake={null} />);
+
+  expect(screen.queryByRole("figure", { name: "여름수련회 포스터" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "신청서 미리보기" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "모바일로 보기" })).toHaveAttribute("href", "/retreat/apply?view=mobile");
+});
+
+it("생성한 신청서는 목업의 여름수련회 정보 대신 작성한 내용을 보여준다", () => {
+  const details = {
+    title: "가상 겨울수련회", scripture: "가상 성구", dates: "2월 1일", venue: "가상 수련원",
+    address: "가상 주소", paymentSchedule: "1월 30일까지", paymentAccount: "가상 납부 계좌",
+  };
+  render(<RetreatApplicationForm details={details} intake={{ retreatId: "example", formId: "example" }} />);
+  expect(screen.getByRole("heading", { name: details.title })).toBeVisible();
+  for (const value of [details.scripture, details.dates, details.venue, details.address, details.paymentSchedule, details.paymentAccount]) {
+    expect(screen.getByText(value, { exact: false })).toBeVisible();
+  }
+  expect(screen.queryByText("대웅경영개발원")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "신청서 작성하기" })).toBeVisible();
+});
+
+it("모바일 미리보기에서는 390px 너비로 실제 신청서 화면을 연다", async () => {
+  render(await RetreatApplicationPage({ searchParams: Promise.resolve({ view: "mobile" }) }));
+
+  const preview = screen.getByTitle("모바일 수련회 신청서");
+  expect(preview).toHaveAttribute("src", "/retreat/apply");
+  expect(preview).toHaveAttribute("width", "390");
+  expect(screen.getByRole("link", { name: "전체 화면으로" })).toHaveAttribute("href", "/retreat/apply");
+});
+
+it.each([
+  { choice: "동의합니다.", result: "신청", declined: false },
+  { choice: "동의하지 않습니다.", result: "개인정보 미동의 · 가입 불가", declined: true },
+])("보험 미리보기에서 $choice 선택을 확인하고 제출할 수 있다", ({ choice, result, declined }) => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+  render(<RetreatApplicationForm intake={null} paymentAccount="예시 은행 계좌" />);
+
+  fireEvent.click(screen.getByRole("button", { name: "신청서 미리보기" }));
+  const information = screen.getByRole("form", { name: "기본 정보·연락처" });
+  expect(within(screen.getByRole("list", { name: "신청 단계" })).getAllByRole("listitem")).toHaveLength(3);
+  fireEvent.change(screen.getByRole("textbox", { name: "학생 이름" }), { target: { value: "예시학생" } });
+  fireEvent.click(screen.getByRole("radio", { name: "남" }));
+  fireEvent.click(screen.getByRole("radio", { name: "1부" }));
+  fireEvent.click(screen.getByRole("radio", { name: "1학년" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "반" }), { target: { value: "1" } });
+
+  fireEvent.click(within(information).getByRole("checkbox", { name: "학생 휴대전화 없음" }));
+  const guardianPhone = within(information).getByRole("textbox", { name: "보호자 연락처" });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(guardianPhone).toBeInvalid();
+  expect(information).toBeInTheDocument();
+
+  fireEvent.change(guardianPhone, { target: { value: "01000000000" } });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  const insurance = screen.getByRole("form", { name: "보험·기타" });
+  expect(within(insurance).queryByRole("textbox", { name: "주민등록번호" })).not.toBeInTheDocument();
+  fireEvent.click(within(insurance).getByRole("radio", { name: "신청합니다" }));
+  expect(within(insurance).getByText("개인정보 수집 동의 안내")).toBeInTheDocument();
+  expect(within(insurance).getByRole("textbox", { name: "주민등록번호" })).toBeRequired();
+  fireEvent.click(within(insurance).getByRole("radio", { name: "신청하지 않습니다" }));
+  expect(within(insurance).queryByRole("textbox", { name: "주민등록번호" })).not.toBeInTheDocument();
+  expect(within(insurance).queryByRole("group", { name: "주소, 개인정보 수집 및 이용 동의" })).not.toBeInTheDocument();
+  fireEvent.click(within(insurance).getByRole("radio", { name: "신청합니다" }));
+  const consent = within(insurance).getByRole("group", { name: "주소, 개인정보 수집 및 이용 동의" });
+  const numberField = within(insurance).getByRole("textbox", { name: "주민등록번호" });
+  fireEvent.change(numberField, { target: { value: "0000000000000" } });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(insurance).toBeInTheDocument();
+  fireEvent.click(within(consent).getByRole("radio", { name: choice }));
+  if (declined) {
+    expect(numberField).toBeDisabled();
+    expect(numberField).toHaveValue("");
+  } else {
+    fireEvent.change(numberField, { target: { value: "000000-0000001" } });
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(numberField).toBeInvalid();
+    expect(insurance).toBeInTheDocument();
+    fireEvent.change(numberField, { target: { value: "0000000000000" } });
+  }
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  const review = screen.getByRole("form", { name: "제출 확인" });
+  expect(within(review).getByText(result, { exact: true })).toBeInTheDocument();
+  expect(within(review).queryByText("0000000000000")).not.toBeInTheDocument();
+  expect(within(review).getByRole("heading", { name: "회비 납부 방법" })).toBeVisible();
+  expect(within(review).getByText("예시 은행 계좌")).toBeVisible();
+  expect(within(review).getByText("111가상학생")).toBeVisible();
+  expect(within(review).getByText("111예시학생")).toBeVisible();
+  fireEvent.click(within(review).getByRole("checkbox", { name: "신청 정보 수집 및 이용에 동의합니다" }));
+  fireEvent.click(within(review).getByRole("button", { name: "제출 미리보기" }));
+  expect(screen.getByRole("heading", { name: "제출 흐름을 확인했어요" })).toBeInTheDocument();
+});

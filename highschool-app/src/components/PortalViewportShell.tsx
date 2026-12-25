@@ -60,6 +60,11 @@ function ViewportFrameLoading({ compact = false }: { compact?: boolean }) {
  */
 export default function PortalViewportShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  if (pathname === "/retreat/apply" || pathname.startsWith("/retreat/apply/")) return children;
+  return <PortalViewport pathname={pathname}>{children}</PortalViewport>;
+}
+
+function PortalViewport({ children, pathname }: { children: React.ReactNode; pathname: string }) {
   const searchParams = useSearchParams();
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [loadedFrameKey, setLoadedFrameKey] = useState("");

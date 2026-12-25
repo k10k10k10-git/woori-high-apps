@@ -104,6 +104,8 @@
 | `retreatsPrivate/{id}/medicalLogs` | 행정 | - | 행정만 | 없음 (민감정보) |
 | `retreatsPrivate/{id}/teacherIdNumbers` | 행정 | - | 행정만 | 없음 (민감정보 — 주민번호) |
 | `retreatsPrivate/{id}/participantContacts` | 행정 | - | 행정만 | 참가자 키별 본인·보호자 연락처. 공개 명단과 키를 같게 유지 |
+| `retreatsPrivate/{id}/applicationForms/{formId}` | 행정 | - | 행정·접수 서버 | 수련회별 신청서 설정과 응답 파일 연결. 공개 링크에는 안내 항목만 제공 |
+| `retreatsPrivate/{id}/applicationResponses/{formId}/{responseId}` | 행정 | - | 접수 서버·행정 | 공개 명단과 분리한 비공개 응답. 토큰으로 인증된 프로젝트 동기화만 전용 Google Sheets로 전송 |
 | `retreatsPrivate/{id}/participantContactsBackups` | 행정 | - | 행정만 | 연락처 전체 덮어쓰기 전 롤링 백업. 기존 공개 participants 백업은 이관하지 않음 |
 | `retreatAdmins` | 행정 | 통합 앱 인증·역할 판정 | 행정만 | 통합 역할 판정 원천. `{email, name, approvedAt, role, semesterRole?, retreatRole?, teamMemberships?}` — 두 역할 필드가 없으면 `role`에서 하위호환 파생. 팀 연결은 이가드 원장과 병합해 읽음 |
 | `retreatPending` | 행정 | - | 행정만 | 없음 |
