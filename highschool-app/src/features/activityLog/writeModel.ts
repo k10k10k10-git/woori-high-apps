@@ -32,7 +32,6 @@ const RETREAT_LABELS: Readonly<Record<string, string>> = {
   carpools: "차량", supplies: "준비물", adminSupplies: "행정 물품", snacks: "간식", cellColors: "명단 표시", partialAttendances: "부분 참석",
   onSiteReg: "현장 접수", tshirtOrders: "단체티", periods: "수련회 기간", cancellations: "취소·환불", unmatchedPayments: "입금 확인",
   medicalLogs: "의료 기록", teacherIdNumbers: "교사 비공개 정보", programs: "프로그램", programMeetings: "준비회의",
-  applicationForms: "수련회 신청서",
 };
 const FIELD_LABEL_BY_COLLECTION: Readonly<Record<string, string>> = {
   schedule: "현장 일정", segments: "현장 큐", posts: "현장 포스트", movements: "이동 동선", buses: "버스", meals: "식사 배정",
