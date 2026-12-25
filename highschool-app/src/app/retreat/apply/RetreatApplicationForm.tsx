@@ -1,0 +1,450 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "@phosphor-icons/react";
+import {
+  applicationDraft, applicationSteps, DECISIONS, GENDERS, GRADES, NOTES_MAX_LENGTH, PARTS,
+  normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
+  type ApplicationDraft, type ApplicationErrors, type ApplicationField,
+} from "@/features/retreatApplication/application";
+import type { RetreatFormDetails } from "@/features/retreatApplication/forms";
+import styles from "./application.module.css";
+
+type Intake = { retreatId: string; formId: string } | null;
+type Contact = { name: string; phone: string };
+type Screen = "intro" | "done" | number;
+type TextField = "name" | "studentPhone" | "guardianPhone";
+
+const insuranceChoices = ["신청합니다", "신청하지 않습니다"];
+const iconProps = { "aria-hidden": true, size: 19 } as const;
+
+function Required() {
+  return <span className={styles.required} aria-hidden="true"> *</span>;
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  return message ? <p id={`${id}-error`} className={styles.error}>{message}</p> : null;
+}
+
+function Choices({ id, label, values, labels = values, value, onChange, error, descriptionId }: {
+  id: string;
+  label: string;
+  values: readonly string[];
+  labels?: readonly string[];
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  descriptionId?: string;
+}) {
+  return (
+    <fieldset id={id} className={styles.field} data-invalid={!!error}
+      aria-describedby={[descriptionId, error && `${id}-error`].filter(Boolean).join(" ") || undefined}>
+      <legend>{label}<Required /></legend>
+      <div className={styles.choices} style={{ gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))` }}>
+        {values.map((option, index) => (
+          <label className={styles.choice} key={option}>
+            <input name={id} type="radio" value={option} checked={value === option} required onChange={() => onChange(option)} />
+            <span>{labels[index]}</span>
+          </label>
+        ))}
+      </div>
+      <FieldError id={id} message={error} />
+    </fieldset>
+  );
+}
+
+function InputField({ id, label, value, onChange, placeholder, hint, error, disabled, children }: {
+  id: TextField;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  hint?: string;
+  error?: string;
+  disabled?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={styles.field}>
+      <label htmlFor={id}>{label}<Required /></label>
+      {hint && <p className={styles.hint} id={`${id}-hint`}>{hint}</p>}
+      <input className={styles.control} id={id} name={id} type={id === "name" ? "text" : "tel"}
+        autoComplete={id === "name" ? "name" : "off"} maxLength={id === "name" ? 40 : 20}
+        value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder}
+        required disabled={disabled} aria-invalid={error ? true : undefined}
+        aria-describedby={[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined} />
+      {children}
+      <FieldError id={id} message={error} />
+    </div>
+  );
+}
+
+function PaymentInstructions({ account }: { account?: string }) {
+  return (
+    <div className={styles.paymentInstructions}>
+      <h3>회비 납부 방법</h3>
+      <ol>
+        {account && <li><strong>납부계좌</strong> {account}</li>}
+        <li><strong>입금자명</strong> ‘부 - 학년 - 반 - 학생 이름’ 순서로 붙여 써서 이체해 주세요. 예시 <strong>111가상학생</strong></li>
+      </ol>
+    </div>
+  );
+}
+
+function RetreatInfo({ account, contact, schedule }: { account?: string; contact?: Contact; schedule?: string }) {
+  return (
+    <section className={styles.feeInfo} aria-labelledby="retreat-fee-title">
+      <h2 id="retreat-fee-title">신청·회비 안내</h2>
+      {schedule ? <p className="whitespace-pre-wrap"><strong>입금 일정</strong>{"\n"}{schedule}</p> : <dl className={styles.fees}>
+        {retreatApplication.fees.map((fee) => (
+          <div key={fee.title}>
+            <dt>{fee.title}<small>{fee.dates}</small></dt><dd>{fee.amount}</dd>
+          </div>
+        ))}
+      </dl>}
+      <p><strong>신청서를 제출하고 회비를 입금해야 최종 접수가 완료됩니다.</strong></p>
+      <PaymentInstructions account={account} />
+      <div className={styles.feeNotes}>
+        {!schedule && <p><strong>환불규정</strong> 출발 4일 전(월요일)까지 100% 환불, 3일 전부터 취소 시 50% 환불됩니다.</p>}
+        <p>수련회에 참여하고 싶지만 여러 상황으로 비용이 부담되는 경우 선생님과 교역자에게 연락 주시기 바랍니다.</p>
+        <p>
+          그 외에 기타 문의 사항은 각 반 선생님 혹은{" "}
+          {contact ? <>{contact.name}(<a href={`tel:${contact.phone.replaceAll("-", "")}`}>{contact.phone}</a>)</> : "고등부 교역자"}에게 연락 주세요.
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export default function RetreatApplicationForm({ intake, contact, paymentAccount, details }: {
+  intake: Intake;
+  contact?: Contact;
+  paymentAccount?: string;
+  details?: RetreatFormDetails;
+}) {
+  const event = details ?? retreatApplication;
+  const account = details?.paymentAccount ?? paymentAccount;
+  const [screen, setScreen] = useState<Screen>("intro");
+  const isReview = screen === applicationSteps.length - 1;
+  const [draft, setDraft] = useState(applicationDraft);
+  const [previewInsuranceConsent, setPreviewInsuranceConsent] = useState("");
+  const [errors, setErrors] = useState<ApplicationErrors>({});
+  const [submissionError, setSubmissionError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [receipt, setReceipt] = useState<{ code: string; payerName: string } | null>(null);
+  const requestId = useRef<string | null>(null);
+  const busy = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const previewResidentNumber = useRef<HTMLInputElement>(null);
+  const moveFocus = useRef(false);
+  const invalidField = useRef<ApplicationField | undefined>(undefined);
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (invalidField.current) {
+      const target = document.getElementById(invalidField.current);
+      (target instanceof HTMLFieldSetElement ? target.querySelector("input") : target)?.focus();
+      invalidField.current = undefined;
+    }
+  }, [screen]);
+
+  function go(next: Screen) {
+    moveFocus.current = true;
+    setScreen(next);
+  }
+
+  function change<K extends ApplicationField>(key: K, value: ApplicationDraft[K]) {
+    setSubmissionError("");
+    if (key === "insurance" && value !== "yes") setPreviewInsuranceConsent("");
+    setErrors((current) => {
+      const next = { ...current };
+      delete next[key];
+      if (key === "part" || key === "grade") delete next.classNo;
+      return next;
+    });
+    setDraft((current) => {
+      const next = { ...current, [key]: value };
+      if ((key === "part" || key === "grade") && current[key] !== value) next.classNo = "";
+      return next;
+    });
+  }
+
+  function openFieldError(field: ApplicationField) {
+    const targetStep = applicationSteps.findIndex(({ fields }) => fields.some((candidate) => candidate === field));
+    if (targetStep !== screen) {
+      invalidField.current = field;
+      go(targetStep);
+      return;
+    }
+    const target = document.getElementById(field);
+    (target instanceof HTMLFieldSetElement ? target.querySelector("input") : target)?.focus();
+  }
+
+  async function next(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy.current || typeof screen !== "number") return;
+    const answers = normalizeApplication(draft);
+    const problems = validateApplication(answers);
+    const fields: readonly ApplicationField[] = isReview
+      ? applicationSteps.flatMap(({ fields }) => [...fields])
+      : applicationSteps[screen].fields;
+    const firstError = fields.find((field) => problems[field]);
+    setErrors(Object.fromEntries(fields.filter((field) => problems[field]).map((field) => [field, problems[field]])));
+    if (firstError) {
+      openFieldError(firstError);
+      return;
+    }
+    const previewConsent = event.currentTarget.querySelector<HTMLInputElement>("#preview-insurance-consent input");
+    if (previewConsent?.reportValidity() === false || previewResidentNumber.current?.reportValidity() === false) return;
+    setDraft(answers);
+    if (!isReview) {
+      go(screen + 1);
+      return;
+    }
+    if (!intake) {
+      setDraft(applicationDraft);
+      setPreviewInsuranceConsent("");
+      go("done");
+      return;
+    }
+
+    busy.current = true;
+    setSending(true);
+    setSubmissionError("");
+    try {
+      requestId.current ??= crypto.randomUUID();
+      const response = await fetch("/api/retreat-applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: requestId.current, answers, retreatId: intake.retreatId, formId: intake.formId }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setSubmissionError(typeof result.error === "string" ? result.error : "잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      if (typeof result.receipt !== "string") throw new Error("접수 번호 없음");
+      setReceipt({ code: result.receipt, payerName: `${answers.part}${answers.grade}${answers.classNo}${answers.name}` });
+      setDraft(applicationDraft);
+      go("done");
+    } catch {
+      setSubmissionError("접수 결과를 확인하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
+    } finally {
+      busy.current = false;
+      setSending(false);
+    }
+  }
+
+  const classes = retreatClassOptions(draft.part, draft.grade);
+  const studentHasNoPhone = draft.studentPhone === "없음";
+  const previewInsuranceDeclined = !intake && previewInsuranceConsent === "no";
+  const insuranceRequest = draft.insurance === "yes" ? "신청" : "신청 안 함";
+  const previewNotice = !intake && <p className={styles.preview}>미리보기 · 실제 개인정보 대신 예시를 사용해 주세요.</p>;
+  const roomLabel = `${draft.part}부 ${draft.grade}학년 ${draft.classNo}반`;
+  const depositName = `${draft.part}${draft.grade}${draft.classNo}${draft.name}`;
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.column} data-screen={typeof screen === "number" ? "form" : screen}>
+        <header className={styles.masthead}>
+          <span>분당우리교회 고등부</span>
+          {!details && screen === "intro" && (
+            <Link className={styles.previewLink} href="/retreat/apply?view=mobile">모바일로 보기</Link>
+          )}
+          <span>수련회 신청</span>
+        </header>
+
+        <main>
+          {screen === "intro" && <>
+            <section className={styles.hero} aria-labelledby="retreat-title">
+              <h1 ref={heading} id="retreat-title" tabIndex={-1} className={details ? styles.heroTitle : styles.eventName}>{event.title}</h1>
+              {details ? <blockquote className={`${styles.verse} whitespace-pre-wrap`}>{details.scripture}</blockquote> : <>
+              <p className={styles.heroTitle}>Do you <strong>love me?</strong></p>
+              <blockquote className={styles.verse}>
+                <p>“요한의 아들 시몬아 네가 나를 사랑하느냐”</p>
+                <cite>요한복음 21:17</cite>
+              </blockquote></>}
+            </section>
+
+            <dl className={styles.facts}>
+              <div>
+                <dt><CalendarBlank {...iconProps} /> 일정</dt>
+                <dd>{event.dates}{!details && <small>2박 3일</small>}</dd>
+              </div>
+              <div>
+                <dt><MapPin {...iconProps} /> 장소</dt>
+                <dd>{event.venue}<small>{event.address}</small></dd>
+              </div>
+            </dl>
+
+            {details && !intake ? <p className={styles.preview}>현재 신청을 받고 있지 않습니다.</p> : <div className={styles.startActions}>
+              <button type="button" className={styles.primary} onClick={() => go(0)}>
+                {intake ? "신청서 작성하기" : "신청서 미리보기"} <ArrowRight {...iconProps} />
+              </button>
+              <p className={styles.preview}>{intake ? "신청서를 작성한 뒤 회비를 입금해 주세요." : "예시 정보로 작성부터 제출까지 확인해 보세요."}</p>
+            </div>}
+            <RetreatInfo account={account} contact={contact} schedule={details?.paymentSchedule} />
+          </>}
+
+          {typeof screen === "number" && <>
+            <button type="button" className={styles.returnLink} disabled={sending}
+              onClick={() => { setSubmissionError(""); go("intro"); }}>
+              <ArrowLeft {...iconProps} size={16} /> 수련회 안내
+            </button>
+            <div className={styles.formHeading}>
+              <p>{event.title}</p>
+              <h1 ref={heading} tabIndex={-1} aria-describedby="application-step-title">수련회 신청서</h1>
+            </div>
+            <ol className={styles.progress} aria-label="신청 단계">
+              {applicationSteps.map(({ title }, index) => (
+                <li key={title} aria-current={index === screen ? "step" : undefined} data-complete={index < screen}>
+                  {title}
+                </li>
+              ))}
+            </ol>
+            {previewNotice}
+
+            <form className={styles.form} noValidate onSubmit={next} aria-labelledby="application-step-title">
+              <h2 id="application-step-title" className="sr-only">{applicationSteps[screen].title}</h2>
+
+              {screen === 0 && <div className={styles.fields}>
+                <InputField id="name" label="학생 이름" value={draft.name} onChange={(value) => change("name", value)}
+                  placeholder="성을 포함한 이름" error={errors.name} />
+                <Choices id="gender" label="성별" values={GENDERS} value={draft.gender}
+                  onChange={(value) => change("gender", value)} error={errors.gender} />
+                <Choices id="part" label="부서" values={PARTS} labels={["1부", "2부"]} value={draft.part}
+                  onChange={(value) => change("part", value)} error={errors.part} />
+                <Choices id="grade" label="학년" values={GRADES} labels={["1학년", "2학년", "3학년"]} value={draft.grade}
+                  onChange={(value) => change("grade", value)} error={errors.grade} />
+                <div className={styles.field}>
+                  <label htmlFor="classNo">반<Required /></label>
+                  <select id="classNo" name="classNo" className={styles.control} required value={draft.classNo}
+                    disabled={!classes.length} aria-invalid={errors.classNo ? true : undefined}
+                    aria-describedby={errors.classNo ? "classNo-error" : undefined}
+                    onChange={(event) => change("classNo", event.target.value)}>
+                    <option value="" disabled>{classes.length ? "소속 반을 선택해 주세요" : "부서와 학년을 먼저 선택해 주세요"}</option>
+                    {classes.map((number) => <option key={number} value={number}>{number}반</option>)}
+                  </select>
+                  <FieldError id="classNo" message={errors.classNo} />
+                </div>
+                <InputField id="studentPhone" label="학생 연락처" value={draft.studentPhone}
+                  onChange={(value) => change("studentPhone", value)} placeholder="010-0000-0000"
+                  disabled={studentHasNoPhone} error={errors.studentPhone}>
+                  <label className={styles.check}>
+                    <input type="checkbox" checked={studentHasNoPhone}
+                      onChange={(event) => change("studentPhone", event.target.checked ? "없음" : "")} />
+                    학생 휴대전화 없음
+                  </label>
+                </InputField>
+                <InputField id="guardianPhone" label="보호자 연락처" value={draft.guardianPhone}
+                  onChange={(value) => change("guardianPhone", value)} placeholder="010-0000-0000"
+                  hint="교회와 연락하기 편한 보호자 한 분의 번호를 입력해 주세요." error={errors.guardianPhone} />
+              </div>}
+
+              {screen === 1 && <div className={styles.fields}>
+                <Choices id="insurance" label="여행자보험" values={DECISIONS} labels={insuranceChoices} value={draft.insurance}
+                  onChange={(value) => change("insurance", value)} error={errors.insurance} />
+                {!intake && draft.insurance === "yes" && <>
+                  <div className={styles.field}>
+                    <label htmlFor="preview-resident-number">주민등록번호{!previewInsuranceDeclined && <Required />}</label>
+                    <p className={styles.hint} id="preview-resident-number-hint">
+                      미리보기 예시 번호는 000000-0000000입니다. 하이픈은 생략할 수 있습니다.
+                    </p>
+                    <input ref={previewResidentNumber} id="preview-resident-number" className={styles.control}
+                      type="text" inputMode="numeric" autoComplete="off" maxLength={14}
+                      placeholder="000000-0000000" pattern="0{6}-?0{7}"
+                      disabled={previewInsuranceDeclined} required={!previewInsuranceDeclined}
+                      aria-describedby="preview-resident-number-hint" />
+                  </div>
+                  <p id="preview-insurance-consent-notice" className={styles.notice}>
+                    <strong>개인정보 수집 동의 안내</strong><br />
+                    주민등록번호를 정확하게 기입해야 여행자 보험 가입이 가능합니다.<br />
+                    개인정보 수집 및 이용 동의를 진행하지 않으면 여행자 보험 가입이 불가능합니다.
+                  </p>
+                  <Choices id="preview-insurance-consent" label="주소, 개인정보 수집 및 이용 동의"
+                    descriptionId="preview-insurance-consent-notice" values={DECISIONS}
+                    labels={["동의합니다.", "동의하지 않습니다."]} value={previewInsuranceConsent}
+                    onChange={(value) => {
+                      setPreviewInsuranceConsent(value);
+                      if (value === "no" && previewResidentNumber.current) previewResidentNumber.current.value = "";
+                    }} />
+                </>}
+                {draft.insurance === "no" && <p className={styles.notice}>여행자보험 가입 없이 수련회 신청을 진행합니다.</p>}
+                <div className={styles.field}>
+                  <label htmlFor="notes">기타 사항 <span className={styles.optional}>선택</span></label>
+                  <p className={styles.hint} id="notes-hint">행정팀에 전달할 내용을 적어 주세요. 주민등록번호나 민감한 정보는 입력하지 마세요.</p>
+                  <textarea id="notes" name="notes" className={styles.control} rows={4} maxLength={NOTES_MAX_LENGTH}
+                    value={draft.notes} onChange={(event) => change("notes", event.target.value)}
+                    aria-invalid={errors.notes ? true : undefined} aria-describedby={errors.notes ? "notes-hint notes-error" : "notes-hint"} />
+                  <FieldError id="notes" message={errors.notes} />
+                </div>
+              </div>}
+
+              {isReview && <div className={styles.fields}>
+                <dl className={styles.review}>
+                  <div><dt>학생</dt><dd>{draft.name} · {draft.gender} · {roomLabel}</dd></div>
+                  <div><dt>학생 연락처</dt><dd>{draft.studentPhone}</dd></div>
+                  <div><dt>보호자 연락처</dt><dd>{draft.guardianPhone}</dd></div>
+                  <div><dt>여행자보험</dt><dd>{previewInsuranceDeclined ? "개인정보 미동의 · 가입 불가" : insuranceRequest}</dd></div>
+                  {draft.notes && <div><dt>기타 사항</dt><dd>{draft.notes}</dd></div>}
+                </dl>
+                <div className={styles.field}>
+                  <label className={styles.check}>
+                    <input id="consent" type="checkbox" name="consent" required checked={draft.consent}
+                      aria-invalid={errors.consent ? true : undefined}
+                      aria-describedby={errors.consent ? "consent-hint consent-error" : "consent-hint"}
+                      onChange={(event) => change("consent", event.target.checked)} disabled={sending} />
+                    신청 정보 수집 및 이용에 동의합니다<Required />
+                  </label>
+                  <p className={styles.hint} id="consent-hint">
+                    학생 기본 정보와 연락처, 보험 신청 여부, 기타 사항은 신청 접수와 수련회 운영 및 연락에 사용합니다.
+                    {" "}동의하지 않으면 온라인으로 제출할 수 없습니다.
+                  </p>
+                  <FieldError id="consent" message={errors.consent} />
+                </div>
+                <div className={styles.notice}>
+                  <PaymentInstructions account={account} />
+                  <p>회비 입금이 확인되면 최종 접수가 완료됩니다. 입금자명은 <strong>{depositName}</strong>입니다.</p>
+                </div>
+              </div>}
+
+              {submissionError && <p className={styles.error} role="alert">{submissionError}</p>}
+              <div className={styles.actions}>
+                {screen > 0 && <button className={styles.secondary} type="button" disabled={sending} onClick={() => {
+                  setSubmissionError("");
+                  go(screen - 1);
+                }}><ArrowLeft {...iconProps} size={16} /> 이전</button>}
+                <button type="submit" className={styles.primary} disabled={sending}>
+                  {sending ? "제출 중…" : !isReview ? "다음" : intake ? "신청서 제출" : "제출 미리보기"}
+                  <ArrowRight {...iconProps} />
+                </button>
+              </div>
+            </form>
+          </>}
+
+          {screen === "done" && <section className={styles.done}>
+            <span className={styles.checkMark}><Check {...iconProps} size={27} weight="bold" /></span>
+            <h1 ref={heading} tabIndex={-1}>{intake ? "신청서를 제출했어요" : "제출 흐름을 확인했어요"}</h1>
+            <p>{intake ? "회비 입금이 확인되면 최종 접수가 완료됩니다." : "미리보기에서 입력한 내용은 저장되지 않았습니다."}</p>
+            {intake && receipt && <>
+              <p className={styles.notice}>접수 번호 <strong>{receipt.code}</strong></p>
+              <dl className={styles.review}>
+                <div><dt>납부 계좌</dt><dd>{account}</dd></div>
+                <div><dt>입금자명</dt><dd>{receipt.payerName}</dd></div>
+              </dl>
+            </>}
+            <button type="button" className={styles.secondary} onClick={() => {
+              requestId.current = null;
+              setReceipt(null);
+              go("intro");
+            }}><ArrowLeft {...iconProps} /> 수련회 안내로 돌아가기</button>
+          </section>}
+        </main>
+      </div>
+    </div>
+  );
+}

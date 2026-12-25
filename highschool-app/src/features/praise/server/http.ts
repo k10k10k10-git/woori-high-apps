@@ -34,7 +34,7 @@ export async function praiseHttp(action: () => Promise<unknown>) {
     );
   }
 }
-export async function praiseJson(request: Request): Promise<unknown> {
+export async function praiseJson(request: Request, maxBytes = MAX_BYTES): Promise<unknown> {
   const origin = request.headers.get("origin");
   requireValue(
     !origin || origin === new URL(request.url).origin,
@@ -57,7 +57,7 @@ export async function praiseJson(request: Request): Promise<unknown> {
   );
   const length = Number(request.headers.get("content-length") ?? 0);
   requireValue(
-    Number.isFinite(length) && length >= 0 && length <= MAX_BYTES,
+    Number.isFinite(length) && length >= 0 && length <= maxBytes,
     "한 번에 전송할 수 있는 용량을 초과했습니다.",
     "too_large",
     413,
@@ -72,7 +72,7 @@ export async function praiseJson(request: Request): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel();
         throw new PraiseDomainError(
           413,

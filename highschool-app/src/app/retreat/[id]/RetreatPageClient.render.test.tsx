@@ -4,9 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   mounted: [] as string[],
-  subscribe: vi.fn(), router: { push: vi.fn(), prefetch: vi.fn() }, user: { uid: "admin" }, retryRoles: vi.fn(), roleError: false, roles: { semester: "superAdmin", retreat: "superAdmin" },
+  subscribe: vi.fn(), router: { push: vi.fn(), prefetch: vi.fn() }, user: { uid: "admin" }, retryRoles: vi.fn(), roleError: false, roles: { semester: "superAdmin", retreat: "superAdmin" }, query: "",
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => mocks.router, useParams: () => ({ id: "retreat-fixture" }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => mocks.router, useParams: () => ({ id: "retreat-fixture" }), useSearchParams: () => new URLSearchParams(mocks.query) }));
 vi.mock("next/dynamic", () => ({ default: (load: () => unknown) => () => { mocks.mounted.push(String(load)); return null; } }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: mocks.user, loading: false, roleError: mocks.roleError, retryRoles: mocks.retryRoles, roles: mocks.roles }) }));
 vi.mock("@/context/UIContext", () => ({ useUI: () => ({ toast: vi.fn() }) }));
@@ -23,6 +23,7 @@ beforeEach(() => {
   mocks.mounted.length = 0;
   mocks.roles = { semester: "superAdmin", retreat: "superAdmin" };
   mocks.roleError = false;
+  mocks.query = "";
   mocks.subscribe.mockReturnValue(() => {});
 });
 afterEach(cleanup);
@@ -69,6 +70,17 @@ it("행정 화면에서 해당 수련회의 업무 선택으로 돌아간다", (
   act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 }));
   fireEvent.click(screen.getByRole("button", { name: "수련회 업무 선택으로 돌아가기" }));
   expect(mocks.router.push).toHaveBeenCalledWith("/events?retreat=retreat-fixture");
+});
+
+it("이가드팀은 신청서 탭을 볼 수 있어도 생성 화면을 열 수 없다", () => {
+  mocks.query = "section=application";
+  mocks.roles = { semester: "none", retreat: "iguardTeam" };
+  render(<RetreatPageClient />);
+  act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 }));
+  expect(screen.getByRole("link", { name: "신청서 권한 필요" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "신청서 권한 필요" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("heading", { name: "신청서 관리 접근 권한이 필요합니다." })).toBeInTheDocument();
+  expect(mocks.mounted.some(name => name.includes("RetreatApplicationBuilder"))).toBe(false);
 });
 
 it("행정 그룹을 가로 탭에 모두 표시하고 물품·비용과 현장을 바로 연다", () => {

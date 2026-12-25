@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { applicationContact, getPublishedForm } from "@/features/retreatApplication/settings";
+import RetreatApplicationForm from "../../RetreatApplicationForm";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "수련회 신청서 | 분당우리교회 고등부",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+export default async function PublishedRetreatApplication({ params }: {
+  params: Promise<{ retreatId: string; formId: string }>;
+}) {
+  const { retreatId, formId } = await params;
+  const form = await getPublishedForm(retreatId, formId);
+  if (!form) notFound();
+  const intake = form.open ? { retreatId, formId } : null;
+  return <RetreatApplicationForm details={form.details} intake={intake} contact={applicationContact()} />;
+}
