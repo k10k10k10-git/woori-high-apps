@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { db } from "@/lib/firebase";
-import { onValue, ref, set, update } from "@/lib/rtdb";
+import { onValue, ref } from "@/lib/rtdb";
+import { closeRetreatApplicationForm, saveRetreatApplicationForm } from "@/lib/db";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
-  formFields, formLink, isApplicationId, readFormDetails, retreatFormPath, retreatFormsPath,
+  formFields, formLink, isApplicationId, readFormDetails, retreatFormsPath,
 } from "@/features/retreatApplication/forms";
 
 type SavedForm = { id: string; title: string; open: boolean; createdAt?: number };
@@ -52,7 +53,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     setMessage("");
     try {
       // 저장 확인을 받지 못했더라도 같은 ID로 재시도한다.
-      await update(ref(db, retreatFormPath(retreatId, id)), { ...details, createdAt: Date.now(), open: true });
+      await saveRetreatApplicationForm(retreatId, id, details);
       pendingId.current = null;
       element.reset();
       setMessage("신청서를 만들었습니다. 링크를 참가자에게 공유할 수 있습니다.");
@@ -67,7 +68,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   async function close(formId: string) {
     setError("");
     try {
-      await set(ref(db, `${retreatFormPath(retreatId, formId)}/open`), false);
+      await closeRetreatApplicationForm(retreatId, formId);
       setMessage("접수를 마감했습니다.");
     } catch {
       setError("접수를 마감하지 못했습니다. 다시 시도해 주세요.");

@@ -4,6 +4,15 @@ import { db } from "../firebase";
 import { Cancellation, UnmatchedPayment, MedicalLog } from "../types";
 import { paths } from "../paths";
 import { snapToList, stripUndefined } from "./core";
+import { retreatFormPath, type RetreatFormDetails } from "@/features/retreatApplication/forms";
+
+export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
+  await update(ref(db, retreatFormPath(retreatId, formId)), { ...details, createdAt: Date.now(), open: true });
+}
+
+export async function closeRetreatApplicationForm(retreatId: string, formId: string): Promise<void> {
+  await set(ref(db, `${retreatFormPath(retreatId, formId)}/open`), false);
+}
 
 // ── Cancellations ─────────────────────────────────────────
 // 🔒 민감(환불계좌 등) — retreatsPrivate/{id}/cancellations 에 저장.
