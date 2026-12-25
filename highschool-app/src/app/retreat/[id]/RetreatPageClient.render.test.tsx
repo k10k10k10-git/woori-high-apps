@@ -78,6 +78,7 @@ it("이가드팀은 신청서 탭을 볼 수 있어도 생성 화면을 열 수 
   render(<RetreatPageClient />);
   act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 }));
   expect(screen.getByRole("link", { name: "신청서 권한 필요" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "신청서 권한 필요" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("heading", { name: "신청서 관리 접근 권한이 필요합니다." })).toBeInTheDocument();
   expect(mocks.mounted.some(name => name.includes("RetreatApplicationBuilder"))).toBe(false);
 });
