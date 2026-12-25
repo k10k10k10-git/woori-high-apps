@@ -7,7 +7,7 @@ import { onValue, ref } from "@/lib/rtdb";
 import { closeRetreatApplicationForm, saveRetreatApplicationForm } from "@/lib/db";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
-  eventFields, formLink, isApplicationId, paymentAccountField, readFormDetails, registrationPeriodFields, retreatFormsPath,
+  formFields, formLink, isApplicationId, readFormDetails, retreatFormsPath,
 } from "@/features/retreatApplication/forms";
 
 type SavedForm = { id: string; title: string; open: boolean; createdAt?: number };
@@ -98,24 +98,16 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
         retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />}
       <form onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기">
         <fieldset disabled={busy || status !== "ready"} className="space-y-4">
-          {eventFields.map(({ key, label, max }) => <label key={key} className="block space-y-2">
-            <span className="text-sm font-semibold">{label}</span>
-            {key === "scripture"
-              ? <textarea className="block w-full" name={key} rows={3} required maxLength={max} />
-              : <input className="block w-full" name={key} required maxLength={max}
-                  defaultValue={key === "title" ? retreatName : undefined} />}
-          </label>)}
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-semibold">신청 및 회비</legend>
-            {registrationPeriodFields.map(({ key, label, max }) => <label key={key} className="block space-y-2">
-              <span className="text-sm font-semibold">{label}</span>
-              <textarea className="block w-full" name={key} rows={2} required maxLength={max} />
-            </label>)}
-          </fieldset>
-          <label className="block space-y-2">
-            <span className="text-sm font-semibold">{paymentAccountField.label}</span>
-            <input className="block w-full" name={paymentAccountField.key} required maxLength={paymentAccountField.max} />
-          </label>
+          {formFields.map(({ key, label, max }) => {
+            const rows = key === "scripture" ? 3 : key === "firstRegistrationPeriod" || key === "secondRegistrationPeriod" ? 2 : 0;
+            return <label key={key} className="block space-y-2">
+              <span className="block text-[19px] font-semibold">{label}</span>
+              {rows
+                ? <textarea className="input block" name={key} rows={rows} required maxLength={max} />
+                : <input className="input block" name={key} required maxLength={max}
+                    defaultValue={key === "title" ? retreatName : undefined} />}
+            </label>;
+          })}
           <button type="submit" className="btn-primary">{busy ? "생성 중…" : "생성"}</button>
         </fieldset>
       </form>
