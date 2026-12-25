@@ -61,6 +61,18 @@ describe("온라인 수련회 신청 접수", () => {
     expect(storage.size).toBe(1);
   });
 
+  it("기존 단일 입금 일정이 남아 있는 신청서도 응답을 받는다", async () => {
+    storage.set(formPath, {
+      ...form, firstRegistrationPeriod: undefined, secondRegistrationPeriod: undefined, paymentSchedule: "1월 30일까지",
+    });
+    expect((await submit()).status).toBe(201);
+  });
+
+  it("새 신청서에 두 번째 등록기간이 빠지면 응답을 받지 않는다", async () => {
+    storage.set(formPath, { ...form, secondRegistrationPeriod: "" });
+    expect((await submit()).status).toBe(403);
+  });
+
   it.each(["yes", "no"])("보험 선택이 %s일 때 비공개 응답 한 건만 저장하고 재시도를 기존 접수로 반환한다", async (insurance) => {
     const submitted = { ...answers, insurance };
     const first = await submit(submitted);

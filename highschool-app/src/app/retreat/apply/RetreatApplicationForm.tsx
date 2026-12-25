@@ -8,7 +8,7 @@ import {
   normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
   type ApplicationDraft, type ApplicationErrors, type ApplicationField,
 } from "@/features/retreatApplication/application";
-import type { RetreatFormDetails } from "@/features/retreatApplication/forms";
+import { registrationPeriodFields, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
 import styles from "./application.module.css";
 
 type Intake = { retreatId: string; formId: string } | null;
@@ -92,12 +92,16 @@ function PaymentInstructions({ account }: { account?: string }) {
   );
 }
 
-function RetreatInfo({ account, contact, schedule }: { account?: string; contact?: Contact; schedule?: string }) {
+function RetreatInfo({ account, contact, details }: { account?: string; contact?: Contact; details?: PublishedRetreatFormDetails }) {
   return (
     <section className={styles.feeInfo} aria-labelledby="retreat-fee-title">
-      <h2 id="retreat-fee-title">신청·회비 안내</h2>
-      {schedule ? <p className="whitespace-pre-wrap"><strong>입금 일정</strong>{"\n"}{schedule}</p> : <dl className={styles.fees}>
-        {retreatApplication.fees.map((fee) => (
+      <h2 id="retreat-fee-title">신청 및 회비</h2>
+      {details && "paymentSchedule" in details ? <p className="whitespace-pre-wrap">{details.paymentSchedule}</p> : <dl className={styles.fees}>
+        {details ? registrationPeriodFields.map(({ key, label }) => (
+          <div key={key}>
+            <dt className="shrink-0">{label}</dt><dd className={styles.registrationPeriod}>{details[key]}</dd>
+          </div>
+        )) : retreatApplication.fees.map((fee) => (
           <div key={fee.title}>
             <dt>{fee.title}<small>{fee.dates}</small></dt><dd>{fee.amount}</dd>
           </div>
@@ -106,7 +110,7 @@ function RetreatInfo({ account, contact, schedule }: { account?: string; contact
       <p><strong>신청서를 제출하고 회비를 입금해야 최종 접수가 완료됩니다.</strong></p>
       <PaymentInstructions account={account} />
       <div className={styles.feeNotes}>
-        {!schedule && <p><strong>환불규정</strong> 출발 4일 전(월요일)까지 100% 환불, 3일 전부터 취소 시 50% 환불됩니다.</p>}
+        {!details && <p><strong>환불규정</strong> 출발 4일 전(월요일)까지 100% 환불, 3일 전부터 취소 시 50% 환불됩니다.</p>}
         <p>수련회에 참여하고 싶지만 여러 상황으로 비용이 부담되는 경우 선생님과 교역자에게 연락 주시기 바랍니다.</p>
         <p>
           그 외에 기타 문의 사항은 각 반 선생님 혹은{" "}
@@ -121,7 +125,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   intake: Intake;
   contact?: Contact;
   paymentAccount?: string;
-  details?: RetreatFormDetails;
+  details?: PublishedRetreatFormDetails;
 }) {
   const event = details ?? retreatApplication;
   const account = details?.paymentAccount ?? paymentAccount;
@@ -287,7 +291,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
               </button>
               <p className={styles.preview}>{intake ? "신청서를 작성한 뒤 회비를 입금해 주세요." : "예시 정보로 작성부터 제출까지 확인해 보세요."}</p>
             </div>}
-            <RetreatInfo account={account} contact={contact} schedule={details?.paymentSchedule} />
+            <RetreatInfo account={account} contact={contact} details={details} />
           </>}
 
           {typeof screen === "number" && <>

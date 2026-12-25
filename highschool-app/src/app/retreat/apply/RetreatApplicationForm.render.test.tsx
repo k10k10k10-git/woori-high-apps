@@ -12,7 +12,7 @@ afterEach(() => {
 it("첫 화면에서 신청 기간, 회비, 입금과 환불 안내가 보인다", () => {
   render(<RetreatApplicationForm intake={null} paymentAccount="예시 은행 계좌" contact={{ name: "예시 목사", phone: "010-0000-0000" }} />);
 
-  const fees = within(screen.getByRole("region", { name: "신청·회비 안내" }));
+  const fees = within(screen.getByRole("region", { name: "신청 및 회비" }));
   expect(fees.getByText("1차 등록")).toBeVisible();
   expect(fees.getByText("2차 등록")).toBeVisible();
   expect(fees.getByText("75,000원")).toBeVisible();
@@ -37,15 +37,30 @@ it("첫 화면에서 포스터 없이 신청서를 시작할 수 있다", () => 
 it("생성한 신청서는 목업의 여름수련회 정보 대신 작성한 내용을 보여준다", () => {
   const details = {
     title: "가상 겨울수련회", scripture: "가상 성구", dates: "2월 1일", venue: "가상 수련원",
-    address: "가상 주소", paymentSchedule: "1월 30일까지", paymentAccount: "가상 납부 계좌",
+    address: "가상 주소", firstRegistrationPeriod: "1월 10~15일", secondRegistrationPeriod: "1월 16~30일",
+    paymentAccount: "가상 납부 계좌",
   };
   render(<RetreatApplicationForm details={details} intake={{ retreatId: "example", formId: "example" }} />);
   expect(screen.getByRole("heading", { name: details.title })).toBeVisible();
-  for (const value of [details.scripture, details.dates, details.venue, details.address, details.paymentSchedule, details.paymentAccount]) {
+  for (const value of [details.scripture, details.dates, details.venue, details.address, details.paymentAccount]) {
     expect(screen.getByText(value, { exact: false })).toBeVisible();
   }
+  const fees = within(screen.getByRole("region", { name: "신청 및 회비" }));
+  expect(fees.getAllByRole("term").map(term => term.textContent)).toEqual(["1차 등록기간", "2차 등록기간"]);
+  expect(fees.getAllByRole("definition").map(definition => definition.textContent))
+    .toEqual([details.firstRegistrationPeriod, details.secondRegistrationPeriod]);
   expect(screen.queryByText("대웅경영개발원")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "신청서 작성하기" })).toBeVisible();
+});
+
+it("기존 신청서에서 저장된 입금 일정 안내도 계속 표시한다", () => {
+  render(<RetreatApplicationForm details={{
+    title: "기존 신청서", scripture: "가상 성구", dates: "1월 31일", venue: "가상 장소",
+    address: "가상 주소", paymentSchedule: "1월 30일까지 입금", paymentAccount: "가상 납부 계좌",
+  }} intake={null} />);
+  const fees = within(screen.getByRole("region", { name: "신청 및 회비" }));
+  expect(fees.getByText("1월 30일까지 입금")).toBeVisible();
+  expect(fees.queryByText("1차 등록기간")).not.toBeInTheDocument();
 });
 
 it("모바일 미리보기에서는 390px 너비로 실제 신청서 화면을 연다", async () => {

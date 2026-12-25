@@ -1,12 +1,12 @@
 import "server-only";
 import { getPraiseAdmin } from "@/features/praise/server/supabaseAdmin";
-import { isApplicationId, isRetreatId, readFormDetails, retreatFormPath } from "./forms";
+import { isApplicationId, isRetreatId, readPublishedFormDetails, retreatFormPath } from "./forms";
 
 export async function getPublishedForm(retreatId: string, formId: string) {
   if (!isRetreatId(retreatId) || !isApplicationId(formId)) return null;
   const database = getPraiseAdmin().database;
   const value = await database.get(retreatFormPath(retreatId, formId));
-  const details = readFormDetails(value);
+  const details = readPublishedFormDetails(value);
   if (!details) return null;
   const open = (value as { open?: unknown }).open === true;
   return { details, open };

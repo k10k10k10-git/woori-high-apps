@@ -237,6 +237,7 @@
 }
 
 .fees dd { margin: 0; white-space: nowrap; }
+.fees .registrationPeriod { white-space: pre-wrap; overflow-wrap: anywhere; text-align: end; }
 
 .returnLink {
   display: inline-flex;
