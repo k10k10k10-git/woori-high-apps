@@ -16,7 +16,7 @@ describe("수련회 영역 내비게이션 계약", () => {
   });
 
   it("각 화면이 자기 영역을 현재로 표시한다", () => {
-    expect(source(ADMIN)).toContain('current={showApplication ? "application" : "admin"}');
+    expect(source(ADMIN)).toContain('current="admin"');
     expect(source(FIELD)).toContain('current="field"');
     expect(source(PROGRAMS)).toContain('current="programs"');
   });

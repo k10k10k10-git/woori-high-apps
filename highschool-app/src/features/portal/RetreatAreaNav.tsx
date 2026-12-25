@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, ClipboardText, FileText, ShieldCheck, UsersThree } from "@phosphor-icons/react";
+import { ArrowRight, ClipboardText, ShieldCheck, UsersThree } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import styles from "./RetreatAreaNav.module.css";
 
-export type RetreatAreaKey = "admin" | "application" | "programs" | "field";
+export type RetreatAreaKey = "admin" | "programs" | "field";
 
 /**
  * 수련회 업무 영역 전환 — 행정 · 프로그램 준비 · 이가드.
@@ -20,7 +20,6 @@ export default function RetreatAreaNav({
   current,
   adminAllowed,
   fieldAllowed,
-  applicationAllowed,
   onNavigate,
   tone = "header",
   variant = "tabs",
@@ -29,7 +28,6 @@ export default function RetreatAreaNav({
   current?: RetreatAreaKey;
   adminAllowed: boolean;
   fieldAllowed: boolean;
-  applicationAllowed?: boolean;
   /** 목록의 밝은/어두운 표면에서는 해당 테마의 본문 색상을 쓴다. */
   tone?: "header" | "surface";
   variant?: "tabs" | "choices";
@@ -55,7 +53,6 @@ export default function RetreatAreaNav({
 
   const items = [
     { key: "admin" as const, label: "행정", description: "신청 명단 · 조편성 · 물품 · 비용", Icon: UsersThree, href: adminHref, allowed: adminAllowed },
-    ...(applicationAllowed === undefined ? [] : [{ key: "application" as const, label: "신청서", description: "참가 신청서 생성", Icon: FileText, href: `${adminHref}?section=application`, allowed: applicationAllowed }]),
     { key: "programs" as const, label: "프로그램 준비", description: "기획 · 진행안 · 역할 · 준비물", Icon: ClipboardText, href: programsHref, allowed: adminAllowed },
     { key: "field" as const, label: "현장 업무(이가드)", description: "큐카드 · 인원체크 · 동선 · 숙소", Icon: ShieldCheck, href: fieldHref, allowed: fieldAllowed },
   ];

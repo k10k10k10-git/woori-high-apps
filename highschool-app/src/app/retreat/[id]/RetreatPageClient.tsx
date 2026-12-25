@@ -87,6 +87,7 @@ function RetreatPageContent() {
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
+  const adminHref = `/events/${encodeURIComponent(id)}/administration`;
   const showApplication = useSearchParams().get("section") === "application";
   const { user, loading: authLoading, roleError, roles } = useAuth();
   const adminAllowed = canAccessArea("retreat-admin", roles);
@@ -255,8 +256,7 @@ function RetreatPageContent() {
                 {retreat.year}년
               </span>
               <h1 className="font-bold text-white text-xs sm:text-base truncate min-w-0">{retreat.name}</h1>
-              <RetreatAreaNav retreatId={id} current={showApplication ? "application" : "admin"} adminAllowed
-                applicationAllowed={canEditAdmin} fieldAllowed={canAccessArea("retreat-field", roles)} />
+              <RetreatAreaNav retreatId={id} current="admin" adminAllowed fieldAllowed={canAccessArea("retreat-field", roles)} />
                {!showApplication && <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
                  <button
                    onClick={() => setEditingSheet(true)}
@@ -277,20 +277,34 @@ function RetreatPageContent() {
             </div>
 
             {/* 대그룹 탭 */}
-            {!showApplication && <div className="retreat-group-tabs flex flex-wrap gap-0.5 sm:gap-1" role="tablist" aria-label="탭 그룹">
+            <div className="retreat-group-tabs flex gap-0.5 overflow-x-auto sm:gap-1" role="tablist" aria-label="탭 그룹">
+              <button
+                id="retreat-application-tab"
+                type="button"
+                onClick={() => { if (!showApplication) router.push(`${adminHref}?section=application`); }}
+                className="workspace-group-tab shrink-0"
+                role="tab"
+                aria-selected={showApplication}
+                aria-controls="retreat-application-panel"
+              >
+                신청서{canEditAdmin ? "" : " · 권한 필요"}
+              </button>
               {RETREAT_TAB_GROUPS.map((group) => (
                 <button
                   key={group.label}
-                  onClick={() => setTab(group.tabs[0].idx)}
-                  className="workspace-group-tab"
+                  onClick={() => {
+                    setTab(group.tabs[0].idx);
+                    if (showApplication) router.push(adminHref);
+                  }}
+                  className="workspace-group-tab shrink-0"
                   role="tab"
-                  aria-selected={group === activeGroup}
+                  aria-selected={!showApplication && group === activeGroup}
                   aria-controls="tab-content-panel"
                 >
                   {group.label}
                 </button>
               ))}
-            </div>}
+            </div>
           </div>
         </div>
 
@@ -320,9 +334,11 @@ function RetreatPageContent() {
 
       </header>
 
-      {showApplication && <WorkspaceAccessGate area="신청서 관리" allowed={canEditAdmin}>
-        {canEditAdmin && <RetreatApplicationBuilder retreatId={id} retreatName={retreat.name} />}
-      </WorkspaceAccessGate>}
+      {showApplication && <div id="retreat-application-panel" role="tabpanel" aria-labelledby="retreat-application-tab">
+        <WorkspaceAccessGate area="신청서 관리" allowed={canEditAdmin}>
+          {canEditAdmin && <RetreatApplicationBuilder retreatId={id} retreatName={retreat.name} />}
+        </WorkspaceAccessGate>
+      </div>}
 
       {/* ══════════════════════════════════════════════════════
           시트 설정 모달
