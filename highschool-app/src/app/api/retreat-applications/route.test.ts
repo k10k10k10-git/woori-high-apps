@@ -19,6 +19,7 @@ vi.mock("@/features/praise/server/supabaseAdmin", () => ({
 }));
 
 import { POST } from "./route";
+import { getPublishedForm } from "@/features/retreatApplication/settings";
 
 const id = "348714d2-ebfb-454c-b641-5f80ffe68fde";
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
@@ -59,6 +60,15 @@ describe("온라인 수련회 신청 접수", () => {
     expect((await submit()).status).toBe(403);
     expect((await submit(answers, "https://app.example", otherFormId)).status).toBe(403);
     expect(storage.size).toBe(1);
+  });
+
+  it("삭제한 신청서는 공개 조회와 신규 접수를 막고 이미 접수한 응답을 보존한다", async () => {
+    expect((await submit()).status).toBe(201);
+    const originalResponse = storage.get(responsePath);
+    storage.set(formPath, { ...form, deleted: true });
+    expect(await getPublishedForm("sample", formId)).toBeNull();
+    expect((await submit()).status).toBe(403);
+    expect(storage.get(responsePath)).toBe(originalResponse);
   });
 
   it("기존 단일 입금 일정이 남아 있는 신청서도 응답을 받는다", async () => {

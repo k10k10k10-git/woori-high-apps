@@ -4,14 +4,31 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { db } from "@/lib/firebase";
 import { onValue, ref } from "@/lib/rtdb";
-import { closeRetreatApplicationForm, saveRetreatApplicationForm } from "@/lib/db";
+import { changeRetreatApplicationForm, saveRetreatApplicationForm } from "@/lib/db";
+import { useUI } from "@/context/UIContext";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
-  formFields, formLink, isApplicationId, readFormDetails, retreatFormsPath,
+  formFields, formLink, isApplicationId, legacyFields, readFormDetails, readPublishedFormDetails, retreatFormsPath,
+  type PublishedRetreatFormDetails,
 } from "@/features/retreatApplication/forms";
 
-type SavedForm = { id: string; title: string; open: boolean; createdAt?: number };
+type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; createdAt?: number };
 type FormList = Record<string, Omit<SavedForm, "id">>;
+
+function ApplicationFields({ details, retreatName }: { details?: PublishedRetreatFormDetails; retreatName: string }) {
+  const fields = details && "paymentSchedule" in details ? legacyFields : formFields;
+  const defaults: Partial<Record<(typeof fields)[number]["key"], string>> = details ?? { title: retreatName };
+  return fields.map(({ key, label, max }) => {
+    const rows = key === "scripture" || key === "paymentSchedule" ? 3
+      : key === "firstRegistrationPeriod" || key === "secondRegistrationPeriod" ? 2 : 0;
+    return <label key={key} className="block space-y-2">
+      <span className="block text-[19px] font-semibold">{label}</span>
+      {rows
+        ? <textarea className="input block" name={key} rows={rows} required maxLength={max} defaultValue={defaults[key]} />
+        : <input className="input block" name={key} required maxLength={max} defaultValue={defaults[key]} />}
+    </label>;
+  });
+}
 
 export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   retreatId: string;
@@ -19,14 +36,24 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
 }) {
   const [forms, setForms] = useState<SavedForm[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
+  const [editing, setEditing] = useState<{ id: string; original: PublishedRetreatFormDetails }>();
   const selectedForm = forms.find(form => form.id === selectedId);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [retry, setRetry] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState<"create" | "save" | "close" | "delete">();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const pendingId = useRef<string | null>(null);
   const running = useRef(false);
+  const editor = useRef<HTMLFormElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const { uiConfirm } = useUI();
+  const busy = operation !== undefined;
+
+  useEffect(() => {
+    if (editing) editor.current?.querySelector("input")?.focus();
+    else editButton.current?.focus();
+  }, [editing]);
 
   useEffect(() => onValue(ref(db, retreatFormsPath(retreatId)), (snapshot) => {
     const rows = Object.entries((snapshot.val() ?? {}) as FormList)
@@ -48,7 +75,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     }
     const id = pendingId.current ??= crypto.randomUUID();
     running.current = true;
-    setBusy(true);
+    setOperation("create");
     setError("");
     setMessage("");
     try {
@@ -61,20 +88,97 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
       setError("신청서를 만들지 못했습니다. 입력 내용을 그대로 두고 다시 시도해 주세요.");
     } finally {
       running.current = false;
-      setBusy(false);
+      setOperation(undefined);
     }
   }
 
-  async function close(formId: string) {
+  function startEdit(form: SavedForm, button: HTMLButtonElement) {
+    const original = readPublishedFormDetails(form);
+    setMessage("");
     setError("");
+    if (!original) {
+      setError("신청서 정보를 불러오지 못했습니다. 목록을 새로고침해 주세요.");
+      return;
+    }
+    editButton.current = button;
+    setEditing({ id: form.id, original });
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing || running.current || status !== "ready") return;
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const details = "paymentSchedule" in editing.original ? readPublishedFormDetails(values) : readFormDetails(values);
+    if (!details) {
+      setError("신청서의 모든 항목을 제한 길이 안에서 작성해 주세요.");
+      return;
+    }
+    running.current = true;
+    setOperation("save");
+    setError("");
+    setMessage("");
     try {
-      await closeRetreatApplicationForm(retreatId, formId);
-      setMessage("접수를 마감했습니다.");
+      const saved = await changeRetreatApplicationForm(retreatId, editing.id, { original: editing.original, details });
+      if (!saved) {
+        setError("다른 곳에서 신청서가 변경되었거나 삭제되었습니다. 최신 내용을 확인해 주세요.");
+        return;
+      }
+      setEditing(undefined);
+      setMessage("신청서 내용을 수정했습니다.");
     } catch {
-      setError("접수를 마감하지 못했습니다. 다시 시도해 주세요.");
+      setError("수정 내용을 저장하지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      running.current = false;
+      setOperation(undefined);
     }
   }
 
+  async function manage(form: SavedForm, action: "close" | "delete") {
+    if (running.current || status !== "ready") return;
+    const deleting = action === "delete";
+    if (deleting && !await uiConfirm(`‘${form.title}’ 신청서를 삭제할까요? 공유 링크가 닫힙니다. 기존 응답은 ‘삭제한 신청서’에서 볼 수 있습니다.`)) return;
+    if (running.current) return;
+    running.current = true;
+    setOperation(action);
+    setError("");
+    setMessage("");
+    try {
+      const saved = await changeRetreatApplicationForm(retreatId, form.id, action);
+      if (!saved) {
+        setError("신청서가 변경되었거나 이미 삭제되었습니다. 목록을 확인해 주세요.");
+        return;
+      }
+      setMessage(deleting ? "신청서를 삭제했습니다." : "접수를 마감했습니다.");
+    } catch {
+      setError(deleting ? "신청서를 삭제하지 못했습니다. 다시 시도해 주세요." : "접수를 마감하지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      running.current = false;
+      setOperation(undefined);
+    }
+  }
+
+  function renderForms(rows: SavedForm[]) {
+    return <ul className="space-y-3">
+      {rows.map(form => <li key={form.id} className="flex flex-wrap items-center gap-2">
+        <strong className="mr-auto">{form.title}</strong>
+        {!form.deleted && <Link className="btn-secondary" href={formLink(retreatId, form.id)} prefetch={false}
+          target="_blank" rel="noreferrer">신청서 열기</Link>}
+        <button type="button" className="btn-secondary" aria-expanded={selectedId === form.id}
+          onClick={() => setSelectedId(id => id === form.id ? undefined : form.id)}>응답 보기</button>
+        {!form.deleted && <>
+          <button type="button" className="btn-secondary" disabled={busy || status !== "ready" || !!editing}
+            onClick={event => startEdit(form, event.currentTarget)}>수정</button>
+          {form.open && <button type="button" className="btn-secondary" disabled={busy || status !== "ready"}
+            onClick={() => void manage(form, "close")}>접수 마감</button>}
+          <button type="button" className="btn-danger" disabled={busy || status !== "ready" || editing?.id === form.id}
+            onClick={() => void manage(form, "delete")}>삭제</button>
+        </>}
+      </li>)}
+    </ul>;
+  }
+
+  const activeForms = forms.filter(form => !form.deleted);
+  const deletedForms = forms.filter(form => form.deleted);
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
       <h2 className="page-title">수련회 신청서</h2>
@@ -83,34 +187,28 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
       {message && <p role="status" className="text-sm">{message}</p>}
       {status === "failed" && <button type="button" className="btn-secondary"
         onClick={() => { setStatus("loading"); setRetry(value => value + 1); }}>신청서 목록 다시 불러오기</button>}
-      {forms.length > 0 && <section className="card space-y-3 p-4" aria-label="생성한 신청서">
-        <ul className="space-y-3">
-          {forms.map(form => <li key={form.id} className="flex flex-wrap items-center gap-2">
-            <strong className="mr-auto">{form.title}</strong>
-            <Link className="btn-secondary" href={formLink(retreatId, form.id)} prefetch={false} target="_blank" rel="noreferrer">신청서 열기</Link>
-            <button type="button" className="btn-secondary" aria-expanded={selectedId === form.id}
-              onClick={() => setSelectedId(id => id === form.id ? undefined : form.id)}>응답 보기</button>
-            {form.open && <button type="button" className="btn-secondary" onClick={() => void close(form.id)}>접수 마감</button>}
-          </li>)}
-        </ul>
-      </section>}
+      {activeForms.length > 0 && <section className="card space-y-3 p-4" aria-label="생성한 신청서">{renderForms(activeForms)}</section>}
+      {deletedForms.length > 0 && <details className="card space-y-3 p-4">
+        <summary className="cursor-pointer font-semibold">삭제한 신청서</summary>
+        {renderForms(deletedForms)}
+      </details>}
       {selectedForm && status === "ready" && <RetreatApplicationResponses key={selectedForm.id}
         retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />}
-      <form onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기">
+      <form onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
         <fieldset disabled={busy || status !== "ready"} className="space-y-4">
-          {formFields.map(({ key, label, max }) => {
-            const rows = key === "scripture" ? 3 : key === "firstRegistrationPeriod" || key === "secondRegistrationPeriod" ? 2 : 0;
-            return <label key={key} className="block space-y-2">
-              <span className="block text-[19px] font-semibold">{label}</span>
-              {rows
-                ? <textarea className="input block" name={key} rows={rows} required maxLength={max} />
-                : <input className="input block" name={key} required maxLength={max}
-                    defaultValue={key === "title" ? retreatName : undefined} />}
-            </label>;
-          })}
-          <button type="submit" className="btn-primary">{busy ? "생성 중…" : "생성"}</button>
+          <ApplicationFields retreatName={retreatName} />
+          <button type="submit" className="btn-primary">{operation === "create" ? "생성 중…" : "생성"}</button>
         </fieldset>
       </form>
+      {editing && <form ref={editor} onSubmit={save} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 수정">
+        <h3 className="font-semibold">신청서 수정</h3>
+        <fieldset disabled={busy || status !== "ready"} className="space-y-4">
+          <ApplicationFields details={editing.original} retreatName={retreatName} />
+          <button type="submit" className="btn-primary">{operation === "save" ? "저장 중…" : "수정 저장"}</button>
+        </fieldset>
+        <button type="button" className="btn-secondary" disabled={busy}
+          onClick={() => { setEditing(undefined); setError(""); }}>수정 취소</button>
+      </form>}
     </main>
   );
 }
