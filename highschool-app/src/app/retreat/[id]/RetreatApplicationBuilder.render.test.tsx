@@ -95,18 +95,21 @@ it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범�
   expect(mock.update).not.toHaveBeenCalled();
   fireEvent.change(retreatName, { target: { value: " 2027 고등부 겨울수련회 " } });
   fireEvent.change(create.getByRole("textbox", { name: "제목" }), { target: { value: "Do you love me?" } });
-  const accent = create.getByRole("textbox", { name: "초록색 강조 문구" });
+  const accent = create.getByRole("textbox", { name: "강조 문구" });
+  const accentColor = create.getByLabelText("강조 색상");
+  expect(accentColor).toHaveValue("#006451");
   fireEvent.change(accent, { target: { value: "different words" } });
   fireEvent.submit(form);
   expect(mock.update).not.toHaveBeenCalled();
   expect(screen.getByRole("alert")).toHaveTextContent("제목에 들어 있는 부분을 그대로 입력");
   fireEvent.change(accent, { target: { value: " love me? " } });
+  fireEvent.change(accentColor, { target: { value: "#2856ba" } });
   fireEvent.submit(form);
 
   await waitFor(() => expect(mock.update).toHaveBeenCalledWith(
     expect.stringMatching(/^retreatsPrivate\/sample\/applicationForms\//),
     expect.objectContaining({
-      retreatName: "2027 고등부 겨울수련회", title: "Do you love me?", titleAccent: "love me?",
+      retreatName: "2027 고등부 겨울수련회", title: "Do you love me?", titleAccent: "love me?", titleAccentColor: "#2856ba",
       dates: "2027-01-30~2027-02-02", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
       secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
     }),
@@ -161,17 +164,21 @@ it("기존 내용을 채워 수정하고 공유 링크와 접수 상태를 유�
   expect(within(edit).getByText("예시 2차 등록기간")).toBeVisible();
   fireEvent.change(title, { target: { value: "새 제목" } });
   fireEvent.change(retreatName, { target: { value: "2027 겨울수련회" } });
-  fireEvent.change(within(edit).getByRole("textbox", { name: "초록색 강조 문구" }), { target: { value: "제목" } });
+  fireEvent.change(within(edit).getByRole("textbox", { name: "강조 문구" }), { target: { value: "제목" } });
+  const color = within(edit).getByLabelText("강조 색상");
+  expect(color).toHaveValue("#006451");
+  fireEvent.change(color, { target: { value: "#9e3567" } });
   fireEvent.submit(edit);
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서 내용을 수정했습니다"));
-  expect(stored).toEqual({ ...initialForm, title: "새 제목", retreatName: "2027 겨울수련회", titleAccent: "제목" });
+  expect(stored).toEqual({ ...initialForm, title: "새 제목", retreatName: "2027 겨울수련회", titleAccent: "제목", titleAccentColor: "#9e3567" });
   expect(screen.getByRole("link", { name: "신청서 열기" })).toHaveAttribute("href", href);
   expect(within(create).getByRole("textbox", { name: "제목" })).toHaveValue("작성 중");
   fireEvent.click(screen.getByRole("button", { name: "수정" }));
   const reopened = screen.getByRole("form", { name: "신청서 수정" });
   expect(within(reopened).getByRole("textbox", { name: "수련회 이름" })).toHaveValue("2027 겨울수련회");
-  const reopenedAccent = within(reopened).getByRole("textbox", { name: "초록색 강조 문구" });
+  const reopenedAccent = within(reopened).getByRole("textbox", { name: "강조 문구" });
   expect(reopenedAccent).toHaveValue("제목");
+  expect(within(reopened).getByLabelText("강조 색상")).toHaveValue("#9e3567");
   fireEvent.change(reopenedAccent, { target: { value: "" } });
   fireEvent.submit(reopened);
   await waitFor(() => expect(stored.titleAccent).toBe(""));

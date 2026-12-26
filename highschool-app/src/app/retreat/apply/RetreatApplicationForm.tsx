@@ -334,7 +334,11 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
             <section className={styles.hero} aria-labelledby="retreat-title">
               {eventName && <p className={styles.eventName}>{eventName}</p>}
               <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}>
-                {accentStart < 0 ? title : <>{title.slice(0, accentStart)}<strong>{accent}</strong>{title.slice(accentStart + accent.length)}</>}
+                {accentStart < 0 ? title : <>
+                  {title.slice(0, accentStart)}
+                  <strong style={{ color: details?.titleAccentColor }}>{accent}</strong>
+                  {title.slice(accentStart + accent.length)}
+                </>}
               </h1>
               {details ? <blockquote className={`${styles.verse} whitespace-pre-wrap`}>{details.scripture}</blockquote> : (
                 <blockquote className={styles.verse}>
