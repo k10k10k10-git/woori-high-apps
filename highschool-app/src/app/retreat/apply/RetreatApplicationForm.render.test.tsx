@@ -219,9 +219,9 @@ function openEncryptedInsuranceStep(insuranceKey: insuranceCrypto.InsurancePubli
 }
 
 it.each([
-  { insurer: undefined },
-  { insurer: "가상 보험사" },
-])("보험사 표기가 $insurer인 신청서는 번호 입력 후 동의하면 암호문만 전송한다", async ({ insurer }) => {
+  { order: "동의부터", insurer: undefined, consentFirst: true },
+  { order: "번호부터", insurer: "가상 보험사", consentFirst: false },
+])("보험 신청서에서 $order 진행해도 암호문만 전송한다", async ({ insurer, consentFirst }) => {
   const submit = vi.spyOn(globalThis, "fetch").mockResolvedValue(
     new Response(JSON.stringify({ receipt: "TESTCODE" }), { status: 201 }),
   );
@@ -230,29 +230,34 @@ it.each([
   const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber").mockResolvedValue(envelope);
   const { number, agree, decline, next } = openEncryptedInsuranceStep(insuranceKey);
   expect(number).toBeEnabled();
-  expect(agree).toBeDisabled();
+  expect(agree).toBeEnabled();
   expect(decline).toBeEnabled();
   const notice = screen.getByText(/일괄 제출합니다/);
   expect(notice).toBeVisible();
   expect(notice).toHaveTextContent(`주민등록번호를 ${insurer ?? "보험사"}에 일괄 제출합니다.`);
   expect(notice).toHaveTextContent("교회 보관 종료일은 2027. 1. 31.입니다.");
   expect(number).toBeRequired();
+  if (consentFirst) {
+    fireEvent.click(agree);
+    expect(agree).toBeChecked();
+  }
   fireEvent.change(number, { target: { value: "0000001" } });
   expect(number).toHaveValue("000000-1");
-  expect(agree).toBeDisabled();
+  fireEvent.click(next);
+  expect(number).toBeVisible();
   fireEvent.change(number, { target: { value: "0000000000001" } });
   expect(number).toHaveValue("000000-0000001");
-  expect(agree).toBeEnabled();
-  fireEvent.click(agree);
+  if (!consentFirst) {
+    fireEvent.click(next);
+    expect(number).toBeVisible();
+    fireEvent.click(agree);
+  }
   expect(agree).toBeChecked();
 
   fireEvent.change(number, { target: { value: "0000000000002" } });
-  expect(agree).not.toBeChecked();
-  fireEvent.click(next);
-  expect(number).toBeVisible();
+  expect(agree).toBeChecked();
   expect(encrypt).not.toHaveBeenCalled();
   expect(submit).not.toHaveBeenCalled();
-  fireEvent.click(agree);
   fireEvent.click(next);
   expect(screen.queryByText("000000-0000002")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("checkbox", { name: "신청 정보 수집 및 이용에 동의합니다" }));
@@ -265,7 +270,7 @@ it.each([
   expect(sent).not.toContain("000000-0000002");
 });
 
-it("보험 동의를 거절하면 번호를 지우고 다시 입력 전까지 보험 없이 제출한다", async () => {
+it("보험 동의를 거절하면 번호를 지우고 보험 번호 없이 제출한다", async () => {
   const submit = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ receipt: "TESTCODE" }, { status: 201 }));
   const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber");
   const { number, agree, decline, next } = openEncryptedInsuranceStep(baseInsuranceKey);
@@ -273,15 +278,17 @@ it("보험 동의를 거절하면 번호를 지우고 다시 입력 전까지 �
   fireEvent.change(number, { target: { value: "0000000000001" } });
   fireEvent.click(decline);
   expect(number).toHaveValue("");
-  expect(number).toBeEnabled();
-  expect(agree).toBeDisabled();
+  expect(number).toBeDisabled();
+  expect(agree).toBeEnabled();
   expect(decline).toBeChecked();
 
+  fireEvent.click(agree);
+  expect(number).toBeEnabled();
   fireEvent.change(number, { target: { value: "0000001" } });
   expect(number).toHaveValue("000000-1");
-  expect(decline).not.toBeChecked();
   expect(decline).toBeEnabled();
   fireEvent.click(decline);
+  expect(number).toHaveValue("");
   fireEvent.click(next);
   expect(screen.getByText("개인정보 미동의 · 가입 불가")).toBeVisible();
   fireEvent.click(screen.getByRole("checkbox", { name: "신청 정보 수집 및 이용에 동의합니다" }));

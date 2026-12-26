@@ -11,7 +11,7 @@ import {
 import { defaultTitleAccentColor, registrationPeriodFields, registrationRounds, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
 import { formatApplicationDates } from "@/features/retreatApplication/dates";
 import {
-  encryptInsuranceNumber, formatResidentNumber, residentNumberPattern, type InsuranceCiphertext, type InsurancePublicKey,
+  encryptInsuranceNumber, formatResidentNumber, type InsuranceCiphertext, type InsurancePublicKey,
 } from "@/features/retreatApplication/insuranceCrypto";
 import styles from "./application.module.css";
 
@@ -50,7 +50,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? <p id={`${id}-error`} className={styles.error}>{message}</p> : null;
 }
 
-function Choices({ id, label, values, labels = values, value, onChange, error, descriptionId, disabledOption }: {
+function Choices({ id, label, values, labels = values, value, onChange, error, descriptionId }: {
   id: string;
   label: string;
   values: readonly string[];
@@ -59,7 +59,6 @@ function Choices({ id, label, values, labels = values, value, onChange, error, d
   onChange: (value: string) => void;
   error?: string;
   descriptionId?: string;
-  disabledOption?: string;
 }) {
   return (
     <fieldset id={id} className={styles.field} data-invalid={!!error}
@@ -68,8 +67,7 @@ function Choices({ id, label, values, labels = values, value, onChange, error, d
       <div className={styles.choices} style={{ gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))` }}>
         {values.map((option, index) => (
           <label className={styles.choice} key={option}>
-            <input name={id} type="radio" value={option} checked={value === option} required
-              disabled={option === disabledOption} onChange={() => onChange(option)} />
+            <input name={id} type="radio" value={option} checked={value === option} required onChange={() => onChange(option)} />
             <span>{labels[index]}</span>
           </label>
         ))}
@@ -264,9 +262,9 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
       openFieldError(firstError);
       return;
     }
-    const consentInput = event.currentTarget.querySelector<HTMLInputElement>("#insurance-consent input:not(:disabled)");
+    const consentInput = event.currentTarget.querySelector<HTMLInputElement>("#insurance-consent input");
     const numberInput = event.currentTarget.querySelector<HTMLInputElement>("#insurance-number");
-    if (numberInput?.reportValidity() === false || consentInput?.reportValidity() === false) return;
+    if (consentInput?.reportValidity() === false || numberInput?.reportValidity() === false) return;
     setDraft(answers);
     if (!isReview) {
       go(screen + 1);
@@ -454,18 +452,14 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                       : !insuranceDeclined && <Required />}</label>
                     <p className={styles.hint} id="insurance-number-hint">
                       {insuranceKey
-                        ? "번호 13자리를 입력한 뒤 아래에서 동의해 주세요. 하이픈은 자동으로 들어가며, 동의한 번호는 제출할 때 암호화합니다."
+                        ? "번호 13자리를 입력하고 동의 여부를 선택해 주세요. 하이픈은 자동으로 들어가며, 동의한 번호는 제출할 때 암호화합니다."
                         : `예시 번호 ${exampleResidentNumber}만 입력할 수 있습니다. 하이픈은 자동으로 들어갑니다.`}
                     </p>
                     <input id="insurance-number" className={styles.control}
                       type="text" inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={14}
                       placeholder={exampleResidentNumber} pattern={insuranceKey ? "[0-9]{6}-[0-9]{7}" : intake ? undefined : "0{6}-0{7}"}
-                      value={insuranceNumber} onChange={event => {
-                        const number = formatResidentNumber(event.target.value, !insuranceKey);
-                        if (insuranceKey && number !== insuranceNumber) setInsuranceConsent("");
-                        changeInsuranceNumber(number);
-                      }}
-                      disabled={insuranceDeclined && !insuranceKey}
+                      value={insuranceNumber} onChange={event => changeInsuranceNumber(formatResidentNumber(event.target.value, !insuranceKey))}
+                      disabled={insuranceDeclined}
                       required={(!intake || !!insuranceKey) && !insuranceDeclined}
                       aria-describedby="insurance-number-hint" />
                   </div>
@@ -480,7 +474,6 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                   </p>
                   <Choices id="insurance-consent" label={intake ? "개인정보 수집 및 이용 동의" : "주소, 개인정보 수집 및 이용 동의"}
                     descriptionId="insurance-consent-notice" values={DECISIONS}
-                    disabledOption={insuranceKey && !residentNumberPattern.test(insuranceNumber) ? "yes" : undefined}
                     labels={["동의합니다.", "동의하지 않습니다."]} value={insuranceConsent}
                     onChange={(value) => {
                       setInsuranceConsent(value);
