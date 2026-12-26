@@ -1,7 +1,8 @@
 import { readApplicationDates } from "./dates";
 
 export const retreatNameField = { key: "retreatName", label: "수련회 이름", max: 100 } as const;
-export const titleAccentField = { key: "titleAccent", label: "초록색 강조 문구", max: 100 } as const;
+export const titleAccentField = { key: "titleAccent", label: "강조 문구", max: 100 } as const;
+export const defaultTitleAccentColor = "#006451";
 export const eventFields = [
   { key: "title", label: "제목", max: 100 },
   { key: "scripture", label: "성구", max: 400 },
@@ -27,10 +28,10 @@ const periodFields = [...eventFields, ...registrationPeriodFields, paymentAccoun
 const legacyFields = [...eventFields, { key: "paymentSchedule", label: "입금 일정", max: 800 }, paymentAccountField] as const;
 
 type ScheduledFormDetails = Record<(typeof formFields)[number]["key"], string>;
-export type RetreatFormDetails = ScheduledFormDetails & { retreatName: string; titleAccent: string };
+export type RetreatFormDetails = ScheduledFormDetails & { retreatName: string; titleAccent: string; titleAccentColor: string };
 export type PublishedRetreatFormDetails = (ScheduledFormDetails
   | Record<(typeof periodFields)[number]["key"], string>
-  | Record<(typeof legacyFields)[number]["key"], string>) & { retreatName?: string; titleAccent?: string };
+  | Record<(typeof legacyFields)[number]["key"], string>) & { retreatName?: string; titleAccent?: string; titleAccentColor?: string };
 
 export const isRetreatId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z\d_-]{1,128}$/i.test(value);
@@ -63,12 +64,17 @@ export function readTitleAccent(value: unknown, title: string): string | null {
   return accent && title.includes(accent) ? accent : null;
 }
 
+function readTitleAccentColor(value: unknown): string {
+  const color = (value as { titleAccentColor?: unknown } | null)?.titleAccentColor;
+  return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : defaultTitleAccentColor;
+}
+
 export function readFormDetails(value: unknown): RetreatFormDetails | null {
   const details = readScheduledFormDetails(value);
   const name = readFields(value, [retreatNameField]);
   if (!details || !name) return null;
   const titleAccent = readTitleAccent(value, details.title);
-  return titleAccent === null ? null : { ...details, titleAccent, ...name };
+  return titleAccent === null ? null : { ...details, titleAccent, titleAccentColor: readTitleAccentColor(value), ...name };
 }
 
 export function readEditedFormDetails(values: Record<string, unknown>, original: PublishedRetreatFormDetails): PublishedRetreatFormDetails | null {
@@ -79,7 +85,7 @@ export function readEditedFormDetails(values: Record<string, unknown>, original:
   const name = readFields(values, [retreatNameField]);
   if (!common || !name) return null;
   const titleAccent = readTitleAccent(values, common.title);
-  return titleAccent === null ? null : { ...original, ...common, titleAccent, ...name };
+  return titleAccent === null ? null : { ...original, ...common, titleAccent, titleAccentColor: readTitleAccentColor(values), ...name };
 }
 
 export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDetails | null {
@@ -87,7 +93,10 @@ export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDe
     ? readScheduledFormDetails(value)
     : readFields(value, periodFields) ?? readFields(value, legacyFields);
   return details ? {
-    ...details, titleAccent: readTitleAccent(value, details.title) ?? "", ...readFields(value, [retreatNameField]),
+    ...details,
+    titleAccent: readTitleAccent(value, details.title) ?? "",
+    titleAccentColor: readTitleAccentColor(value),
+    ...readFields(value, [retreatNameField]),
   } : null;
 }
 

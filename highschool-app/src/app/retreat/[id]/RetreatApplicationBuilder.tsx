@@ -9,7 +9,7 @@ import { useUI } from "@/context/UIContext";
 import RetreatApplicationDatePicker from "./RetreatApplicationDatePicker";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
-  eventFields, formLink, isApplicationId, paymentAccountField, readEditedFormDetails, readFormDetails,
+  defaultTitleAccentColor, eventFields, formLink, isApplicationId, paymentAccountField, readEditedFormDetails, readFormDetails,
   readPublishedFormDetails, readTitleAccent, registrationPeriodFields, registrationRounds, retreatFormsPath, retreatNameField, titleAccentField,
   type PublishedRetreatFormDetails,
 } from "@/features/retreatApplication/forms";
@@ -23,13 +23,12 @@ type BuilderFieldKey = (typeof builderFields)[number]["key"];
 const placeholders: Partial<Record<BuilderFieldKey, string>> = {
   retreatName: "예: 2026 고등부 여름수련회",
   title: "예: Do you love me?",
-  titleAccent: "예: love me?",
 };
 
 function formFieldError(values: Record<string, unknown>) {
   if (!values.dates) return "달력에서 일정의 시작일과 종료일을 선택해 주세요.";
   if (typeof values.title === "string" && readTitleAccent(values, values.title.trim()) === null) {
-    return "초록색으로 강조할 문구는 제목에 들어 있는 부분을 그대로 입력해 주세요.";
+    return "강조할 문구는 제목에 들어 있는 부분을 그대로 입력해 주세요.";
   }
   return "신청서의 모든 필수 항목을 제한 길이 안에서 작성해 주세요.";
 }
@@ -41,11 +40,22 @@ function ApplicationFields({ details, retreatName }: { details?: PublishedRetrea
   return <>
     {builderFields.map(({ key, label, max }) => {
       if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} />;
+      if (key === "titleAccent") return <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+        <label className="block space-y-2">
+          <span className="block text-[19px] font-semibold">{label}</span>
+          <input className="input block" name={key} maxLength={max} defaultValue={defaults[key]} placeholder="예: love me?" />
+        </label>
+        <label className="block space-y-2">
+          <span className="block text-[19px] font-semibold">강조 색상</span>
+          <input type="color" className="input block h-11 cursor-pointer" name="titleAccentColor"
+            defaultValue={details?.titleAccentColor ?? defaultTitleAccentColor} />
+        </label>
+      </div>;
       return <label key={key} className="block space-y-2">
         <span className="block text-[19px] font-semibold">{label}</span>
         {key === "scripture"
           ? <textarea className="input block" name={key} rows={3} required maxLength={max} defaultValue={defaults[key]} />
-          : <input className="input block" name={key} required={key !== "titleAccent"} maxLength={max}
+          : <input className="input block" name={key} required maxLength={max}
               defaultValue={defaults[key]} placeholder={placeholders[key]} />}
       </label>;
     })}
