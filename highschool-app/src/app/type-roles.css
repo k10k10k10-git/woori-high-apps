@@ -59,7 +59,7 @@ html[data-type-scale="roles"] {
 
   /* 카드 안쪽 16 · 표 줄 약 40 */
   --card-pad: var(--space-4);
-  --table-cell-y: 10px;
+  --table-cell-y: 12px;
 }
 
 @media (max-width: 760px) {
@@ -70,8 +70,8 @@ html[data-type-scale="roles"] {
   }
 }
 
-/* 브라우저 기본값이 <small>을 13px 밑으로, 겹친 <strong>을 900으로 만들지 않게 한다. */
+/* 브라우저 기본값이 <small>을 13px 밑으로, 겹친 <strong>을 900으로, 제목을 보통 굵기로 만들지 않게 한다. */
 @layer base {
   html[data-type-scale="roles"] small { font-size: var(--role-meta); }
-  html[data-type-scale="roles"] :is(strong, b) { font-weight: var(--role-strong); }
+  html[data-type-scale="roles"] :is(h1, h2, h3, h4, strong, b) { font-weight: var(--role-strong); }
 }

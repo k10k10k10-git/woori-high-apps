@@ -18,8 +18,8 @@
 .guide + .guide { margin-top: 14px; }
 .guide > div > svg { grid-row: span 2; color: var(--color-primary); }
 .guide h2,
-.events h2,
-.heading h2 { color: var(--color-text-primary); font-size: var(--role-body, 1.05rem); font-weight: var(--role-strong, 720); }
+.events h2 { color: var(--color-text-primary); font-size: var(--role-card, 1.05rem); font-weight: var(--role-strong, 720); }
+.heading h2 { color: var(--color-text-primary); font-size: var(--role-section, 1.05rem); font-weight: var(--role-strong, 720); }
 .guide p,
 .events p,
 .heading p { margin-top: 4px; color: var(--color-text-muted); font-size: var(--role-sub, .85rem); line-height: 1.55; }

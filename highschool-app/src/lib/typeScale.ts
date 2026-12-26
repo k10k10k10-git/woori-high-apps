@@ -5,6 +5,16 @@
 export const ROLE_SCALE_SECTIONS: readonly string[] = [
   "teams",
   "sunday-ministry",
+  // 3단계: 학기·신앙훈련·운영센터·자료
+  "semester",
+  "semesters",
+  "semester-admin",
+  "training",
+  "operations",
+  "library",
+  "ministry-guide",
+  "suggestions",
+  "help",
 ];
 
 /** 이 주소 하나만 */

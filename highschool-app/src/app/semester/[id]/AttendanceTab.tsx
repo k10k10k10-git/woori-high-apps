@@ -374,12 +374,12 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
                 <span className="font-medium">{m.name}</span>
                 <span className="ml-1.5 text-xs text-slate-400">{describeApplicant(m)}</span>
                 {scope === "team" && team && !teamFilter && (
-                  <span className={`ml-1.5 rounded px-1.5 py-0.5 text-xs ${team.color}`}>{team.name}</span>
+                  <span className={`ml-1.5 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${team.color}`}>{team.name}</span>
                 )}
                 {scope === "training" && (() => {
                   const trainingClass = m.trainingClassId ? trainingClasses.find((c) => c.id === m.trainingClassId) : undefined;
                   return trainingClass
-                    ? <span className={`ml-1.5 rounded px-1.5 py-0.5 text-xs ${trainingClass.color}`}>{trainingClass.name}</span>
+                    ? <span className={`ml-1.5 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${trainingClass.color}`}>{trainingClass.name}</span>
                     : <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">반 미정</span>;
                 })()}
               </div>

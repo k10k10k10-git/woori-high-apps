@@ -147,7 +147,7 @@ export default function CurriculumTab({ sid, teams, trainingClasses, sessions, l
             onClick={() => {
               setTeamId(t.id);
             }}
-            className={`px-3 py-1.5 rounded-lg text-sm whitespace-nowrap ${
+            className={`shrink-0 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap ${
               activeTeamId === t.id ? t.color + " font-medium" : "text-slate-500 hover:bg-slate-100"
             }`}
           >
