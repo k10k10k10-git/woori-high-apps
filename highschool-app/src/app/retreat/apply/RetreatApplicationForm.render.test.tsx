@@ -66,10 +66,11 @@ it("기존 신청서에서 저장된 입금 일정 안내도 계속 표시한다
 
 it("공유 신청서의 입금 및 회비에서 1차·2차 마감일과 원 단위 회비를 함께 보여준다", () => {
   render(<RetreatApplicationForm details={{
-    title: "가상 신청서", scripture: "가상 성구", dates: "2027-02-01", venue: "가상 장소",
+    title: "가상 신청서", scripture: "가상 성구", dates: "2027-02-01~2027-02-03", venue: "가상 장소",
     address: "가상 주소", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
     secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000", paymentAccount: "가상 계좌",
   }} intake={null} />);
+  expect(screen.getByText("2027. 2. 1. ~ 2027. 2. 3.")).toBeVisible();
   const fees = within(screen.getByRole("region", { name: "입금 및 회비" }));
   expect(fees.getAllByRole("term").map(term => term.textContent)).toEqual([
     "1차 등록 2027. 1. 25. 마감", "2차 등록 2027. 1. 29. 마감",

@@ -23,7 +23,7 @@ function ApplicationFields({ details, retreatName }: { details?: PublishedRetrea
   const previous = details && !("firstRegistrationDeadline" in details) ? details : undefined;
   return <>
     {eventFields.map(({ key, label, max }) => {
-      if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} max={max} />;
+      if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} />;
       return <label key={key} className="block space-y-2">
         <span className="block text-[19px] font-semibold">{label}</span>
         {key === "scripture"
@@ -46,7 +46,7 @@ function ApplicationFields({ details, retreatName }: { details?: PublishedRetrea
         {registrationRounds.map(({ label, deadline, fee }) => <fieldset key={label}
           className="min-w-0 space-y-3 rounded-lg border border-[var(--color-border)] p-3">
           <legend className="px-1 font-semibold">{label}</legend>
-          <RetreatApplicationDatePicker label="마감일" name={deadline.key} max={deadline.max} multiple={false}
+          <RetreatApplicationDatePicker label="마감일" name={deadline.key} single
             initialValue={structured?.[deadline.key]} />
           <label className="block space-y-2">
             <span className="block text-[19px] font-semibold">회비 (원)</span>
@@ -105,7 +105,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const details = readFormDetails(values);
     if (!details) {
-      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정 날짜를 한 개 이상 선택해 주세요.");
+      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정의 시작일과 종료일을 선택해 주세요.");
       return;
     }
     const id = pendingId.current ??= crypto.randomUUID();
@@ -145,7 +145,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const details = readEditedFormDetails(values, editing.original);
     if (!details) {
-      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정 날짜를 한 개 이상 선택해 주세요.");
+      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정의 시작일과 종료일을 선택해 주세요.");
       return;
     }
     running.current = true;
