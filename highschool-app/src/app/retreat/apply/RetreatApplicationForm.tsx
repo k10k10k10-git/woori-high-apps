@@ -120,7 +120,7 @@ function RetreatInfo({ account, contact, details }: { account?: string; contact?
       {details && "paymentSchedule" in details ? <p className="whitespace-pre-wrap">{details.paymentSchedule}</p> : <dl className={styles.fees}>
         {details && "firstRegistrationDeadline" in details ? registrationRounds.map(({ label, deadline, fee }) => (
           <div key={label}>
-            <dt>{label} 등록 <small>{formatApplicationDates(details[deadline.key])} 마감</small></dt>
+            <dt>{label} 등록 <small>{formatApplicationDates(details[deadline.key], "with-weekday")} 마감</small></dt>
             <dd>{wonFormat.format(Number(details[fee.key]))}원</dd>
           </div>
         )) : details ? registrationPeriodFields.map(({ key, label }) => (
@@ -129,7 +129,7 @@ function RetreatInfo({ account, contact, details }: { account?: string; contact?
           </div>
         )) : retreatApplication.fees.map((fee) => (
           <div key={fee.title}>
-            <dt>{fee.title}<small>{fee.dates}</small></dt><dd>{fee.amount}</dd>
+            <dt>{fee.title}<small>{formatApplicationDates(fee.dates, "with-weekday")}</small></dt><dd>{fee.amount}</dd>
           </div>
         ))}
       </dl>}
@@ -340,7 +340,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
             <dl className={styles.facts}>
               <div>
                 <dt><CalendarBlank {...iconProps} /> 일정</dt>
-                <dd>{formatApplicationDates(event.dates)}{!details && <small>2박 3일</small>}</dd>
+                <dd>{formatApplicationDates(event.dates, "with-weekday")}{!details && <small>2박 3일</small>}</dd>
               </div>
               <div>
                 <dt><MapPin {...iconProps} /> 장소</dt>

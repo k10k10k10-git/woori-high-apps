@@ -16,6 +16,7 @@ it("첫 화면에서 신청 기간, 회비, 입금과 환불 안내가 보인다
   const fees = within(screen.getByRole("region", { name: "신청 및 회비" }));
   expect(fees.getByText("1차 등록")).toBeVisible();
   expect(fees.getByText("2차 등록")).toBeVisible();
+  expect(fees.getByText("6월 21일(주일) ~ 7월 5일(주일)")).toBeVisible();
   expect(fees.getByText("75,000원")).toBeVisible();
   expect(fees.getByText("80,000원")).toBeVisible();
   expect(fees.getByRole("heading", { name: "회비 납부 방법" })).toBeVisible();
@@ -64,16 +65,16 @@ it("기존 신청서에서 저장된 입금 일정 안내도 계속 표시한다
   expect(fees.queryByText("1차 등록기간")).not.toBeInTheDocument();
 });
 
-it("공유 신청서의 입금 및 회비에서 1차·2차 마감일과 원 단위 회비를 함께 보여준다", () => {
+it("공유 신청서에서 일정과 입금 마감일을 연도 없이 요일과 함께 보여준다", () => {
   render(<RetreatApplicationForm details={{
-    title: "가상 신청서", scripture: "가상 성구", dates: "2027-02-01~2027-02-03", venue: "가상 장소",
-    address: "가상 주소", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
-    secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000", paymentAccount: "가상 계좌",
+    title: "가상 신청서", scripture: "가상 성구", dates: "2026-12-30~2027-01-02", venue: "가상 장소",
+    address: "가상 주소", firstRegistrationDeadline: "2026-12-20", firstRegistrationFee: "75000",
+    secondRegistrationDeadline: "2026-12-26", secondRegistrationFee: "80000", paymentAccount: "가상 계좌",
   }} intake={null} />);
-  expect(screen.getByText("2027. 2. 1. ~ 2027. 2. 3.")).toBeVisible();
+  expect(screen.getByText("12월 30일(수) ~ 1월 2일(토)")).toBeVisible();
   const fees = within(screen.getByRole("region", { name: "입금 및 회비" }));
   expect(fees.getAllByRole("term").map(term => term.textContent)).toEqual([
-    "1차 등록 2027. 1. 25. 마감", "2차 등록 2027. 1. 29. 마감",
+    "1차 등록 12월 20일(주일) 마감", "2차 등록 12월 26일(토) 마감",
   ]);
   expect(fees.getAllByRole("definition").map(definition => definition.textContent)).toEqual(["75,000원", "80,000원"]);
 });

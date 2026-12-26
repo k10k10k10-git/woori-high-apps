@@ -1,3 +1,5 @@
+import { DAYS_OF_WEEK } from "@/lib/dateFormat";
+
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "numeric", day: "numeric", timeZone: "UTC" });
 
 function isApplicationDate(date: string): boolean {
@@ -19,8 +21,13 @@ export function readApplicationDateRange(value: string): [string, string] | null
     ? [start, end] : null;
 }
 
-export function formatApplicationDates(value: string): string {
-  const format = (date: string) => dateFormat.format(new Date(`${date}T00:00:00Z`));
+export function formatApplicationDates(value: string, style: "numeric" | "with-weekday" = "numeric"): string {
+  const format = (iso: string) => {
+    const date = new Date(`${iso}T00:00:00Z`);
+    if (style === "numeric") return dateFormat.format(date);
+    const weekday = DAYS_OF_WEEK[date.getUTCDay()];
+    return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일(${weekday === "일" ? "주일" : weekday})`;
+  };
   const range = readApplicationDateRange(value);
   if (range) return range.map(format).join(" ~ ");
   const dates = readApplicationDates(value);
