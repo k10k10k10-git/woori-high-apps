@@ -116,19 +116,21 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
             {addingDetails ? "내용·담당·특이사항 접기 ▲" : "내용·담당·특이사항 함께 입력 ▼"}
           </button>
           {addingDetails && (
-            <div className="mt-2 grid gap-2.5 lg:grid-cols-3">
-              <div>
-                <label className="mb-1 block text-xs text-slate-500">내용</label>
-                <textarea className="input min-h-[88px] resize-y leading-relaxed" placeholder="* 08:50 등록부스 설치&#10;* 09:15 1차 인원보고" value={form.detail} onChange={e => setForm(p => ({ ...p, detail: e.target.value }))} />
+            <div className="mt-2 grid gap-2.5 md:grid-cols-2">
+              <div className="grid content-start gap-2.5">
+                <label className="flex flex-col">
+                  <span className="mb-1 block text-xs text-slate-500">내용</span>
+                  <textarea className="input min-h-[88px] resize-y leading-relaxed" placeholder="* 08:50 등록부스 설치&#10;* 09:15 1차 인원보고" value={form.detail} onChange={e => setForm(p => ({ ...p, detail: e.target.value }))} />
+                </label>
+                <label className="flex flex-col">
+                  <span className="mb-1 block text-xs text-slate-500">특이사항</span>
+                  <textarea className="input min-h-[88px] resize-y leading-relaxed" placeholder="주의사항, 준비물, 예외 상황" value={form.notice} onChange={e => setForm(p => ({ ...p, notice: e.target.value }))} />
+                </label>
               </div>
-              <div>
-                <label className="mb-1 block text-xs text-slate-500">담당</label>
-                <textarea className="input min-h-[88px] resize-y leading-relaxed" placeholder="진행 및 총괄: 박세원&#10;미디어: 김우진" value={form.owner} onChange={e => setForm(p => ({ ...p, owner: e.target.value }))} />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs text-slate-500">특이사항</label>
-                <textarea className="input min-h-[88px] resize-y leading-relaxed" placeholder="주의사항, 준비물, 예외 상황" value={form.notice} onChange={e => setForm(p => ({ ...p, notice: e.target.value }))} />
-              </div>
+              <label className="flex flex-col">
+                <span className="mb-1 block text-xs text-slate-500">담당</span>
+                <textarea className="input min-h-[88px] resize-y leading-relaxed md:grow" placeholder="진행 및 총괄: 박세원&#10;미디어: 김우진" value={form.owner} onChange={e => setForm(p => ({ ...p, owner: e.target.value }))} />
+              </label>
             </div>
           )}
         </div>
