@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applicationDraft } from "@/features/retreatApplication/application";
-import { formFields } from "@/features/retreatApplication/forms";
+import { eventFields, paymentAccountField } from "@/features/retreatApplication/forms";
 import { decryptInsuranceNumber, encryptInsuranceNumber, readInsurancePrivateKey } from "@/features/retreatApplication/insuranceCrypto";
 import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
 
@@ -39,9 +39,13 @@ const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
 const otherFormId = "4ccc2df2-a5dc-4121-a4da-e4b1dbf83128";
 const formPath = `retreatsPrivate/sample/applicationForms/${formId}`;
 const responsePath = `retreatsPrivate/sample/applicationResponses/${formId}/${id}`;
-const form = {
-  ...Object.fromEntries(formFields.map(field => [field.key, "예시 " + field.label])),
+const commonForm = {
+  ...Object.fromEntries([...eventFields, paymentAccountField].map(field => [field.key, "예시 " + field.label])),
   open: true,
+};
+const form = {
+  ...commonForm, firstRegistrationDeadline: "2026-07-05", firstRegistrationFee: "75000",
+  secondRegistrationDeadline: "2026-07-12", secondRegistrationFee: "80000",
 };
 const answers = {
   ...applicationDraft, name: "예시학생", gender: "여", part: "1", grade: "3", classNo: "11",
@@ -89,13 +93,22 @@ describe("온라인 수련회 신청 접수", () => {
 
   it("기존 단일 입금 일정이 남아 있는 신청서도 응답을 받는다", async () => {
     storage.set(formPath, {
-      ...form, firstRegistrationPeriod: undefined, secondRegistrationPeriod: undefined, paymentSchedule: "1월 30일까지",
+      ...commonForm, paymentSchedule: "1월 30일까지",
     });
     expect((await submit()).status).toBe(201);
   });
 
-  it("새 신청서에 두 번째 등록기간이 빠지면 응답을 받지 않는다", async () => {
-    storage.set(formPath, { ...form, secondRegistrationPeriod: "" });
+  it("기존 1차·2차 등록기간이 적힌 신청서도 응답을 받는다", async () => {
+    storage.set(formPath, { ...commonForm, firstRegistrationPeriod: "1월 10일", secondRegistrationPeriod: "1월 30일" });
+    expect((await submit()).status).toBe(201);
+  });
+
+  it("새 등록 정보가 빠졌거나 유효하지 않으면 기존 안내가 남아 있어도 응답을 받지 않는다", async () => {
+    storage.set(formPath, { ...form, secondRegistrationFee: "", paymentSchedule: "기존 안내" });
+    expect((await submit()).status).toBe(403);
+    storage.set(formPath, { ...form, firstRegistrationDeadline: "2026-02-30" });
+    expect((await submit()).status).toBe(403);
+    storage.set(formPath, { ...form, firstRegistrationFee: "-100" });
     expect((await submit()).status).toBe(403);
   });
 

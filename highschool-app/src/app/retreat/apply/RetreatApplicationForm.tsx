@@ -8,7 +8,7 @@ import {
   formatApplicationMobileInput, normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
   type ApplicationDraft, type ApplicationErrors, type ApplicationField,
 } from "@/features/retreatApplication/application";
-import { registrationPeriodFields, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
+import { registrationPeriodFields, registrationRounds, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
 import { formatApplicationDates } from "@/features/retreatApplication/dates";
 import {
   encryptInsuranceNumber, formatResidentNumber, type InsuranceCiphertext, type InsurancePublicKey,
@@ -21,6 +21,7 @@ type Screen = "intro" | "done" | number;
 type TextField = "name" | "studentPhone" | "guardianPhone";
 
 const insuranceChoices = ["신청합니다", "신청하지 않습니다"];
+const wonFormat = new Intl.NumberFormat("ko-KR");
 const exampleResidentNumber = "000000-0000000";
 const iconProps = { "aria-hidden": true, size: 19 } as const;
 
@@ -112,11 +113,17 @@ function PaymentInstructions({ account }: { account?: string }) {
 }
 
 function RetreatInfo({ account, contact, details }: { account?: string; contact?: Contact; details?: PublishedRetreatFormDetails }) {
+  const structured = details && "firstRegistrationDeadline" in details ? details : undefined;
   return (
     <section className={styles.feeInfo} aria-labelledby="retreat-fee-title">
-      <h2 id="retreat-fee-title">신청 및 회비</h2>
+      <h2 id="retreat-fee-title">{structured ? "입금 및 회비" : "신청 및 회비"}</h2>
       {details && "paymentSchedule" in details ? <p className="whitespace-pre-wrap">{details.paymentSchedule}</p> : <dl className={styles.fees}>
-        {details ? registrationPeriodFields.map(({ key, label }) => (
+        {details && "firstRegistrationDeadline" in details ? registrationRounds.map(({ label, deadline, fee }) => (
+          <div key={label}>
+            <dt>{label} 등록 <small>{formatApplicationDates(details[deadline.key])} 마감</small></dt>
+            <dd>{wonFormat.format(Number(details[fee.key]))}원</dd>
+          </div>
+        )) : details ? registrationPeriodFields.map(({ key, label }) => (
           <div key={key}>
             <dt className="shrink-0">{label}</dt><dd className={styles.registrationPeriod}>{details[key]}</dd>
           </div>

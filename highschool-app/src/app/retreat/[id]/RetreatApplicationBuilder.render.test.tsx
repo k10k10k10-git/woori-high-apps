@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UIProvider } from "@/context/UIContext";
-import { formFields, formResponsesPath, retreatFormsPath, retreatFormPath } from "@/features/retreatApplication/forms";
+import { eventFields, paymentAccountField, formResponsesPath, retreatFormsPath, retreatFormPath } from "@/features/retreatApplication/forms";
 import RetreatApplicationBuilder from "./RetreatApplicationBuilder";
 
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
@@ -12,7 +12,9 @@ vi.mock("@/lib/rtdb", () => ({ onValue: mock.listen, ref: (_db: unknown, path: s
 vi.mock("@/features/activityLog/write", () => ({ auditedRunTransaction: mock.transaction, auditedUpdate: mock.update }));
 
 const initialForm = {
-  ...Object.fromEntries(formFields.map(field => [field.key, `예시 ${field.label}`])),
+  ...Object.fromEntries([...eventFields, paymentAccountField].map(field => [field.key, `예시 ${field.label}`])),
+  firstRegistrationPeriod: "예시 1차 등록기간",
+  secondRegistrationPeriod: "예시 2차 등록기간",
   open: false,
   createdAt: 10,
 };
@@ -50,6 +52,17 @@ function editTitle(title: string) {
   fireEvent.submit(form);
 }
 
+function fillRegistrationFees(form: HTMLElement) {
+  const fees = within(within(form).getByRole("group", { name: "입금 및 회비" }));
+  for (const [label, day, fee] of [["1차", "2027년 1월 25일", "75000"], ["2차", "2027년 1월 29일", "80000"]]) {
+    const round = within(fees.getByRole("group", { name: label }));
+    fireEvent.click(round.getByRole("button", { name: "마감일 선택" }));
+    fireEvent.click(within(round.getByRole("region", { name: "마감일 달력" })).getByRole("button", { name: day }));
+    expect(round.queryByRole("region", { name: "마감일 달력" })).not.toBeInTheDocument();
+    fireEvent.change(round.getByRole("textbox", { name: "회비 (원)" }), { target: { value: fee } });
+  }
+}
+
 it("생성할 때 두 달에 걸쳐 날짜를 선택하고, 해제한 날짜는 저장하지 않는다", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2027, 0, 15, 12));
@@ -58,7 +71,7 @@ it("생성할 때 두 달에 걸쳐 날짜를 선택하고, 해제한 날짜는 
   const create = within(form);
   fireEvent.submit(form);
   expect(screen.getByRole("alert")).toHaveTextContent("달력에서 일정 날짜를 한 개 이상");
-  for (const { key, label } of formFields) {
+  for (const { key, label } of [...eventFields, paymentAccountField]) {
     if (key !== "dates") fireEvent.change(create.getByLabelText(label), { target: { value: `예시 ${label}` } });
   }
   fireEvent.click(create.getByRole("button", { name: "일정 날짜 선택" }));
@@ -71,11 +84,15 @@ it("생성할 때 두 달에 걸쳐 날짜를 선택하고, 해제한 날짜는 
   fireEvent.click(calendar.getByRole("button", { name: "2027년 2월 2일 선택 해제" }));
   expect(calendar.getByRole("button", { name: "2027년 2월 2일" })).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(calendar.getByRole("button", { name: "완료" }));
+  fillRegistrationFees(form);
   fireEvent.submit(form);
 
   await waitFor(() => expect(mock.update).toHaveBeenCalledWith(
     expect.stringMatching(/^retreatsPrivate\/sample\/applicationForms\//),
-    expect.objectContaining({ dates: "2027-01-30,2027-02-01" }),
+    expect.objectContaining({
+      dates: "2027-01-30,2027-02-01", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
+      secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
+    }),
   ));
   await waitFor(() => expect(screen.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent(/^날짜 선택$/));
 });
@@ -91,11 +108,16 @@ it("레거시 일정 텍스트를 확인하고 선택한 날짜로 수정한 뒤
   const calendar = within(edit).getByRole("region", { name: "일정 달력" });
   fireEvent.click(within(calendar).getByRole("button", { name: "2027년 1월 28일" }));
   fireEvent.click(within(calendar).getByRole("button", { name: "2027년 1월 26일" }));
+  expect(within(edit).getByText("예시 1차 등록기간")).toBeVisible();
+  fillRegistrationFees(edit);
   fireEvent.submit(edit);
   await waitFor(() => expect(stored.dates).toBe("2027-01-26,2027-01-28"));
   await waitFor(() => expect(screen.getByRole("button", { name: "수정" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "수정" }));
   const reopened = within(screen.getByRole("form", { name: "신청서 수정" }));
+  const firstRound = within(reopened.getByRole("group", { name: "1차" }));
+  expect(firstRound.getByRole("button", { name: "마감일 선택" })).toHaveTextContent("2027. 1. 25.");
+  expect(firstRound.getByRole("textbox", { name: "회비 (원)" })).toHaveValue("75000");
   fireEvent.click(reopened.getByRole("button", { name: "일정 날짜 선택" }));
   expect(reopened.getByRole("button", { name: "2027년 1월 26일" })).toHaveAttribute("aria-pressed", "true");
   expect(reopened.getByRole("button", { name: "2027년 1월 27일" })).toHaveAttribute("aria-pressed", "false");
@@ -112,7 +134,7 @@ it("기존 내용을 채워 수정하고 공유 링크와 접수 상태를 유�
   const title = within(edit).getByRole("textbox", { name: "제목" });
   expect(title).toHaveValue("예시 제목");
   expect(title).toHaveFocus();
-  expect(within(edit).getByRole("textbox", { name: "2차 등록기간" })).toHaveValue("예시 2차 등록기간");
+  expect(within(edit).getByText("예시 2차 등록기간")).toBeVisible();
   fireEvent.change(title, { target: { value: "새 제목" } });
   fireEvent.submit(edit);
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서 내용을 수정했습니다"));
