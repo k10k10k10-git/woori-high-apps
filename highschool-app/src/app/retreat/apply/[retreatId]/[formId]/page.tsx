@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { applicationContact, getPublishedForm } from "@/features/retreatApplication/settings";
+import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
 import RetreatApplicationForm from "../../RetreatApplicationForm";
 
 export const dynamic = "force-dynamic";
@@ -17,5 +18,6 @@ export default async function PublishedRetreatApplication({ params }: {
   const form = await getPublishedForm(retreatId, formId);
   if (!form) notFound();
   const intake = form.open ? { retreatId, formId } : null;
-  return <RetreatApplicationForm details={form.details} intake={intake} contact={applicationContact()} />;
+  const insuranceKey = intake ? insuranceSettings(retreatId, formId)?.publicKey : undefined;
+  return <RetreatApplicationForm details={form.details} intake={intake} contact={applicationContact()} insuranceKey={insuranceKey} />;
 }
