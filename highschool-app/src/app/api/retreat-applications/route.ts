@@ -29,9 +29,10 @@ export async function POST(request: Request) {
         const field = key as keyof typeof answers;
         return previous[field] !== answers[field];
       })) {
-        return praiseResponse({ error: "이 접수 번호로 신청서가 이미 제출되었습니다. 수정은 담임 선생님께 문의해 주세요." }, 409);
+        return praiseResponse({ error: "신청서가 이미 제출되었습니다. 수정은 담임 선생님께 문의해 주세요." }, 409);
       }
     }
+    // 배포 전에 열어 둔 신청서 탭도 같은 제출 확인 응답을 받는다.
     return praiseResponse({ receipt: receiptCode(id) }, result.committed ? 201 : 200);
   } catch (error) {
     if (error instanceof PraiseDomainError) return praiseResponse({ error: error.message }, error.status);

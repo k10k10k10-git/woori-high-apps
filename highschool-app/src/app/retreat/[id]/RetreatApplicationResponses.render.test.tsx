@@ -23,6 +23,8 @@ it("선택한 신청서의 비공개 응답만 읽고 화면을 떠나면 구독
     },
   }) }));
   expect(screen.getByRole("table", { name: "가상 신청서 신청 응답" })).toBeInTheDocument();
+  expect(screen.queryByRole("columnheader", { name: "접수 번호" })).not.toBeInTheDocument();
+  expect(screen.queryByText("348714D2")).not.toBeInTheDocument();
   expect(screen.getByText("예시학생")).toBeVisible();
   expect(screen.getByText("010-0000-0000")).toBeVisible();
   unmount();

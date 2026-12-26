@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "@phosphor-icons/react";
 import {
   applicationDraft, applicationSteps, DECISIONS, GENDERS, GRADES, NOTES_MAX_LENGTH, PARTS,
-  normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
+  formatApplicationMobileInput, normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
   type ApplicationDraft, type ApplicationErrors, type ApplicationField,
 } from "@/features/retreatApplication/application";
 import { registrationPeriodFields, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
@@ -70,8 +70,22 @@ function InputField({ id, label, value, onChange, placeholder, hint, error, disa
       <label htmlFor={id}>{label}<Required /></label>
       {hint && <p className={styles.hint} id={`${id}-hint`}>{hint}</p>}
       <input className={styles.control} id={id} name={id} type={id === "name" ? "text" : "tel"}
+        inputMode={id === "name" ? undefined : "numeric"}
         autoComplete={id === "name" ? "name" : "off"} maxLength={id === "name" ? 40 : 20}
-        value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder}
+        value={value} onChange={(event) => {
+          const input = event.currentTarget;
+          const formatted = id === "name" ? input.value : formatApplicationMobileInput(input.value);
+          if (formatted !== input.value) {
+            const prefix = input.value.slice(0, input.selectionStart ?? input.value.length);
+            let caret = formatApplicationMobileInput(prefix).length;
+            // Delete가 하이픈만 지운 경우 다음 숫자 앞으로 이동한다.
+            if (formatted === value && formatted[caret] === "-" &&
+                (event.nativeEvent as InputEvent).inputType === "deleteContentForward") caret += 1;
+            input.value = formatted;
+            input.setSelectionRange(caret, caret);
+          }
+          onChange(formatted);
+        }} placeholder={placeholder}
         required disabled={disabled} aria-invalid={error ? true : undefined}
         aria-describedby={[hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined} />
       {children}
@@ -136,7 +150,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   const [errors, setErrors] = useState<ApplicationErrors>({});
   const [submissionError, setSubmissionError] = useState("");
   const [sending, setSending] = useState(false);
-  const [receipt, setReceipt] = useState<{ code: string; payerName: string } | null>(null);
+  const [payerName, setPayerName] = useState("");
   const requestId = useRef<string | null>(null);
   const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -231,8 +245,8 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
         setSubmissionError(typeof result.error === "string" ? result.error : "잠시 후 다시 시도해 주세요.");
         return;
       }
-      if (typeof result.receipt !== "string") throw new Error("접수 번호 없음");
-      setReceipt({ code: result.receipt, payerName: `${answers.part}${answers.grade}${answers.classNo}${answers.name}` });
+      if (typeof result.receipt !== "string") throw new Error("신청서 제출 응답을 확인할 수 없습니다.");
+      setPayerName(depositName);
       setDraft(applicationDraft);
       go("done");
     } catch {
@@ -434,16 +448,13 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
             <span className={styles.checkMark}><Check {...iconProps} size={27} weight="bold" /></span>
             <h1 ref={heading} tabIndex={-1}>{intake ? "신청서를 제출했어요" : "제출 흐름을 확인했어요"}</h1>
             <p>{intake ? "회비 입금이 확인되면 최종 접수가 완료됩니다." : "미리보기에서 입력한 내용은 저장되지 않았습니다."}</p>
-            {intake && receipt && <>
-              <p className={styles.notice}>접수 번호 <strong>{receipt.code}</strong></p>
-              <dl className={styles.review}>
-                <div><dt>납부 계좌</dt><dd>{account}</dd></div>
-                <div><dt>입금자명</dt><dd>{receipt.payerName}</dd></div>
-              </dl>
-            </>}
+            {intake && payerName && <dl className={styles.review}>
+              <div><dt>납부 계좌</dt><dd>{account}</dd></div>
+              <div><dt>입금자명</dt><dd>{payerName}</dd></div>
+            </dl>}
             <button type="button" className={styles.secondary} onClick={() => {
               requestId.current = null;
-              setReceipt(null);
+              setPayerName("");
               go("intro");
             }}><ArrowLeft {...iconProps} /> 수련회 안내로 돌아가기</button>
           </section>}
