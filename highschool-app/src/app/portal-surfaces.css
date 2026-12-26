@@ -38,17 +38,6 @@
 .portal-frame-loading--compact .portal-frame-loading__grid > span { min-height: 128px; }
 
 /* ── 통합 홈 ────────────────────────────────────────────── */
-.mobile-home-primary {
-  display: flex;
-  min-height: 72px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border: 1px solid color-mix(in srgb, var(--color-primary) 24%, var(--color-border));
-  border-radius: var(--role-radius-box);
-  background: var(--color-surface);
-  padding: 14px 16px;
-}
 
 /* ── 수련회 행정 준비 요약 ───────────────────────────────── */
 .retreat-prep-summary {
@@ -128,47 +117,13 @@
    있던 .home-domain-card 규칙을 한 곳으로 접었다. 칩·화살표·사역 바로가기의
    색은 화면(TSX)의 임의값이 아니라 여기서 --domain-* 토큰으로 정한다 —
    그래야 다크가 토큰 재정의만으로 따라오고 !important 덮어쓰기가 필요 없다. */
-.home-domain-card {
-  position: relative;
-  min-height: 198px;
-  overflow: hidden;
-  border-top-color: color-mix(in srgb, var(--domain-color, var(--color-primary)) 42%, var(--color-border));
-}
-.home-domain-card--semester { --domain-color: var(--tone-info-ink); }
-.home-domain-card--sunday { --domain-color: var(--tone-warn-ink); }
-.home-domain-card--vacation { --domain-color: var(--color-primary); }
 
 /* 칩·화살표의 색은 화면(TSX)이 아니라 여기서 정한다.
    .group은 카드 Link에 붙어 있어 Tailwind의 group-hover와 같은 효과를 CSS로 낸다. */
-.home-domain-chip--semester,
-.home-domain-arrow--semester { background: var(--domain-semester-soft); color: var(--domain-semester-ink); }
-.home-domain-chip--sunday,
-.home-domain-arrow--sunday   { background: var(--domain-sunday-soft);   color: var(--domain-sunday-ink); }
-.home-domain-chip--vacation,
-.home-domain-arrow--vacation { background: var(--domain-vacation-soft); color: var(--domain-vacation-ink); }
 
 /* 화살표는 평소 중립면이었다가 카드 hover에서 도메인 색을 입는다(기존 동작 유지). */
-.home-domain-arrow--semester,
-.home-domain-arrow--sunday,
-.home-domain-arrow--vacation { background: var(--color-bg); color: var(--color-text-faint); }
-.group:hover > * > .home-domain-arrow--semester { background: var(--domain-semester-soft); color: var(--domain-semester-ink); }
-.group:hover > * > .home-domain-arrow--sunday   { background: var(--domain-sunday-soft);   color: var(--domain-sunday-ink); }
-.group:hover > * > .home-domain-arrow--vacation { background: var(--domain-vacation-soft); color: var(--domain-vacation-ink); }
 
 /* 사역 바로가기 — 라이트는 도메인 색면, 다크는 단일 표면 + 도메인 글자색. */
-.ministry-area--semester { background: var(--domain-semester-soft); color: var(--domain-semester-ink); }
-.ministry-area--sunday   { background: var(--domain-sunday-soft);   color: var(--domain-sunday-ink); }
-.ministry-area--retreat  { background: var(--domain-retreat-soft);  color: var(--domain-retreat-ink); }
-.ministry-area--field    { background: var(--domain-field-soft);    color: var(--domain-field-ink); }
-.ministry-area--semester:hover { background: var(--domain-semester-soft-hover); }
-.ministry-area--sunday:hover   { background: var(--domain-sunday-soft-hover); }
-.ministry-area--retreat:hover  { background: var(--domain-retreat-soft-hover); }
-.ministry-area--field:hover    { background: var(--domain-field-soft-hover); }
-.home-domain-card h2 { max-width: 17ch; }
-
-@media (max-width: 640px) {
-  .home-domain-card { min-height: 172px; }
-}
 
 /* ── 마이페이지(역할별 요약) ─────────────────────────────
    2026-09-02: globals.css의 "2026 Preserve redesign" 지층 안에 들어 있던
@@ -291,9 +246,7 @@ a.mypage-row:hover { background: var(--color-surface-hover); }
    나머지이며, 전부 특정 화면의 표면 규칙이라 여기가 제 자리다.
    이로써 globals.css에서 "지층" 섹션은 사라졌다 — 다음 리디자인도 새 지층을 쌓지 말고
    해당 표면 파일을 고칠 것. */
-.page-hero.home-hero { min-height: 0; padding: 28px; border: 1px solid var(--color-control-border); border-radius: var(--role-radius-box); background: var(--color-surface); }
-.home-hero .page-title { margin-top: 0; max-width: 34ch; font-size: var(--role-page); word-break: keep-all; }
-.home-hero .page-description { margin-top: 14px; }
+.home-hero .page-title { max-width: 34ch; }
 
 /* 동일한 업무 헤더는 밝은 테마면을 사용한다. 현장 지도·무대 같은 어두운 콘텐츠는 별도 유지한다. */
 .workspace-header {
@@ -303,7 +256,6 @@ a.mypage-row:hover { background: var(--color-surface-hover); }
 }
 .workspace-header :where(h1, h2, .text-white:not([class*="bg-"])) { color: var(--color-text-primary); }
 .workspace-header :where(.text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500) { color: var(--color-text-muted); }
-@media (max-width: 640px) { .page-hero.home-hero { padding: 24px 20px; } .home-hero .page-title { font-size: var(--role-page); } }
 .team-member-search { width: min(100%, 280px); }
 .team-member-card { display: grid; align-items: end; grid-template-columns: minmax(220px, 1fr) minmax(360px, .8fr); gap: 16px; }
 .team-member-card .team-member-roles { margin-top: 0; }

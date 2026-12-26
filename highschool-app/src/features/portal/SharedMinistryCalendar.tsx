@@ -25,11 +25,11 @@ const KIND_LABEL: Record<SharedCalendarItem["kind"], string> = {
 };
 
 export const CALENDAR_KIND_STYLE: Record<SharedCalendarItem["kind"], { chip: string; detail: string; dot: string }> = {
-  main: { chip: "bg-violet-100 text-violet-800", detail: "text-violet-300", dot: "bg-violet-500" },
-  semester: { chip: "bg-blue-100 text-blue-800", detail: "text-blue-300", dot: "bg-blue-500" },
-  sunday: { chip: "bg-amber-100 text-amber-800", detail: "text-amber-300", dot: "bg-amber-500" },
-  retreat: { chip: "bg-emerald-100 text-emerald-800", detail: "text-emerald-300", dot: "bg-emerald-500" },
-  field: { chip: "bg-slate-100 text-slate-700", detail: "text-slate-300", dot: "bg-slate-400" },
+  main: { chip: "bg-violet-100 text-violet-800", detail: "text-violet-700", dot: "bg-violet-500" },
+  semester: { chip: "bg-blue-100 text-blue-800", detail: "text-blue-700", dot: "bg-blue-500" },
+  sunday: { chip: "bg-amber-100 text-amber-800", detail: "text-amber-700", dot: "bg-amber-500" },
+  retreat: { chip: "bg-emerald-100 text-emerald-800", detail: "text-emerald-700", dot: "bg-emerald-500" },
+  field: { chip: "bg-slate-100 text-slate-700", detail: "text-slate-600", dot: "bg-slate-400" },
 };
 
 export const SHARED_CALENDAR_KIND_OPTIONS: ReadonlyArray<{
@@ -99,16 +99,16 @@ export default function SharedMinistryCalendar({
   const selectedItems = calendarItemsForDate(items, selectedDate);
 
   return (
-    <section className="calendar-shell surface-panel p-4 sm:p-6">
+    <section className="calendar-shell">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold">공유 사역 캘린더</h2>
           <p className="mt-0.5 text-xs text-slate-400">학기 모임과 수련회 일정을 한 달력에서 함께 확인합니다.</p>
         </div>
         <div className="flex items-center gap-1">
-          <button aria-label="이전 달" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))} className="rounded-lg px-2.5 py-2 text-slate-500 hover:bg-slate-100">‹</button>
+          <button aria-label="이전 달" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))} className="compact-icon-control text-slate-500 hover:bg-slate-100">‹</button>
           <strong className="min-w-24 text-center text-sm">{cursor.getFullYear()}년 {cursor.getMonth() + 1}월</strong>
-          <button aria-label="다음 달" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))} className="rounded-lg px-2.5 py-2 text-slate-500 hover:bg-slate-100">›</button>
+          <button aria-label="다음 달" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))} className="compact-icon-control text-slate-500 hover:bg-slate-100">›</button>
         </div>
       </div>
 
@@ -129,7 +129,7 @@ export default function SharedMinistryCalendar({
                   onClick={() => setSelectedDate(date)}
                   className={`calendar-day min-h-20 border-t border-slate-100 p-1.5 text-left align-top transition sm:min-h-24 sm:p-2 ${selected ? "calendar-selected" : ""}`}
                 >
-                  <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${date === ymd(today.getFullYear(), today.getMonth(), today.getDate()) ? "calendar-today text-white" : "text-slate-600"}`}>{day}</span>
+                  <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${date === ymd(today.getFullYear(), today.getMonth(), today.getDate()) ? "calendar-today" : "text-slate-600"}`}>{day}</span>
                   <span className="mt-1 grid gap-1">
                     {dayItems.slice(0, 2).map((item) => <span key={item.id} className={`truncate rounded px-1.5 py-1 text-[length:var(--role-meta)] font-medium ${CALENDAR_KIND_STYLE[item.kind].chip}`}>{item.title}</span>)}
                     {dayItems.length > 2 && <span className="px-1 text-[length:var(--role-meta)] text-slate-400">+{dayItems.length - 2}개</span>}
@@ -140,22 +140,22 @@ export default function SharedMinistryCalendar({
           </div>
         </div>
 
-        <aside className="calendar-detail-panel rounded-2xl p-4 text-white lg:min-h-full sm:p-5">
+        <aside className="calendar-detail-panel rounded-xl p-4 lg:min-h-full">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-xs font-semibold tracking-wide text-[var(--color-on-dark-accent)]">{selectedDate.replaceAll("-", ".")}</p>
+              <p className="text-xs font-semibold text-[var(--color-text-secondary)]">{selectedDate.replaceAll("-", ".")}</p>
               <h3 className="mt-1 text-base font-bold">전체 일정</h3>
             </div>
             {canEdit && onAdd && (
               <button
                 onClick={() => onAdd(selectedDate)}
-                className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-xs font-semibold transition hover:bg-white/20"
+                className="btn-secondary btn-sm"
               >
                 + 일정 추가
               </button>
             )}
           </div>
-          <div className="mt-4 grid gap-2">
+          <div className="mt-2 grid">
             {selectedItems.map((item) => {
               const body = (
                 <>
@@ -167,25 +167,25 @@ export default function SharedMinistryCalendar({
               );
               if (item.editable) {
                 return (
-                  <div key={item.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+                  <div key={item.id} className="calendar-entry">
                     {body}
                     {canEdit && (
                       <div className="mt-2 flex gap-2">
-                        <button onClick={() => onEdit?.(item)} className="text-[length:var(--role-meta)] text-sky-200 underline-offset-2 hover:underline">수정</button>
-                        <button onClick={() => onDelete?.(item)} className="text-[length:var(--role-meta)] text-red-300 underline-offset-2 hover:underline">삭제</button>
+                        <button onClick={() => onEdit?.(item)} className="btn-secondary btn-sm">수정</button>
+                        <button onClick={() => onDelete?.(item)} className="btn-danger btn-sm">삭제</button>
                       </div>
                     )}
                   </div>
                 );
               }
               return (
-                <Link key={item.id} href={item.href ?? "#"} className="rounded-xl border border-white/10 bg-white/5 p-3 transition hover:bg-white/10">
+                <Link key={item.id} href={item.href ?? "#"} className="calendar-entry">
                   {body}
                 </Link>
               );
             })}
             {selectedItems.length === 0 && (
-              <p className="rounded-xl border border-dashed border-white/15 px-3 py-8 text-center text-xs text-slate-400">
+              <p className="py-3 text-sm text-slate-500">
                 등록된 일정이 없습니다.{canEdit && onAdd ? " 위 ‘일정 추가’로 만들 수 있어요." : ""}
               </p>
             )}

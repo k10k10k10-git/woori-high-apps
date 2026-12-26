@@ -88,7 +88,7 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 상태 면·글자·선은 `--tone-{accent,warn,danger,info,extra}-{soft,ink,line}`를 쓴다.
 Tailwind 색 이름(`bg-emerald-50` 등)은 `palette.css`가 같은 다섯 갈래로 모은다.
 
-**어두운 배경 위 전용**(헤더·랜딩): `--color-on-dark-primary` `#f8fafc`,
+**어두운 배경 위 전용**(현장 지도 등): `--color-on-dark-primary` `#f8fafc`,
 `--color-on-dark-accent` `#7de2bc`. **라이트 화면에 쓰면 안 된다** — 밝은 배경에서 대비가 무너진다.
 
 베이스 뉴트럴은 순회색이 아니라 **초록 쪽으로 살짝 치우친 회색**이다(`#e5ede7`, `#f6f8f6`).
@@ -123,6 +123,7 @@ Tailwind 색 이름(`bg-emerald-50` 등)은 `palette.css`가 같은 다섯 갈�
 
 | 클래스 | 용도 |
 |---|---|
+| `.panel` / `.panel-head` / `.row-list` / `.row-item` / `.metric-strip` / `.panel-details` / `.segment` | 흰 면·목록 줄·요약 숫자·접는 면·고르기(`panels.css`). 새 화면은 이걸 먼저 쓴다 |
 | `.card` / `.card-body` | 카드. body는 `flex column` + `gap: 12px` |
 | `.btn-primary` / `.btn-secondary` / `.btn-danger` / `.btn-sm` | 버튼. PC 36px · 터치 44px, 선 없음 |
 | `.input` / `.form-control` | 입력. PC 36px · 터치 44px |

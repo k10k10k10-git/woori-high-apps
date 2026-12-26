@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import "./globals.css";
 import "./palette.css";
 import "./type-roles.css";
+import "./panels.css";
+import "./landing.css";
 import "./operations-tables.css";
 import "./portal-surfaces.css";
 import "./theme-compat.css";

@@ -58,8 +58,6 @@
 /* 홈 도메인 칩·화살표와 사역 바로가기의 다크는 --domain-* 토큰 재정의로 따라온다
    (globals.css). 예전에는 화면의 임의값 유틸리티를 이겨야 해서 !important 5개가
    여기 있었다 — 2026-09-02에 임의값을 걷어내면서 함께 제거했다. */
-[data-theme="dark"] .ministry-area { background: var(--domain-area-surface); }
-[data-theme="dark"] .ministry-area:hover { background: var(--domain-area-surface-hover); }
 [data-theme="dark"] .ministry-guide-page { background: linear-gradient(180deg, #102018 0, var(--color-bg) 330px); }
 [data-theme="dark"] .mypage-connection.is-online { border-color: var(--tone-accent-line); background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
 [data-theme="dark"] .mypage-connection.is-offline { border-color: var(--tone-danger-line); background: var(--tone-danger-soft); color: var(--tone-danger-ink); }
@@ -110,47 +108,6 @@
 [data-theme="dark"] .sunday-attendance-legend .is-event { background: #302b21; color: #d9bc7f; }
 [data-theme="dark"] .sunday-attendance-table .is-name small { background: #3a2d18; color: #edc56e; }
 
-/* 공개 소개 화면 */
-[data-theme="dark"] .landing-page { --landing-ink: #eef5f1; background: #0d1210; color: var(--color-text-primary); }
-[data-theme="dark"] .landing-header { border-color: rgba(255,255,255,.07); background: rgba(13,18,16,.9); }
-[data-theme="dark"] .landing-brand-mark { background: #087a57; }
-[data-theme="dark"] .landing-hero {
-  background: radial-gradient(circle at 76% 24%, rgba(68,201,154,.16), transparent 28rem), linear-gradient(180deg, #0d1210 0%, #101c17 100%);
-}
-
-/* 테마와 별개로 어두운 표면인 헤더·달력·검색 선택지는 밝은 보조 글자를 유지한다. */
-:is(.calendar-detail-panel, .bg-slate-800, .bg-slate-900, .bg-slate-950)
+/* 테마와 별개로 어두운 표면은 밝은 보조 글자를 유지한다. */
+:is(.bg-slate-800, .bg-slate-900, .bg-slate-950)
   :is(.text-slate-300, .text-slate-400, .text-slate-500) { color: var(--color-on-dark-muted) !important; }
-.calendar-detail-panel :is(input, textarea)::placeholder { color: var(--color-on-dark-muted) !important; opacity: 1; }
-[data-theme="dark"] .landing-hero::after { background: rgba(43,86,69,.15); }
-[data-theme="dark"] .landing-hero-description { color: var(--color-text-secondary); }
-[data-theme="dark"] .landing-secondary-button { background: var(--color-surface); color: var(--color-text-primary); }
-[data-theme="dark"] .landing-proof { border-color: var(--color-border); background: rgba(23,29,26,.93); }
-[data-theme="dark"] .landing-proof span { color: var(--color-text-secondary); }
-[data-theme="dark"] .landing-proof span + span { border-color: var(--color-border); }
-[data-theme="dark"] .landing-problem-list { border-color: var(--color-border-hover); }
-[data-theme="dark"] .landing-problem-list article { border-color: var(--color-border); }
-[data-theme="dark"] .landing-problem-list p { color: var(--color-text-muted); }
-[data-theme="dark"] .landing-feature-tabs { border-color: var(--color-border); }
-[data-theme="dark"] .landing-feature-tabs button { background: var(--color-surface-strong); color: var(--color-text-secondary); }
-[data-theme="dark"] .landing-feature-tabs button[aria-selected="true"] { background: var(--color-primary); color: #07120e; }
-[data-theme="dark"] .landing-feature-panel { background: #14251e; }
-[data-theme="dark"] .landing-feature-flow { border-color: var(--color-border-hover); }
-[data-theme="dark"] .landing-feature-flow > p { color: var(--color-text-muted); }
-[data-theme="dark"] .landing-feature-flow li { border-color: rgba(68,201,154,.18); }
-[data-theme="dark"] .landing-feature-copy li,
-[data-theme="dark"] .landing-target-grid article { background: var(--color-surface); }
-[data-theme="dark"] .landing-target-grid article { box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
-[data-theme="dark"] .landing-target-grid span { background: #16382d; }
-[data-theme="dark"] .landing-footer { border-color: var(--color-border); }
-
-@media (max-width: 900px) {
-  .landing-header-actions { margin-left: auto; }
-}
-
-@media (max-width: 640px) {
-  .landing-header-actions { gap: 6px; }
-  .landing-header .theme-toggle { min-width: 36px; padding-inline: 9px; }
-  .landing-header .theme-toggle__label { display: none; }
-  [data-theme="dark"] .landing-proof span + span { border-color: var(--color-border); }
-}

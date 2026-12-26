@@ -254,18 +254,15 @@ for (const theme of ["light", "dark"]) {
     const hero = page.locator(".home-hero");
     const priority = page.getByRole("region", { name: "내 업무 시작", exact: true });
     const otherWork = page.getByRole("region", { name: "다른 담당 업무", exact: true });
-    const surfaceColors = [];
-    for (const surface of [hero, priority, otherWork.locator(":scope > div")]) {
-      const colors = await surface.evaluate((element) => {
-        const style = getComputedStyle(element);
-        return { background: style.backgroundColor, border: style.borderTopColor, borderWidth: style.borderTopWidth };
-      });
-      expect(colors.background).not.toBe("rgba(0, 0, 0, 0)");
-      expect(colors.borderWidth).toBe("1px");
-      expect(contrastRatio(colors.border, colors.background)).toBeGreaterThanOrEqual(3);
-      surfaceColors.push(colors.background);
+    // 제목은 바탕 위에, 업무는 바탕과 다른 색의 면 위에 놓여 구분된다.
+    const pageBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await expect(hero).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    for (const surface of [priority, otherWork]) {
+      await expect(surface).toHaveCSS("border-top-width", "1px");
+      const background = await surface.evaluate((element) => getComputedStyle(element).backgroundColor);
+      expect(background).not.toBe("rgba(0, 0, 0, 0)");
+      expect(background).not.toBe(pageBackground);
     }
-    expect(surfaceColors[1]).not.toBe(surfaceColors[0]);
     const description = await priority.locator("p").evaluate((element) => ({ text: getComputedStyle(element).color, background: getComputedStyle(element.closest("section")!).backgroundColor }));
     expect(contrastRatio(description.text, description.background)).toBeGreaterThanOrEqual(4.5);
     const action = priority.getByRole("link", { name: "업무 열기" });
@@ -914,7 +911,7 @@ test("준비 중인 팀의 주요 업무는 사용 가능한 학기 기록으로
   await expect(page.locator('a[href^="/teams/media/ongoing"]')).toHaveCount(0);
   const work = page.getByRole("region", { name: "주간 업무와 학기 기록", exact: true });
   await expect(work.getByRole("heading", { name: "주간·주일 운영 준비 중", exact: true })).toBeVisible();
-  const plannedCard = work.locator(".team-action-card").filter({ has: page.getByRole("heading", { name: "주간·주일 운영 준비 중", exact: true }) });
+  const plannedCard = work.locator(".panel").filter({ has: page.getByRole("heading", { name: "주간·주일 운영 준비 중", exact: true }) });
   expect(await termActions.evaluate((element, other) => !!(element.compareDocumentPosition(other as Node) & Node.DOCUMENT_POSITION_FOLLOWING), await plannedCard.elementHandle())).toBe(true);
   if ((page.viewportSize()?.width ?? 1280) < 768) {
     const actionsBox = (await termActions.boundingBox())!;

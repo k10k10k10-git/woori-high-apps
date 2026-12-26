@@ -128,8 +128,8 @@ function TeamWorkspaceContent({ teamKey, pickedSemesterId, onSelectSemester, onR
         </select></label>
     </div>
     <section id="team-work-actions" className={styles.workActions} aria-label="주간 업무와 학기 기록">
-      {!planned && (weeklyAllowed ? <Link href={weeklyHref} className={`team-action-card is-primary ${styles.weeklyWork}`}><div><span>{weeklyViewOnly ? "주간·주일 조회" : "주간·주일 업무"}</span><h2>{weeklyTitle}</h2><p>{weeklyPurpose}</p></div><ArrowRight size={18} aria-hidden="true" /></Link> : <div className={`team-action-card ${styles.weeklyWork}`}><div><span>주간·주일 업무</span><h2>담당 팀 전용</h2><p>다른 팀의 주일 운영 기록은 담당 팀 계정만 엽니다.</p></div></div>)}
-      <nav className={styles.termLinks} aria-label="선택 학기 업무">{TERM_ACTIONS.map((item) => {
+      {!planned && (weeklyAllowed ? <Link href={weeklyHref} className={`panel ${styles.weeklyWork}`}><div><span>{weeklyViewOnly ? "주간·주일 조회" : "주간·주일 업무"}</span><h2>{weeklyTitle}</h2><p>{weeklyPurpose}</p></div><strong className={styles.weeklyOpen} aria-hidden="true">열기<ArrowRight size={18} /></strong></Link> : <div className={`panel ${styles.weeklyWork}`}><div><span>주간·주일 업무</span><h2>담당 팀 전용</h2><p>다른 팀의 주일 운영 기록은 담당 팀 계정만 엽니다.</p></div></div>)}
+      <nav className={`panel ${styles.termLinks}`} aria-label="선택 학기 업무">{TERM_ACTIONS.map((item) => {
         const content = <><div><h2>{item.label}</h2>{selectedTerm && <p>{item.description}</p>}</div>{selectedTerm && <ArrowRight size={18} aria-hidden="true" />}</>;
         return selectedTerm ? <Link key={item.section} href={item.section === "attendance" ? attendanceHref : `${termBase}/${item.section}`} className={styles.termLink} aria-label={`선택 학기 ${item.label} 열기`}>{content}</Link> : <div key={item.section} className={styles.termLink} aria-disabled="true">{content}<span>{error ? "학기 확인 필요" : !loaded || !teamsReady ? "학기 확인 중" : "학기 연결 필요"}</span></div>;
       })}</nav>
@@ -137,7 +137,7 @@ function TeamWorkspaceContent({ teamKey, pickedSemesterId, onSelectSemester, onR
     </section>
     <section className={styles.overview} aria-label="팀 전체 현황">
       <div className={styles.overviewHeader}><div><h2>팀 전체 현황</h2><p>{selectedTerm ? `${periodLabel} · ${selectedTerm.semester.meta.title}` : "이 팀에 연결된 학기를 확인합니다."}</p></div></div>
-      {selectedTerm && selectedTeam ? <TeamOverview key={`${selectedTerm.semester.id}:${selectedTeam.id}`} semester={selectedTerm.semester} team={selectedTeam} phase={selectedTerm.phase} onRetry={onRetry} /> : <div className={styles.overviewState} role={!error && (!loaded || !teamsReady) ? "status" : undefined}>{error ? "학기 현황을 확인하지 못했습니다. 다시 불러오기를 눌러 주세요." : !loaded || !teamsReady ? "학기 연결을 확인하는 중입니다…" : "연결된 학기가 없습니다. 담당자에게 학기 연결을 요청해 주세요."}</div>}
+      {selectedTerm && selectedTeam ? <TeamOverview key={`${selectedTerm.semester.id}:${selectedTeam.id}`} semester={selectedTerm.semester} team={selectedTeam} phase={selectedTerm.phase} onRetry={onRetry} /> : <div className={`panel ${styles.overviewState}`} role={!error && (!loaded || !teamsReady) ? "status" : undefined}>{error ? "학기 현황을 확인하지 못했습니다. 다시 불러오기를 눌러 주세요." : !loaded || !teamsReady ? "학기 연결을 확인하는 중입니다…" : "연결된 학기가 없습니다. 담당자에게 학기 연결을 요청해 주세요."}</div>}
     </section>
   </main></TeamAccessState>;
 }
@@ -165,12 +165,12 @@ function TeamOverview({ semester, team, phase, onRetry }: {
   const rosterState = errors["팀 명단"] ? "확인 필요" : !ready.roster ? "불러오는 중…" : null;
   const nextState = errors["다음 모임"] ? "확인 필요" : !ready.sessions ? "불러오는 중…" : null;
   return <>
-    <dl className={styles.stats}>
+    <dl className="metric-strip">
       <div className={styles.stat}><dt>학기 팀원 · 학생</dt><dd>{rosterState ?? `${roster.students.length}명`}<span>취소·훈련 전용 신청 제외</span></dd></div>
       <div className={styles.stat}><dt>학기 팀원 · 교사·스탭</dt><dd>{rosterState ?? `${roster.staff.length}명`}<span>학기 팀에 배치된 운영 인력</span></dd></div>
       <div className={styles.stat}><dt>{phase === "past" ? "지난 학기 모임 · 휴강 제외" : phase === "upcoming" ? "예정 학기 다음 모임 · 휴강 제외" : "다음 모임 · 휴강 제외"}</dt><dd>{nextState ?? (phase === "past" ? `${pastSessions.length}회` : upcoming ? sessionDateLabel(upcoming) : "예정된 모임 없음")}<span>{!nextState && phase === "past" ? pastSessions[0] ? `마지막 모임 ${sessionDateLabel(pastSessions[0])}` : "기록된 모임이 없습니다." : upcoming && !nextState ? sessionDisplayLabel(upcoming) : "학기에 등록된 모임 일정"}</span></dd></div>
     </dl>
     {(errors["팀 명단"] || errors["다음 모임"]) && <div className="team-first-alert" role="alert">팀 현황 일부를 확인하지 못했습니다. 실제 인원이 없는 상태와 다릅니다.<button type="button" className="btn-secondary" onClick={onRetry}>현황 다시 불러오기</button></div>}
-    <dl className={styles.overviewContext}><div><dt>운영 기간</dt><dd>{semester.meta.startDate && semester.meta.endDate ? `${semester.meta.startDate} — ${semester.meta.endDate}` : "운영 기간 미등록"}</dd></div><div><dt>모임 장소</dt><dd>{team.room?.trim() || "장소 미등록"}</dd></div><div><dt>팀 목표</dt><dd>{team.goal?.trim() || "아직 입력된 목표가 없습니다."}</dd></div></dl>
+    <dl className={`panel ${styles.overviewContext}`}><div><dt>운영 기간</dt><dd>{semester.meta.startDate && semester.meta.endDate ? `${semester.meta.startDate} — ${semester.meta.endDate}` : "운영 기간 미등록"}</dd></div><div><dt>모임 장소</dt><dd>{team.room?.trim() || "장소 미등록"}</dd></div><div><dt>팀 목표</dt><dd>{team.goal?.trim() || "아직 입력된 목표가 없습니다."}</dd></div></dl>
   </>;
 }
