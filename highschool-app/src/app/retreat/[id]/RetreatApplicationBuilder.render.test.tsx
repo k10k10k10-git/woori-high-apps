@@ -94,12 +94,19 @@ it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범�
   fireEvent.submit(form);
   expect(mock.update).not.toHaveBeenCalled();
   fireEvent.change(retreatName, { target: { value: " 2027 고등부 겨울수련회 " } });
+  fireEvent.change(create.getByRole("textbox", { name: "제목" }), { target: { value: "Do you love me?" } });
+  const accent = create.getByRole("textbox", { name: "초록색 강조 문구" });
+  fireEvent.change(accent, { target: { value: "different words" } });
+  fireEvent.submit(form);
+  expect(mock.update).not.toHaveBeenCalled();
+  expect(screen.getByRole("alert")).toHaveTextContent("제목에 들어 있는 부분을 그대로 입력");
+  fireEvent.change(accent, { target: { value: " love me? " } });
   fireEvent.submit(form);
 
   await waitFor(() => expect(mock.update).toHaveBeenCalledWith(
     expect.stringMatching(/^retreatsPrivate\/sample\/applicationForms\//),
     expect.objectContaining({
-      retreatName: "2027 고등부 겨울수련회", title: "예시 제목",
+      retreatName: "2027 고등부 겨울수련회", title: "Do you love me?", titleAccent: "love me?",
       dates: "2027-01-30~2027-02-02", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
       secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
     }),
@@ -154,14 +161,20 @@ it("기존 내용을 채워 수정하고 공유 링크와 접수 상태를 유�
   expect(within(edit).getByText("예시 2차 등록기간")).toBeVisible();
   fireEvent.change(title, { target: { value: "새 제목" } });
   fireEvent.change(retreatName, { target: { value: "2027 겨울수련회" } });
+  fireEvent.change(within(edit).getByRole("textbox", { name: "초록색 강조 문구" }), { target: { value: "제목" } });
   fireEvent.submit(edit);
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서 내용을 수정했습니다"));
-  expect(stored).toEqual({ ...initialForm, title: "새 제목", retreatName: "2027 겨울수련회" });
+  expect(stored).toEqual({ ...initialForm, title: "새 제목", retreatName: "2027 겨울수련회", titleAccent: "제목" });
   expect(screen.getByRole("link", { name: "신청서 열기" })).toHaveAttribute("href", href);
   expect(within(create).getByRole("textbox", { name: "제목" })).toHaveValue("작성 중");
   fireEvent.click(screen.getByRole("button", { name: "수정" }));
-  expect(within(screen.getByRole("form", { name: "신청서 수정" })).getByRole("textbox", { name: "수련회 이름" }))
-    .toHaveValue("2027 겨울수련회");
+  const reopened = screen.getByRole("form", { name: "신청서 수정" });
+  expect(within(reopened).getByRole("textbox", { name: "수련회 이름" })).toHaveValue("2027 겨울수련회");
+  const reopenedAccent = within(reopened).getByRole("textbox", { name: "초록색 강조 문구" });
+  expect(reopenedAccent).toHaveValue("제목");
+  fireEvent.change(reopenedAccent, { target: { value: "" } });
+  fireEvent.submit(reopened);
+  await waitFor(() => expect(stored.titleAccent).toBe(""));
 });
 
 it("다른 관리자가 먼저 수정하면 저장을 중단하고 입력한 내용을 유지한다", async () => {
