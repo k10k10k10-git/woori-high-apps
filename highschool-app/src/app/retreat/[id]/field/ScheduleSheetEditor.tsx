@@ -26,7 +26,9 @@ import {
   timeRangeLabel,
 } from "@/features/iguard/lib/cueSheet";
 import { buildScheduleAssignmentSummary } from "@/features/iguard/lib/scheduleSheet";
+import { readScheduleDetail, scheduleDetailError, type ScheduleDetailDraft } from "@/features/iguard/lib/scheduleDetail";
 import { useUI } from "@/context/UIContext";
+import ScheduleDetailEditor from "./ScheduleDetailEditor";
 import ScheduleSegmentEditor from "./ScheduleSegmentEditor";
 import ScheduleBlockEditor from "./ScheduleBlockEditor";
 
@@ -37,7 +39,7 @@ interface SheetDraft {
   start: string;
   end: string;
   label: string;
-  detail: string;
+  detail: ScheduleDetailDraft;
   owner: string;
   notice: string;
   meal: boolean;
@@ -50,7 +52,7 @@ function draftOf(block: IguardScheduleBlock): SheetDraft {
     start: block.start,
     end: block.end || "",
     label: block.label,
-    detail: block.detail || "",
+    detail: readScheduleDetail(block.detail ?? ""),
     owner: block.owner || "",
     notice: block.notice || "",
     meal: !!block.meal,
@@ -59,7 +61,7 @@ function draftOf(block: IguardScheduleBlock): SheetDraft {
 }
 
 function sameDraft(a: SheetDraft, b: SheetDraft): boolean {
-  return Object.keys(a).every(key => a[key as keyof SheetDraft] === b[key as keyof SheetDraft]);
+  return (Object.keys(a) as (keyof SheetDraft)[]).every(key => key === "detail" ? a.detail.text === b.detail.text : a[key] === b[key]);
 }
 
 function SheetFieldLabel({ children }: { children: string }) {
@@ -148,10 +150,10 @@ function ScheduleSheetRow({
   const { toast } = useUI();
   const rowRef = useRef<HTMLElement | null>(null);
   const editingRef = useRef(false);
-  const committedRef = useRef<SheetDraft>(draftOf(block));
-  const draftRef = useRef<SheetDraft>(draftOf(block));
-  const saveRunRef = useRef(0);
   const [draft, setDraft] = useState<SheetDraft>(() => draftOf(block));
+  const committedRef = useRef(draft);
+  const draftRef = useRef(draft);
+  const saveRunRef = useRef(0);
   const [saveState, setSaveState] = useState<SaveState>("idle");
 
   useEffect(() => {
@@ -173,12 +175,10 @@ function ScheduleSheetRow({
   const movementCount = movements.filter(movement => movement.blockId === block.id).length;
 
   function change<K extends keyof SheetDraft>(key: K, value: SheetDraft[K]) {
-    setDraft(previous => {
-      const next = { ...previous, [key]: value };
-      draftRef.current = next;
-      setSaveState(sameDraft(next, committedRef.current) ? "idle" : "dirty");
-      return next;
-    });
+    const next = { ...draftRef.current, [key]: value };
+    draftRef.current = next;
+    setDraft(next);
+    setSaveState(sameDraft(next, committedRef.current) ? "idle" : "dirty");
   }
 
   async function save({ forceOwnerSync = false }: { forceOwnerSync?: boolean } = {}): Promise<boolean> {
@@ -190,7 +190,7 @@ function ScheduleSheetRow({
     }
     const start = normalizeTime(snapshot.start);
     const end = normalizeEnd(snapshot.end);
-    const timeError = scheduleTimeError(start, end || undefined);
+    const timeError = scheduleTimeError(start, end || undefined) || scheduleDetailError(snapshot.detail);
     if (timeError) {
       setSaveState("error");
       toast(timeError, "warning");
@@ -207,7 +207,6 @@ function ScheduleSheetRow({
       start,
       end,
       label: snapshot.label.trim(),
-      detail: snapshot.detail.trim(),
       owner: snapshot.owner.trim(),
       notice: snapshot.notice.trim(),
     };
@@ -223,7 +222,7 @@ function ScheduleSheetRow({
           start: normalized.start,
           end: normalized.end || null,
           label: normalized.label,
-          detail: normalized.detail || null,
+          detail: normalized.detail.text || null,
           owner: normalized.owner || null,
           notice: normalized.notice || null,
           meal: normalized.meal || null,
@@ -233,7 +232,7 @@ function ScheduleSheetRow({
       if (ownerChanged || forceOwnerSync) {
         const sync = await syncIguardScheduleOwner(
           retreatId,
-          { ...block, ...normalized, end: normalized.end || undefined },
+          { ...block, ...normalized, end: normalized.end || undefined, detail: normalized.detail.text },
           schedule,
           staff,
           posts,
@@ -246,12 +245,12 @@ function ScheduleSheetRow({
       }
       if (run !== saveRunRef.current) return false;
       committedRef.current = normalized;
-      if (sameDraft(draftRef.current, snapshot)) {
+      if (draftRef.current === snapshot) {
         draftRef.current = normalized;
         setDraft(normalized);
         setSaveState("saved");
       } else {
-        setSaveState("dirty");
+        setSaveState(sameDraft(draftRef.current, normalized) ? "saved" : "dirty");
       }
       return true;
     } catch (error) {
@@ -330,14 +329,9 @@ function ScheduleSheetRow({
         </div>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <SheetFieldLabel>내용</SheetFieldLabel>
-        <AutoGrowTextarea
-          aria-label={`${block.label} 내용`}
-          value={draft.detail}
-          onChange={event => change("detail", event.target.value)}
-          placeholder="분 단위 진행 내용과 준비 사항"
-        />
+        <ScheduleDetailEditor label={`${block.label} 내용`} draft={draft.detail} onChange={value => change("detail", value)} />
       </div>
 
       <div>
