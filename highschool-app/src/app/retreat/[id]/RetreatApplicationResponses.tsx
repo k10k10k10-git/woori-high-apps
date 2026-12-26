@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { onValue, ref } from "@/lib/rtdb";
-import { receiptCode, type RetreatApplicationRecord } from "@/features/retreatApplication/application";
+import type { RetreatApplicationRecord } from "@/features/retreatApplication/application";
 import { formResponsesPath, isApplicationId } from "@/features/retreatApplication/forms";
 
-const headers = ["접수 번호", "제출 시각", "이름", "성별", "소속", "학생 연락처", "보호자 연락처", "여행자보험", "기타 사항", "정보 수집 동의"];
+const headers = ["제출 시각", "이름", "성별", "소속", "학생 연락처", "보호자 연락처", "여행자보험", "기타 사항", "정보 수집 동의"];
 const timeFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
 type SavedResponse = Omit<RetreatApplicationRecord, "id">;
 
@@ -48,7 +48,7 @@ export default function RetreatApplicationResponses({ retreatId, formId, title }
           <thead><tr>{headers.map(label => <th key={label} scope="col" className="whitespace-nowrap border-b px-3 py-2">{label}</th>)}</tr></thead>
           <tbody>
             {answers.map(answer => {
-              const cells = [receiptCode(answer.id), timeFormat.format(answer.submittedAt), answer.name, answer.gender,
+              const cells = [timeFormat.format(answer.submittedAt), answer.name, answer.gender,
                 `${answer.part}부 ${answer.grade}학년 ${answer.classNo}반`, answer.studentPhone, answer.guardianPhone,
                 answer.insurance === "yes" ? "신청" : "미신청", answer.notes || "—", answer.consent ? "동의" : "미동의"];
               return <tr key={answer.id}>

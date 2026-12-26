@@ -72,6 +72,47 @@ it("모바일 미리보기에서는 390px 너비로 실제 신청서 화면을 �
   expect(screen.getByRole("link", { name: "전체 화면으로" })).toHaveAttribute("href", "/retreat/apply");
 });
 
+function fillStudentInformation() {
+  fireEvent.change(screen.getByRole("textbox", { name: "학생 이름" }), { target: { value: "예시학생" } });
+  fireEvent.click(screen.getByRole("radio", { name: "남" }));
+  fireEvent.click(screen.getByRole("radio", { name: "1부" }));
+  fireEvent.click(screen.getByRole("radio", { name: "1학년" }));
+  fireEvent.change(screen.getByRole("combobox", { name: "반" }), { target: { value: "1" } });
+}
+
+it("연락처의 하이픈을 입력 즉시 채우고 제출 화면에서는 기존 접수 번호를 표시하지 않는다", async () => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+  const submit = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(JSON.stringify({ receipt: "TESTCODE" }), { status: 201 }),
+  );
+  render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }} paymentAccount="가상 납부 계좌" />);
+  fireEvent.click(screen.getByRole("button", { name: "신청서 작성하기" }));
+  fillStudentInformation();
+
+  const student = screen.getByRole("textbox", { name: "학생 연락처" });
+  const guardian = screen.getByRole("textbox", { name: "보호자 연락처" });
+  for (const [typed, formatted] of [["0100", "010-0"], ["010-00000", "010-0000-0"], ["010-0000-0000", "010-0000-0000"]]) {
+    fireEvent.change(student, { target: { value: typed } });
+    expect(student).toHaveValue(formatted);
+  }
+  fireEvent.change(guardian, { target: { value: "010 0000 0000" } });
+  expect(guardian).toHaveValue("010-0000-0000");
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  fireEvent.click(screen.getByRole("radio", { name: "신청하지 않습니다" }));
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "신청 정보 수집 및 이용에 동의합니다" }));
+  fireEvent.click(screen.getByRole("button", { name: "신청서 제출" }));
+
+  expect(await screen.findByRole("heading", { name: "신청서를 제출했어요" })).toBeVisible();
+  expect(screen.getByText("111예시학생")).toBeVisible();
+  expect(screen.getByText("가상 납부 계좌")).toBeVisible();
+  expect(screen.queryByText("접수 번호")).not.toBeInTheDocument();
+  expect(screen.queryByText("TESTCODE")).not.toBeInTheDocument();
+  expect(JSON.parse(submit.mock.calls[0][1]?.body as string).answers).toMatchObject({
+    studentPhone: "010-0000-0000", guardianPhone: "010-0000-0000",
+  });
+});
+
 it.each([
   { choice: "동의합니다.", result: "신청", declined: false },
   { choice: "동의하지 않습니다.", result: "개인정보 미동의 · 가입 불가", declined: true },
@@ -82,11 +123,7 @@ it.each([
   fireEvent.click(screen.getByRole("button", { name: "신청서 미리보기" }));
   const information = screen.getByRole("form", { name: "기본 정보·연락처" });
   expect(within(screen.getByRole("list", { name: "신청 단계" })).getAllByRole("listitem")).toHaveLength(3);
-  fireEvent.change(screen.getByRole("textbox", { name: "학생 이름" }), { target: { value: "예시학생" } });
-  fireEvent.click(screen.getByRole("radio", { name: "남" }));
-  fireEvent.click(screen.getByRole("radio", { name: "1부" }));
-  fireEvent.click(screen.getByRole("radio", { name: "1학년" }));
-  fireEvent.change(screen.getByRole("combobox", { name: "반" }), { target: { value: "1" } });
+  fillStudentInformation();
 
   fireEvent.click(within(information).getByRole("checkbox", { name: "학생 휴대전화 없음" }));
   const guardianPhone = within(information).getByRole("textbox", { name: "보호자 연락처" });

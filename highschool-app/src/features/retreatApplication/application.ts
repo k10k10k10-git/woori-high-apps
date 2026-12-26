@@ -61,6 +61,11 @@ function normalizeMobile(value: string) {
   return value.trim().replace(/^(010)[ -]?(\d{4})[ -]?(\d{4})$/, "$1-$2-$3");
 }
 
+export function formatApplicationMobileInput(value: string) {
+  const digits = value.normalize("NFKC").replace(/\D/g, "").slice(0, 11);
+  return [digits.slice(0, 3), digits.slice(3, 7), digits.slice(7)].filter(Boolean).join("-");
+}
+
 export function normalizeApplication(draft: ApplicationDraft): ApplicationDraft {
   return {
     ...draft,
