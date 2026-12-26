@@ -1,8 +1,9 @@
 .team-first-page,
 .team-term-page {
-  width: min(1288px, 100%);
+  width: 100%;
+  max-width: calc(var(--shell-max) + var(--page-gutter) * 2);
   margin: 0 auto;
-  padding: 40px 32px 64px;
+  padding: 28px var(--page-gutter) 72px;
 }
 
 .team-first-page-header,
@@ -66,10 +67,10 @@
   justify-content: space-between;
   border-radius: var(--role-radius-box);
   padding: 24px;
-  transition: border-color 150ms ease, transform 150ms ease;
+  transition: background .16s ease;
 }
 
-.team-directory-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border)); }
+.team-directory-card:hover { background: var(--color-surface-hover); }
 
 .team-directory-card__top,
 .team-directory-card footer,
@@ -99,7 +100,7 @@
 .team-first-empty h2 { color: var(--color-text-primary); font-size: var(--role-card); }
 .team-first-state p,
 .team-first-empty p { max-width: 520px; font-size: var(--role-sub); line-height: 1.6; }
-.team-first-alert { margin-bottom: 16px; border: 1px solid #fecaca; border-radius: var(--role-radius-box); background: #fef2f2; padding: 12px 14px; color: #b91c1c; font-size: var(--role-meta); }
+.team-first-alert { margin-bottom: 16px; border-radius: var(--role-radius-box); background: var(--tone-danger-soft); padding: 12px 16px; color: var(--tone-danger-ink); font-size: var(--role-sub); }
 
 .team-workspace-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 18px; color: var(--color-text-muted); font-size: var(--role-sub); font-weight: var(--role-strong); overflow-wrap: anywhere; }
 .team-workspace-title a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 8px; border-radius: var(--role-radius-control); }
@@ -133,8 +134,8 @@
 .team-term-header { border-bottom: 1px solid var(--color-border); }
 .team-term-heading { padding-bottom: 20px; }
 .team-term-tabs { display: flex; gap: 2px; overflow-x: auto; }
-.team-term-tabs a { min-height: 44px; flex: none; border-bottom: 2px solid transparent; padding: 12px 13px 10px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.team-term-tabs a[aria-current="page"] { border-color: var(--color-primary); border-radius: 8px 8px 0 0; background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: var(--role-strong); }
+.team-term-tabs a { min-height: 44px; flex: none; border-bottom: 2px solid transparent; padding: 11px 12px 9px; color: var(--color-text-muted); font-size: var(--role-body); font-weight: var(--role-strong); }
+.team-term-tabs a[aria-current="page"] { border-color: var(--color-primary); color: var(--color-text-primary); }
 .team-term-content { min-height: 420px; }
 
 .team-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -197,9 +198,9 @@
 
 @media (max-width: 767px) {
   .team-workspace-title { margin-bottom: 8px; }
-  body { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .team-first-page,
-  .team-term-page { padding: 22px 14px 40px; }
+  .team-term-page { padding: 20px var(--page-gutter) 40px; }
   .team-first-page-header { align-items: flex-start; }
   .team-directory-grid,
   .operations-grid,
@@ -209,7 +210,7 @@
   .team-workspace-heading,
   .team-term-heading { align-items: flex-start; }
   .team-role-badge { margin-top: 4px; }
-  .team-term-tabs { margin-inline: -14px; padding-inline: 8px; }
+  .team-term-tabs { margin-inline: calc(var(--page-gutter) * -1); padding-inline: 8px; }
   .team-goal-card { grid-column: auto; }
   .team-roster-list { grid-template-columns: 1fr; }
   .team-roster-list > div:nth-child(odd) { border-right: 0; }
@@ -228,9 +229,10 @@
   .training-roster-card dd a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-primary); }
   .training-roster-card dd small { display: block; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: 400; }
   .team-context-note { align-items: flex-start; flex-direction: column; }
-  .portal-mobile-bottom-nav { position: fixed; z-index: 58; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: calc(58px + env(safe-area-inset-bottom)); align-items: start; border-top: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-surface) 94%, transparent); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(18px); }
-  .portal-mobile-bottom-nav a { display: grid; min-width: 0; min-height: 44px; place-items: center; border-radius: var(--role-radius-control); color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); white-space: nowrap; }
-  .portal-mobile-bottom-nav a[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: var(--role-strong); }
+  /* 떠 있는 둥근 막대. 항목과 순서는 위쪽 메뉴와 같다. */
+  .portal-mobile-bottom-nav { position: fixed; z-index: 58; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; display: grid; height: 64px; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; border: 1px solid var(--color-border); border-radius: 32px; background: var(--color-surface); padding: 0 4px; box-shadow: var(--shadow-lg); }
+  .portal-mobile-bottom-nav a { display: grid; min-width: 0; height: 54px; place-items: center; align-content: center; gap: 2px; border-radius: 27px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); letter-spacing: -.02em; white-space: nowrap; }
+  .portal-mobile-bottom-nav a[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); }
 }
 
 @media (min-width: 768px) and (max-width: 980px) { .team-directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -248,4 +250,3 @@
 .workspace-load-failure { font-size: var(--role-body); line-height: 1.6; }
 .workspace-load-failure > div { flex: 1 1 280px; min-width: 0; }
 .workspace-load-failure p { margin-top: 6px; }
-[data-theme="dark"] .workspace-load-failure { background: #351c1c; border-color: #7f3939; color: #fecaca; }

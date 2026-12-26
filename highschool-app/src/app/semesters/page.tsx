@@ -95,7 +95,7 @@ function SemestersWorkspace() {
 
   return (
     <div className="semester-scope app-page">
-      <main className="page-container max-w-5xl">
+      <main className="page-container">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{centralAccess ? "훈련·사역팀" : "사역팀 학기 조회"}</h1>

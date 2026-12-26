@@ -5,10 +5,11 @@ import { describe, expect, it } from "vitest";
 const source = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
 describe("인터페이스 촉감·접근성 계약", () => {
-  it("공통 버튼과 헤더 제어는 작은 포인터 표적을 만들지 않는다", () => {
+  it("공통 버튼은 PC 36px·터치 44px이고 헤더 제어는 작은 포인터 표적을 만들지 않는다", () => {
     const css = source("src/app/globals.css");
-    expect(css).toContain(".btn-sm {");
-    expect(css).toContain("min-height: 40px;");
+    expect(css).toMatch(/\.btn-primary,\n\.btn-secondary,\n\.btn-danger \{[^}]*min-height: 36px;/);
+    expect(css).toMatch(/\.btn-sm \{[^}]*min-height: 36px;/);
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*:is\(\.btn-primary, \.btn-secondary, \.btn-danger, \.btn-sm, \.input, \.form-control\) \{ min-height: 44px; \}/);
     expect(css).toMatch(/\.portal-account-row\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*40px;/);
     expect(css).toContain(".portal-compact-action {\n  display: inline-flex;\n  min-height: 40px;");
     expect(css).toContain(".view-mode-toggle button {\n  display: inline-flex;\n  min-height: 40px;");
@@ -51,8 +52,8 @@ describe("인터페이스 촉감·접근성 계약", () => {
     const css = source("src/app/globals.css");
     expect(css).not.toContain("@keyframes modalIn");
     expect(css).not.toContain("@keyframes backdropIn");
-    expect(css).toContain("transform: scale(0.96)");
-    expect(css).not.toContain("transform: scale(0.97)");
+    // 우리틴즈 공통: 누를 때 크기를 바꾸지 않고 면의 색만 진해진다.
+    expect(css).not.toContain("transform: scale(");
   });
 
   it("사진·첨부·도면과 양 테마 타이포그래피에 공통 경계·렌더링을 적용한다", () => {

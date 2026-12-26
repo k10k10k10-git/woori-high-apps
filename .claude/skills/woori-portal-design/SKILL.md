@@ -72,25 +72,27 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 
 | 역할 | 토큰 | 라이트 | 다크 |
 |---|---|---|---|
-| 주색(브랜드) | `--color-primary` | `#087a57` | `#44c99a` |
-| 주색 hover | `--color-primary-hover` | `#066c4d` | `#58d5aa` |
-| 보조 강조 | `--color-accent` | `#2563eb` | `#78a7ff` |
-| 페이지 배경 | `--color-bg` | `#f5f7f6` | `#0d1210` |
-| 표면(카드) | `--color-surface` | `#ffffff` | `#171d1a` |
-| 표면 hover | `--color-surface-hover` | `#f8faf9` | `#1d2621` |
-| 테두리 | `--color-border` | `#e3e9e6` | `#2b3731` |
-| 본문 | `--color-text-primary` | `#18201d` | `#eef5f1` |
-| 보조 텍스트 | `--color-text-secondary` | `#3f4c47` | `#c4d1ca` |
-| 흐린 텍스트 | `--color-text-muted` | `#57665f` | `#9dada5` |
-| 위험 | `--color-danger` | `#c84655` | `#ff8d9a` |
-| 성공 | `--color-success` | `#087a57` | `#55d9a7` |
-| 경고 | `--color-warning` | `#b97912` | `#f1bd65` |
+| 주색(강조) | `--color-primary` | `#077451` | `#3ccb92` |
+| 정보 강조 | `--color-accent` | `#38638b` | `#8db3de` |
+| 페이지 배경 | `--color-bg` | `#f6f8f6` | `#0c110f` |
+| 표면(카드) | `--color-surface` | `#ffffff` | `#131a17` |
+| 표면 2(hover·표 머리) | `--color-surface-hover` | `#f0f5f1` | `#18211d` |
+| 표면 3 | `--color-surface-strong` | `#e5ede7` | `#212c27` |
+| 구분선 | `--color-border` | 글자색 10% | 글자색 9% |
+| 입력칸 선 | `--color-control-border` | `#76847d` | `#6f7d76` |
+| 본문 | `--color-text-primary` | `#1d2e27` | `#e6eeea` |
+| 흐린 텍스트 | `--color-text-muted` | `#5c6b64` | `#a3b2aa` |
+| 위험 | `--color-danger` | `#b3454b` | `#f28a90` |
+| 경고 | `--color-warning` | `#825710` | `#e8b866` |
+
+상태 면·글자·선은 `--tone-{accent,warn,danger,info,extra}-{soft,ink,line}`를 쓴다.
+Tailwind 색 이름(`bg-emerald-50` 등)은 `palette.css`가 같은 다섯 갈래로 모은다.
 
 **어두운 배경 위 전용**(헤더·랜딩): `--color-on-dark-primary` `#f8fafc`,
 `--color-on-dark-accent` `#7de2bc`. **라이트 화면에 쓰면 안 된다** — 밝은 배경에서 대비가 무너진다.
 
-베이스 뉴트럴은 순회색이 아니라 **초록 쪽으로 살짝 치우친 회색**이다(`#e3e9e6`, `#f5f7f6`).
-주색이 딥그린이라 중립도 같은 방향으로 맞춰져 있다. 순수 `slate`를 섞으면 이 조율이 깨진다.
+베이스 뉴트럴은 순회색이 아니라 **초록 쪽으로 살짝 치우친 회색**이다(`#e5ede7`, `#f6f8f6`).
+`slate`도 `palette.css`에서 같은 계열로 바꿔 두었다. 규칙은 `highschool-app/DESIGN.md`의 "우리틴즈 디자인 시스템"이 원천이다.
 
 ## 타입 스케일
 
@@ -122,14 +124,15 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 | 클래스 | 용도 |
 |---|---|
 | `.card` / `.card-body` | 카드. body는 `flex column` + `gap: 12px` |
-| `.btn-primary` / `.btn-secondary` / `.btn-danger` / `.btn-sm` | 버튼. 최소 높이 40px |
-| `.input` / `.form-control` | 입력. 최소 높이 **44px**(터치 타겟) |
+| `.btn-primary` / `.btn-secondary` / `.btn-danger` / `.btn-sm` | 버튼. PC 36px · 터치 44px, 선 없음 |
+| `.input` / `.form-control` | 입력. PC 36px · 터치 44px |
 | `.tag` + `.tag-green/blue/red/yellow/orange/purple/gray` | 상태 태그 |
 | `.modal-backdrop` / `.modal-card` / `.overlay-shell` | 모달·오버레이 |
 | `.page-container` / `.page-hero` / `.page-title` / `.section-heading` | 페이지 뼈대 |
 | `.stat-value` / `.stat-label` / `.num` | 지표. `.num`은 `tabular-nums` |
 | `.table-header` / `.retreat-roster-table` | 표 |
-| `.workspace-tabs` / `.workspace-tab` | 탭 바 |
+| `.workspace-tabs` / `.workspace-tab` | 밑줄 탭 바 |
+| `.workspace-wrap` / `.workspace-main` | 위쪽 메뉴와 같은 폭의 업무 화면 틀 |
 
 ## 이 프로젝트의 취향
 

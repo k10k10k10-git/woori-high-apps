@@ -10,7 +10,7 @@
 .program-header-back:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
 .program-year-badge { flex: 0 0 auto; border: 1px solid var(--color-border); border-radius: var(--role-radius-control); background: var(--color-surface-hover); padding: 4px 8px; color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); }
 
-.program-preparation-main { width: min(calc(100% - 40px), 1152px); margin-inline: auto; padding-block: 28px 64px; }
+.program-preparation-main { width: min(calc(100% - var(--page-gutter) * 2), var(--shell-max)); margin-inline: auto; padding-block: 28px 64px; }
 .program-page-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
 .program-page-intro h2 { color: var(--color-text-primary); font-size: var(--role-page); font-weight: var(--role-strong); letter-spacing: -.025em; }
 .program-page-intro p { max-width: 660px; margin-top: 5px; color: var(--color-text-muted); font-size: var(--role-meta); line-height: 1.65; }
@@ -213,7 +213,7 @@
 .published-programs-empty p { max-width: 540px; margin: 7px auto 0; color: var(--color-text-muted); font-size: var(--role-meta); line-height: 1.7; }
 
 @media (max-width: 800px) {
-  .program-preparation-main { width: min(calc(100% - 24px), 1152px); padding-block: 18px 32px; }
+  .program-preparation-main { width: min(calc(100% - var(--page-gutter) * 2), var(--shell-max)); padding-block: 18px 32px; }
   .program-page-intro { display: block; }
   .program-page-intro h2 { font-size: var(--role-section); }
   .program-page-summary { justify-content: flex-start; margin-top: 12px; }
@@ -974,7 +974,7 @@
 }
 
 @media (max-width: 560px) {
-  .program-preparation-main { width: min(calc(100% - 20px), 1152px); padding-top: 16px; }
+  .program-preparation-main { width: min(calc(100% - var(--page-gutter) * 2), var(--shell-max)); padding-top: 16px; }
   .program-attention { padding: 14px; }
   .program-attention__heading { align-items: stretch; flex-direction: column; }
   .program-add-menu > summary { width: 100%; justify-content: center; }

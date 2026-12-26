@@ -243,24 +243,24 @@ function IguardWorkspace({ id }: { id: string }) {
   ] as const;
   // 기획 탭은 큐싯 5열 편집처럼 가로가 필요한 PC 화면이라 컨테이너를 넓힌다.
   // 실행 탭은 현장·모바일 기준이므로 기존 폭을 유지한다(밀도 튜닝이 이 폭 기준).
-  const shellWidth = activeGroup.label === "기획" ? "max-w-[1760px]" : "max-w-6xl";
+  const shellWidth = activeGroup.label === "기획" ? "workspace-wrap workspace-wrap--wide" : "workspace-wrap";
 
   return (
     <div className="iguard-scope min-h-screen overflow-x-clip pb-8 sm:pb-12">
       <header ref={headerRef} className="workspace-sticky-header workspace-header iguard-workspace-header">
-        <div className={`${shellWidth} mx-auto px-3 sm:px-4`}>
+        <div className={`${shellWidth}`}>
           <div className="field-title-row pt-2.5 pb-2 flex flex-wrap md:flex-nowrap items-center gap-2 sm:gap-3">
-            <button onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)} className="field-header-back min-h-10 shrink-0 rounded-lg px-2 text-xs text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label="수련회 업무 선택으로 돌아가기">
+            <button onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)} className="field-header-back min-h-10 shrink-0 rounded-lg px-2 text-xs text-slate-300 transition hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)]" aria-label="수련회 업무 선택으로 돌아가기">
               <ArrowLeft aria-hidden="true" size={17} weight="bold" /><span>업무 선택</span>
             </button>
-            <span className="hidden text-slate-600 sm:inline">|</span>
+            
             <span className="hidden px-2 py-0.5 rounded-full text-xs font-semibold shrink-0 sm:inline-flex" style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>{retreat.year}년</span>
             <h1 className="min-w-0 max-md:flex-1 truncate text-sm font-bold text-white sm:text-base">{retreat.name}</h1>
             <RetreatAreaNav retreatId={id} current="field" adminAllowed={canAccessArea("retreat-admin", roles)} fieldAllowed onNavigate={(href) => router.push(href)} />
             <button
               onClick={() => setSearchOpen(true)}
               disabled={dataLoading}
-              className="ml-auto hidden min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-40 sm:flex"
+              className="ml-auto hidden min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs text-slate-300 transition-colors hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)] disabled:opacity-40 sm:flex"
               aria-label="이름·조·호실·호차 검색"
             >
               <MagnifyingGlass aria-hidden="true" size={17} weight="regular" /><span>검색</span>
@@ -271,7 +271,7 @@ function IguardWorkspace({ id }: { id: string }) {
                   selectView("schedule");
                   setSheetSettingsOpen(true);
                 }}
-                className="hidden min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs text-slate-300 transition-colors hover:bg-white/10 hover:text-[var(--color-on-dark-accent)] sm:flex"
+                className="hidden min-h-10 min-w-10 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-xs text-slate-300 transition-colors hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)] sm:flex"
                 aria-label="큐싯 가져오기 열기"
               >
                 <DownloadSimple aria-hidden="true" size={17} weight="regular" /><span>큐싯 가져오기</span>
@@ -329,7 +329,7 @@ function IguardWorkspace({ id }: { id: string }) {
         </div>
         {/* 소그룹 */}
         {(!isMobileView || activeGroup.label !== "실행") && <div className="workspace-tabs">
-          <div className={`${shellWidth} mx-auto px-4 flex gap-0 overflow-x-auto`} role="tablist" aria-label={`${activeGroup.label} 하위 탭`}>
+          <div className={`${shellWidth} workspace-wrap--tabs flex gap-0 overflow-x-auto`} role="tablist" aria-label={`${activeGroup.label} 하위 탭`}>
             {activeGroup.views.map(v => (
               <button key={v.key} onClick={() => selectView(v.key)}
                 role="tab"
@@ -343,7 +343,7 @@ function IguardWorkspace({ id }: { id: string }) {
         </div>}
       </header>
 
-      <main className={`${shellWidth} mx-auto px-3 py-4 sm:px-4 sm:py-6 ${activeGroup.label === "실행" ? "field-execution-main" : ""}`}>
+      <main className={`${shellWidth} workspace-main ${activeGroup.label === "실행" ? "field-execution-main" : ""}`}>
         {isMobileView && mobileInfoActive && (
           <div className="mobile-subtabs iguard-info-tabs" role="tablist" aria-label="수련회 현장 정보">
             {([

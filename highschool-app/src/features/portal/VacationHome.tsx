@@ -55,7 +55,7 @@ export default function VacationHome({
   const entryHref = (id: string) => `/events/${encodeURIComponent(id)}/${mode === "admin" ? "administration" : mode === "program" ? "programs" : "field"}`;
 
   return (
-    <main className={`page-container max-w-7xl ${styles.page}`}>
+    <main className={`page-container ${styles.page}`}>
       <header className={styles.heading}>
         <div><h1>수련회</h1>{(!selected || !isMobileView) && <p>수련회를 선택하고 맡은 업무를 시작하세요.</p>}</div>
         <div className={styles.tools}>

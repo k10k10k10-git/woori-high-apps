@@ -119,7 +119,7 @@ export default function SuggestionClient() {
 
   return (
     <div className="app-page">
-      <main className="page-container max-w-6xl">
+      <main className="page-container">
         <section className="page-hero mb-7">
           <p className="page-eyebrow">PRODUCT FEEDBACK</p>
           <h1 className="page-title">사이트 건의사항</h1>
