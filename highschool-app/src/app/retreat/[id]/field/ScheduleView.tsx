@@ -11,11 +11,14 @@ import {
   scheduleTimeError,
   timeRangeLabel,
   looksLikeMeal,
-  type ScheduleDraft,
 } from "@/features/iguard/lib/cueSheet";
+import { readScheduleDetail, scheduleDetailError } from "@/features/iguard/lib/scheduleDetail";
 import StaffRosterBar from "./ScheduleStaffRoster";
 import CueSheetImportPanel from "./ScheduleCueSheetImport";
+import ScheduleDetailEditor from "./ScheduleDetailEditor";
 import ScheduleSheetEditor from "./ScheduleSheetEditor";
+
+const EMPTY_FORM = { ...EMPTY, detail: readScheduleDetail() };
 
 export default function ScheduleView({ retreatId, schedule, staff, posts, segments, movementRecords, buses, groups, absentStaffNames = [], sheetSettingsOpen = false, onSheetSettingsClose }: {
   retreatId: string;
@@ -33,7 +36,7 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
   onSheetSettingsClose?: () => void;
 }) {
   const { toast, uiConfirm } = useUI();
-  const [form, setForm] = useState<ScheduleDraft>(EMPTY);
+  const [form, setForm] = useState(EMPTY_FORM);
   const [addingBlock, setAddingBlock] = useState(false);
   const [addingDetails, setAddingDetails] = useState(false);
 
@@ -46,6 +49,8 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
     const resolved = resolveOvernight(form.day, start, end || undefined);
     const timeError = scheduleTimeError(resolved.start, resolved.end || undefined);
     if (timeError) return toast(timeError, "warning");
+    const detailError = scheduleDetailError(form.detail);
+    if (detailError) return toast(detailError, "warning");
     if (resolved.converted) {
       toast(`자정 넘김 일정으로 정리했습니다: ${form.day}일차 ${timeRangeLabel(start, end || undefined)} → ${resolved.day}일차 ${timeRangeLabel(resolved.start, resolved.end || undefined)}`, "info");
     }
@@ -53,13 +58,13 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
       await saveIguardScheduleBlock(retreatId, {
         day: resolved.day, start: resolved.start, end: resolved.end || undefined,
         label: form.label.trim(),
-        meal: form.meal || looksLikeMeal(form.label, form.detail) || undefined,
-        detail: form.detail.trim() || undefined,
+        meal: form.meal || looksLikeMeal(form.label, form.detail.text) || undefined,
+        detail: form.detail.text.trim() || undefined,
         owner: form.owner.trim() || undefined,
         notice: form.notice.trim() || undefined,
         source: "manual",
       });
-      setForm({ ...EMPTY, day: form.day });
+      setForm({ ...EMPTY_FORM, day: form.day });
       toast("일정을 추가했습니다.", "success");
     } catch (e) { toast(`저장 오류: ${e instanceof Error ? e.message : String(e)}`, "error"); }
   }
@@ -118,10 +123,10 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
           {addingDetails && (
             <div className="mt-2 grid gap-2.5 md:grid-cols-2">
               <div className="grid content-start gap-2.5">
-                <label className="flex flex-col">
+                <div className="min-w-0">
                   <span className="mb-1 block text-xs text-slate-500">내용</span>
-                  <textarea className="input min-h-[88px] resize-y leading-relaxed" placeholder="* 08:50 등록부스 설치&#10;* 09:15 1차 인원보고" value={form.detail} onChange={e => setForm(p => ({ ...p, detail: e.target.value }))} />
-                </label>
+                  <ScheduleDetailEditor label="새 일정 내용" draft={form.detail} onChange={detail => setForm(p => ({ ...p, detail }))} />
+                </div>
                 <label className="flex flex-col">
                   <span className="mb-1 block text-xs text-slate-500">특이사항</span>
                   <textarea className="input min-h-[88px] resize-y leading-relaxed" placeholder="주의사항, 준비물, 예외 상황" value={form.notice} onChange={e => setForm(p => ({ ...p, notice: e.target.value }))} />
