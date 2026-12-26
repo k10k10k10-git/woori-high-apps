@@ -197,12 +197,18 @@ it.each([
   expect(requestBody).not.toContain("residentNumber");
 });
 
-it("승인 설정이 있는 공유 신청서에서 동의 후 번호를 서식화하고 암호문만 전송한다", async () => {
+it.each([
+  { insurer: undefined },
+  { insurer: "가상 보험사" },
+])("보험사 표기가 $insurer인 신청서는 동의 후 번호를 서식화하고 암호문만 전송한다", async ({ insurer }) => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
   const submit = vi.spyOn(globalThis, "fetch").mockResolvedValue(
     new Response(JSON.stringify({ receipt: "TESTCODE" }), { status: 201 }),
   );
-  const insuranceKey = { spki: "synthetic", keyId: "a".repeat(64), insurer: "가상 보험사", retainedUntil: "2026-12-31T00:00:00Z" };
+  const insuranceKey = {
+    spki: "synthetic", keyId: "a".repeat(64), retainedUntil: "2027-01-31T14:59:59.000Z",
+    ...(insurer === undefined ? {} : { insurer }),
+  };
   const envelope = { keyId: insuranceKey.keyId, ciphertext: "synthetic-ciphertext", consent: true } as const;
   const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber").mockResolvedValue(envelope);
   render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }} insuranceKey={insuranceKey} />);
@@ -215,7 +221,10 @@ it("승인 설정이 있는 공유 신청서에서 동의 후 번호를 서식�
   fireEvent.click(screen.getByRole("radio", { name: "신청합니다" }));
   const number = screen.getByRole("textbox", { name: "주민등록번호" });
   expect(number).toBeDisabled();
-  expect(screen.getByText(/가상 보험사에 일괄 제출/)).toBeVisible();
+  const notice = screen.getByText(/일괄 제출합니다/);
+  expect(notice).toBeVisible();
+  expect(notice).toHaveTextContent(`주민등록번호를 ${insurer ?? "보험사"}에 일괄 제출합니다.`);
+  expect(notice).toHaveTextContent("교회 보관 종료일은 2027. 1. 31.입니다.");
   fireEvent.click(screen.getByRole("radio", { name: "동의합니다." }));
   expect(number).toBeEnabled();
   expect(number).toBeRequired();

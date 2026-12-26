@@ -1,7 +1,7 @@
 export type InsurancePublicKey = {
   spki: string;
   keyId: string;
-  insurer: string;
+  insurer?: string;
   retainedUntil: string;
 };
 

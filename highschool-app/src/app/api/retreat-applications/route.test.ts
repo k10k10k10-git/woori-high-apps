@@ -157,7 +157,7 @@ describe("온라인 수련회 신청 접수", () => {
   it("승인된 신청서에서 동의한 암호문만 저장하고 수련회 행정팀에만 복호화한 번호를 준다", async () => {
     const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
     const scope = { retreatId: "sample", formId, id };
-    const approvedForm = { retreatId: "sample", formId, insurer: "가상 보험사", retainedUntil: "2026-08-01T00:00:00Z" };
+    const approvedForm = { retreatId: "sample", formId, retainedUntil: "2026-08-01T00:00:00Z" };
     vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify(approvedForm));
     expect(insuranceSettings("sample", formId)).toBeNull();
     vi.stubEnv("RETREAT_INSURANCE_ENABLED", "true");
@@ -165,8 +165,13 @@ describe("온라인 수련회 신청 접수", () => {
     vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }).toString());
     vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify({ ...approvedForm, spki: "other-key" }));
     expect(insuranceSettings("sample", formId)).toBeNull();
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify({ ...approvedForm, insurer: " " }));
+    expect(insuranceSettings("sample", formId)).toBeNull();
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify({ ...approvedForm, insurer: " 가상 보험사 " }));
+    expect(insuranceSettings("sample", formId)?.publicKey.insurer).toBe("가상 보험사");
     vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify(approvedForm));
     const publicSettings = insuranceSettings("sample", formId)!.publicKey;
+    expect(publicSettings).not.toHaveProperty("insurer");
     expect(publicSettings.spki).toBe(publicKey.export({ type: "spki", format: "der" }).toString("base64"));
     expect(await getPublishedForm("sample", formId)).not.toHaveProperty("privateKey");
     expect(insuranceSettings("sample", otherFormId)).toBeNull();
