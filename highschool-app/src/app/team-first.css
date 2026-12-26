@@ -197,10 +197,11 @@
 .portal-mobile-bottom-nav { display: none; }
 
 @media (max-width: 767px) {
-  .team-workspace-title { margin-bottom: 8px; }
+  .team-workspace-title { margin-bottom: 4px; }
+  .team-workspace-header { margin-bottom: 12px; }
   body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .team-first-page,
-  .team-term-page { padding: 20px var(--page-gutter) 40px; }
+  .team-term-page { padding: 12px var(--page-gutter) 40px; }
   .team-first-page-header { align-items: flex-start; }
   .team-directory-grid,
   .operations-grid,
@@ -235,6 +236,8 @@
   .portal-mobile-bottom-nav a[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); }
 }
 
+/* 320px 폭에서도 여섯 이름이 잘리지 않게 양옆 여백만 줄인다. */
+@media (max-width: 374px) { .portal-mobile-bottom-nav { right: 4px; left: 4px; padding: 0; } .portal-mobile-bottom-nav a { letter-spacing: -.05em; } }
 @media (min-width: 768px) and (max-width: 980px) { .team-directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .team-directory-card { transition: none; } }
 #team-work-actions { scroll-margin-top: 100px; }
