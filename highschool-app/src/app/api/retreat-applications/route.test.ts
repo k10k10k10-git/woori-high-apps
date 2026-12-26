@@ -1,13 +1,25 @@
+import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applicationDraft } from "@/features/retreatApplication/application";
 import { formFields } from "@/features/retreatApplication/forms";
+import { decryptInsuranceNumber, encryptInsuranceNumber, readInsurancePrivateKey } from "@/features/retreatApplication/insuranceCrypto";
+import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
 
 vi.mock("server-only", () => ({}));
 const storage = vi.hoisted(() => new Map<string, unknown>());
+const authenticate = vi.hoisted(() => vi.fn());
+vi.mock("@/features/praise/server/httpAuth", () => ({ authenticatePraiseRequest: authenticate }));
 vi.mock("@/features/praise/server/supabaseAdmin", () => ({
+  PraiseRequestError: class extends Error {},
   getPraiseAdmin: () => ({
     database: {
-      async get(path: string) { return storage.get(path) ?? null; },
+      async get(path: string) {
+        if (storage.has(path)) return storage.get(path);
+        const prefix = `${path}/`;
+        const children = [...storage].flatMap(([key, value]) =>
+          key.startsWith(prefix) && !key.slice(prefix.length).includes("/") ? [[key.slice(prefix.length), value]] : []);
+        return children.length ? Object.fromEntries(children) : null;
+      },
       async transaction(path: string, update: (previous: unknown) => unknown) {
         const next = update(storage.get(path) ?? null);
         if (next === undefined) return { committed: false, value: storage.get(path) };
@@ -19,6 +31,7 @@ vi.mock("@/features/praise/server/supabaseAdmin", () => ({
 }));
 
 import { POST } from "./route";
+import { GET as exportPermission, POST as exportInsurance } from "./insurance-export/route";
 import { getPublishedForm } from "@/features/retreatApplication/settings";
 
 const id = "348714d2-ebfb-454c-b641-5f80ffe68fde";
@@ -35,11 +48,11 @@ const answers = {
   studentPhone: "없음", guardianPhone: "01000000000", insurance: "no", consent: true,
 };
 
-function submit(payload: Record<string, unknown> = answers, origin = "https://app.example", target = formId) {
+function submit(payload: Record<string, unknown> = answers, origin = "https://app.example", target = formId, extra?: Record<string, unknown>) {
   return POST(new Request("https://app.example/api/retreat-applications", {
     method: "POST",
     headers: { origin, "content-type": "application/json" },
-    body: JSON.stringify({ id, answers: payload, retreatId: "sample", formId: target }),
+    body: JSON.stringify({ id, answers: payload, retreatId: "sample", formId: target, ...extra }),
   }));
 }
 
@@ -47,12 +60,15 @@ describe("온라인 수련회 신청 접수", () => {
   beforeEach(() => {
     storage.clear();
     storage.set(formPath, form);
+    authenticate.mockReset();
+    vi.stubEnv("RETREAT_INSURANCE_ENABLED", undefined);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-10T09:00:00+09:00"));
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   it("마감했거나 존재하지 않는 신청서의 응답을 거부한다", async () => {
@@ -122,5 +138,65 @@ describe("온라인 수련회 신청 접수", () => {
     expect((await submit(answers, "https://other.example")).status).toBe(403);
     expect((await submit({ ...answers, notes: "가".repeat(4000) })).status).toBe(413);
     expect(storage.size).toBe(1);
+  });
+
+  it("승인된 신청서의 보험 동의와 암호문만 저장하고 제출 자료는 지정된 담당자에게만 준다", async () => {
+    const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const scope = { retreatId: "sample", formId, id };
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify({
+      ...scope, exporterUid: "authorized-exporter", insurer: "가상 보험사", retainedUntil: "2026-08-01T00:00:00Z",
+      spki: publicKey.export({ type: "spki", format: "der" }).toString("base64"),
+    }));
+    expect(insuranceSettings("sample", formId)).toBeNull();
+    vi.stubEnv("RETREAT_INSURANCE_ENABLED", "true");
+    const publicSettings = insuranceSettings("sample", formId)!.publicKey;
+    expect(insuranceSettings("sample", otherFormId)).toBeNull();
+    const example = "000000-0000000";
+    const encrypted = await encryptInsuranceNumber(example, publicSettings, scope);
+    const selected = { ...answers, insurance: "yes" };
+    expect((await submit(selected)).status).toBe(400);
+    expect((await submit(selected, undefined, undefined, { residentNumber: example, insurance: encrypted })).status).toBe(400);
+    expect((await submit(selected, undefined, undefined, { insurance: { ...encrypted, consent: false } })).status).toBe(400);
+    expect((await submit(answers, undefined, undefined, { insurance: encrypted })).status).toBe(400);
+    expect(storage.has(responsePath)).toBe(false);
+
+    expect((await submit(selected, undefined, undefined, { insurance: encrypted })).status).toBe(201);
+    expect((await submit(selected, undefined, undefined, { insurance: encrypted })).status).toBe(200);
+    const different = await encryptInsuranceNumber("000000-0000001", publicSettings, scope);
+    expect((await submit(selected, undefined, undefined, { insurance: different })).status).toBe(409);
+    expect(storage.get(responsePath)).toMatchObject({
+      encryptedInsurance: { ...encrypted, consentedAt: Date.now() },
+    });
+    expect(JSON.stringify(storage.get(responsePath))).not.toContain(example);
+
+    const makeExport = () => new Request("https://app.example/api/retreat-applications/insurance-export", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer synthetic-token" },
+      body: JSON.stringify({ retreatId: "sample", formId }),
+    });
+    authenticate.mockResolvedValue({ uid: "other-admin", roles: { semester: "superAdmin", retreat: "superAdmin" } });
+    expect((await exportInsurance(makeExport())).status).toBe(403);
+    expect(storage.get(formPath)).not.toHaveProperty("insuranceExports");
+    authenticate.mockResolvedValue({ uid: "authorized-exporter", roles: { semester: "none", retreat: "none" } });
+    expect((await exportInsurance(makeExport())).status).toBe(403);
+    authenticate.mockResolvedValue({ uid: "authorized-exporter", roles: { semester: "adminTeam", retreat: "adminTeam" } });
+    const result = await exportInsurance(makeExport());
+    expect(result.status).toBe(200);
+    expect(result.headers.get("cache-control")).toContain("no-store");
+    expect(await result.json()).toEqual({ rows: [{ id, name: "예시학생", encrypted }] });
+    expect(storage.get(formPath)).toMatchObject({
+      insuranceExports: expect.objectContaining({ [Object.keys((storage.get(formPath) as { insuranceExports: object }).insuranceExports)[0]]: {
+        actorUid: "authorized-exporter", requestedAt: Date.now(), count: 1,
+      } }),
+    });
+    expect(JSON.stringify(storage.get(formPath))).not.toContain(example);
+    const key = await readInsurancePrivateKey(privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    await expect(decryptInsuranceNumber(key, encrypted.ciphertext, scope)).resolves.toBe(example);
+    await expect(decryptInsuranceNumber(key, encrypted.ciphertext, { ...scope, formId: otherFormId })).rejects.toThrow();
+
+    vi.setSystemTime(new Date("2026-08-01T00:00:00Z"));
+    expect((await exportInsurance(makeExport())).status).toBe(403);
+    const expired = await exportPermission(new Request(`https://app.example/api/retreat-applications/insurance-export?retreatId=sample&formId=${formId}`));
+    expect(await expired.json()).toEqual({ allowed: false });
   });
 });

@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import * as insuranceCrypto from "@/features/retreatApplication/insuranceCrypto";
 import RetreatApplicationPage from "./page";
 import RetreatApplicationForm from "./RetreatApplicationForm";
 
@@ -153,6 +154,41 @@ it.each([
   expect(JSON.parse(requestBody).answers.insurance).toBe(insuranceAnswer);
   expect(requestBody).not.toContain("000000-0000000");
   expect(requestBody).not.toContain("residentNumber");
+});
+
+it("승인 설정이 있는 공유 신청서에서 동의 후 번호를 서식화하고 암호문만 전송한다", async () => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+  const submit = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(JSON.stringify({ receipt: "TESTCODE" }), { status: 201 }),
+  );
+  const insuranceKey = { spki: "synthetic", keyId: "a".repeat(64), insurer: "가상 보험사", retainedUntil: "2026-12-31T00:00:00Z" };
+  const envelope = { keyId: insuranceKey.keyId, ciphertext: "synthetic-ciphertext", consent: true } as const;
+  const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber").mockResolvedValue(envelope);
+  render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }} insuranceKey={insuranceKey} />);
+  fireEvent.click(screen.getByRole("button", { name: "신청서 작성하기" }));
+  fillStudentInformation();
+  fireEvent.click(screen.getByRole("checkbox", { name: "학생 휴대전화 없음" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "보호자 연락처" }), { target: { value: "01000000000" } });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  fireEvent.click(screen.getByRole("radio", { name: "신청합니다" }));
+  const number = screen.getByRole("textbox", { name: "주민등록번호" });
+  expect(number).toBeDisabled();
+  expect(screen.getByText(/가상 보험사에 일괄 제출/)).toBeVisible();
+  fireEvent.click(screen.getByRole("radio", { name: "동의합니다." }));
+  expect(number).toBeEnabled();
+  expect(number).toBeRequired();
+  fireEvent.change(number, { target: { value: "0000000000001" } });
+  expect(number).toHaveValue("000000-0000001");
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(screen.queryByText("000000-0000001")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("checkbox", { name: "신청 정보 수집 및 이용에 동의합니다" }));
+  fireEvent.click(screen.getByRole("button", { name: "신청서 제출" }));
+  expect(await screen.findByRole("heading", { name: "신청서를 제출했어요" })).toBeVisible();
+  expect(encrypt).toHaveBeenCalledWith("000000-0000001", insuranceKey, { retreatId: "sample", formId: "sample", id: expect.any(String) });
+  const sent = String(submit.mock.calls[0][1]?.body);
+  expect(JSON.parse(sent).insurance).toEqual(envelope);
+  expect(sent).not.toContain("000000-0000001");
 });
 
 it.each([
