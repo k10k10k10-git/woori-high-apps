@@ -1,5 +1,6 @@
 import { readApplicationDates } from "./dates";
 
+export const retreatNameField = { key: "retreatName", label: "수련회 이름", max: 100 } as const;
 export const eventFields = [
   { key: "title", label: "제목", max: 100 },
   { key: "scripture", label: "성구", max: 400 },
@@ -24,10 +25,11 @@ export const formFields = [...eventFields, ...roundFields, paymentAccountField] 
 const periodFields = [...eventFields, ...registrationPeriodFields, paymentAccountField] as const;
 const legacyFields = [...eventFields, { key: "paymentSchedule", label: "입금 일정", max: 800 }, paymentAccountField] as const;
 
-export type RetreatFormDetails = Record<(typeof formFields)[number]["key"], string>;
-export type PublishedRetreatFormDetails = RetreatFormDetails
+type ScheduledFormDetails = Record<(typeof formFields)[number]["key"], string>;
+export type RetreatFormDetails = ScheduledFormDetails & { retreatName: string };
+export type PublishedRetreatFormDetails = (ScheduledFormDetails
   | Record<(typeof periodFields)[number]["key"], string>
-  | Record<(typeof legacyFields)[number]["key"], string>;
+  | Record<(typeof legacyFields)[number]["key"], string>) & { retreatName?: string };
 
 export const isRetreatId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z\d_-]{1,128}$/i.test(value);
@@ -45,7 +47,7 @@ function readFields<Key extends string>(value: unknown, definitions: readonly { 
   return Object.fromEntries(fields) as Record<Key, string>;
 }
 
-export function readFormDetails(value: unknown): RetreatFormDetails | null {
+function readScheduledFormDetails(value: unknown): ScheduledFormDetails | null {
   const details = readFields(value, formFields);
   if (!details || registrationRounds.some(({ deadline, fee }) =>
     readApplicationDates(details[deadline.key])?.[0] !== details[deadline.key] || !/^\d+$/.test(details[fee.key]),
@@ -53,19 +55,26 @@ export function readFormDetails(value: unknown): RetreatFormDetails | null {
   return details;
 }
 
+export function readFormDetails(value: unknown): RetreatFormDetails | null {
+  const details = readScheduledFormDetails(value);
+  const name = readFields(value, [retreatNameField]);
+  return details && name ? { ...details, ...name } : null;
+}
+
 export function readEditedFormDetails(values: Record<string, unknown>, original: PublishedRetreatFormDetails): PublishedRetreatFormDetails | null {
   if ("firstRegistrationDeadline" in original || roundFields.some(({ key }) => values[key])) {
     return readFormDetails(values);
   }
   const common = readFields(values, commonFields);
-  return common ? { ...original, ...common } : null;
+  const name = readFields(values, [retreatNameField]);
+  return common && name ? { ...original, ...common, ...name } : null;
 }
 
 export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDetails | null {
-  if (value && typeof value === "object" && roundFields.some(({ key }) => Object.hasOwn(value, key))) {
-    return readFormDetails(value);
-  }
-  return readFields(value, periodFields) ?? readFields(value, legacyFields);
+  const details = value && typeof value === "object" && roundFields.some(({ key }) => Object.hasOwn(value, key))
+    ? readScheduledFormDetails(value)
+    : readFields(value, periodFields) ?? readFields(value, legacyFields);
+  return details ? { ...details, ...readFields(value, [retreatNameField]) } : null;
 }
 
 export const retreatFormsPath = (retreatId: string) => `retreatsPrivate/${retreatId}/applicationForms`;

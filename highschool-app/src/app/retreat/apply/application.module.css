@@ -92,6 +92,7 @@
   font-size: clamp(15px, 2.7vw, 19px);
   font-weight: 750;
   letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
 }
 
 .heroTitle {
@@ -101,6 +102,7 @@
   letter-spacing: -0.075em;
   line-height: 1.04;
   text-wrap: initial;
+  overflow-wrap: anywhere;
 }
 
 .heroTitle strong { color: var(--accent); font-weight: inherit; white-space: nowrap; }
