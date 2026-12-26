@@ -1,6 +1,7 @@
 import { readApplicationDates } from "./dates";
 
 export const retreatNameField = { key: "retreatName", label: "수련회 이름", max: 100 } as const;
+export const titleAccentField = { key: "titleAccent", label: "초록색 강조 문구", max: 100 } as const;
 export const eventFields = [
   { key: "title", label: "제목", max: 100 },
   { key: "scripture", label: "성구", max: 400 },
@@ -26,10 +27,10 @@ const periodFields = [...eventFields, ...registrationPeriodFields, paymentAccoun
 const legacyFields = [...eventFields, { key: "paymentSchedule", label: "입금 일정", max: 800 }, paymentAccountField] as const;
 
 type ScheduledFormDetails = Record<(typeof formFields)[number]["key"], string>;
-export type RetreatFormDetails = ScheduledFormDetails & { retreatName: string };
+export type RetreatFormDetails = ScheduledFormDetails & { retreatName: string; titleAccent: string };
 export type PublishedRetreatFormDetails = (ScheduledFormDetails
   | Record<(typeof periodFields)[number]["key"], string>
-  | Record<(typeof legacyFields)[number]["key"], string>) & { retreatName?: string };
+  | Record<(typeof legacyFields)[number]["key"], string>) & { retreatName?: string; titleAccent?: string };
 
 export const isRetreatId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z\d_-]{1,128}$/i.test(value);
@@ -55,10 +56,19 @@ function readScheduledFormDetails(value: unknown): ScheduledFormDetails | null {
   return details;
 }
 
+export function readTitleAccent(value: unknown, title: string): string | null {
+  const raw = (value as { titleAccent?: unknown } | null)?.titleAccent;
+  if (raw === undefined || (typeof raw === "string" && !raw.trim())) return "";
+  const accent = readFields(value, [titleAccentField])?.titleAccent;
+  return accent && title.includes(accent) ? accent : null;
+}
+
 export function readFormDetails(value: unknown): RetreatFormDetails | null {
   const details = readScheduledFormDetails(value);
   const name = readFields(value, [retreatNameField]);
-  return details && name ? { ...details, ...name } : null;
+  if (!details || !name) return null;
+  const titleAccent = readTitleAccent(value, details.title);
+  return titleAccent === null ? null : { ...details, titleAccent, ...name };
 }
 
 export function readEditedFormDetails(values: Record<string, unknown>, original: PublishedRetreatFormDetails): PublishedRetreatFormDetails | null {
@@ -67,14 +77,18 @@ export function readEditedFormDetails(values: Record<string, unknown>, original:
   }
   const common = readFields(values, commonFields);
   const name = readFields(values, [retreatNameField]);
-  return common && name ? { ...original, ...common, ...name } : null;
+  if (!common || !name) return null;
+  const titleAccent = readTitleAccent(values, common.title);
+  return titleAccent === null ? null : { ...original, ...common, titleAccent, ...name };
 }
 
 export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDetails | null {
   const details = value && typeof value === "object" && roundFields.some(({ key }) => Object.hasOwn(value, key))
     ? readScheduledFormDetails(value)
     : readFields(value, periodFields) ?? readFields(value, legacyFields);
-  return details ? { ...details, ...readFields(value, [retreatNameField]) } : null;
+  return details ? {
+    ...details, titleAccent: readTitleAccent(value, details.title) ?? "", ...readFields(value, [retreatNameField]),
+  } : null;
 }
 
 export const retreatFormsPath = (retreatId: string) => `retreatsPrivate/${retreatId}/applicationForms`;

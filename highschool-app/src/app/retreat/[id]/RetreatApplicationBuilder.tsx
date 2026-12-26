@@ -10,26 +10,43 @@ import RetreatApplicationDatePicker from "./RetreatApplicationDatePicker";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
   eventFields, formLink, isApplicationId, paymentAccountField, readEditedFormDetails, readFormDetails,
-  readPublishedFormDetails, registrationPeriodFields, registrationRounds, retreatFormsPath, retreatNameField,
+  readPublishedFormDetails, readTitleAccent, registrationPeriodFields, registrationRounds, retreatFormsPath, retreatNameField, titleAccentField,
   type PublishedRetreatFormDetails,
 } from "@/features/retreatApplication/forms";
 
 type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; createdAt?: number };
 type FormList = Record<string, Omit<SavedForm, "id">>;
 
+const [titleField, ...bodyFields] = eventFields;
+const builderFields = [retreatNameField, titleField, titleAccentField, ...bodyFields] as const;
+type BuilderFieldKey = (typeof builderFields)[number]["key"];
+const placeholders: Partial<Record<BuilderFieldKey, string>> = {
+  retreatName: "예: 2026 고등부 여름수련회",
+  title: "예: Do you love me?",
+  titleAccent: "예: love me?",
+};
+
+function formFieldError(values: Record<string, unknown>) {
+  if (!values.dates) return "달력에서 일정의 시작일과 종료일을 선택해 주세요.";
+  if (typeof values.title === "string" && readTitleAccent(values, values.title.trim()) === null) {
+    return "초록색으로 강조할 문구는 제목에 들어 있는 부분을 그대로 입력해 주세요.";
+  }
+  return "신청서의 모든 필수 항목을 제한 길이 안에서 작성해 주세요.";
+}
+
 function ApplicationFields({ details, retreatName }: { details?: PublishedRetreatFormDetails; retreatName: string }) {
-  const defaults: Partial<Record<(typeof eventFields)[number]["key"] | "retreatName", string>> = { retreatName, ...details };
+  const defaults: Partial<Record<BuilderFieldKey, string>> = { retreatName, ...details };
   const structured = details && "firstRegistrationDeadline" in details ? details : undefined;
   const previous = details && !("firstRegistrationDeadline" in details) ? details : undefined;
   return <>
-    {[retreatNameField, ...eventFields].map(({ key, label, max }) => {
+    {builderFields.map(({ key, label, max }) => {
       if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} />;
       return <label key={key} className="block space-y-2">
         <span className="block text-[19px] font-semibold">{label}</span>
         {key === "scripture"
           ? <textarea className="input block" name={key} rows={3} required maxLength={max} defaultValue={defaults[key]} />
-          : <input className="input block" name={key} required maxLength={max} defaultValue={defaults[key]}
-              placeholder={key === "retreatName" ? "예: 2026 고등부 여름수련회" : key === "title" ? "예: Do you love me?" : undefined} />}
+          : <input className="input block" name={key} required={key !== "titleAccent"} maxLength={max}
+              defaultValue={defaults[key]} placeholder={placeholders[key]} />}
       </label>;
     })}
     <fieldset className="space-y-4">
@@ -106,7 +123,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const details = readFormDetails(values);
     if (!details) {
-      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정의 시작일과 종료일을 선택해 주세요.");
+      setError(formFieldError(values));
       return;
     }
     const id = pendingId.current ??= crypto.randomUUID();
@@ -146,7 +163,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const details = readEditedFormDetails(values, editing.original);
     if (!details) {
-      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정의 시작일과 종료일을 선택해 주세요.");
+      setError(formFieldError(values));
       return;
     }
     running.current = true;

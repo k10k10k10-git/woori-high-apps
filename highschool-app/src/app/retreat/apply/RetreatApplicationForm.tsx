@@ -156,6 +156,9 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
 }) {
   const event = details ?? retreatApplication;
   const eventName = details ? details.retreatName : retreatApplication.title;
+  const title = details?.title ?? "Do you love me?";
+  const accent = details ? details.titleAccent ?? "" : "love me?";
+  const accentStart = accent ? title.indexOf(accent) : -1;
   const account = details?.paymentAccount ?? paymentAccount;
   const [screen, setScreen] = useState<Screen>("intro");
   const isReview = screen === applicationSteps.length - 1;
@@ -331,7 +334,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
             <section className={styles.hero} aria-labelledby="retreat-title">
               {eventName && <p className={styles.eventName}>{eventName}</p>}
               <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}>
-                {details ? details.title : <>Do you <strong>love me?</strong></>}
+                {accentStart < 0 ? title : <>{title.slice(0, accentStart)}<strong>{accent}</strong>{title.slice(accentStart + accent.length)}</>}
               </h1>
               {details ? <blockquote className={`${styles.verse} whitespace-pre-wrap`}>{details.scripture}</blockquote> : (
                 <blockquote className={styles.verse}>
