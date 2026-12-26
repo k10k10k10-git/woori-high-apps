@@ -60,7 +60,7 @@ export default function VacationHome({
         <div><h1>수련회</h1>{(!selected || !isMobileView) && <p>수련회를 선택하고 맡은 업무를 시작하세요.</p>}</div>
         <div className={styles.tools}>
           {headerActions}
-          {canCreate && <NewRetreatButton hrefAfterCreate={entryHref} onCreated={onCreated} />}
+          {canCreate && <NewRetreatButton retreats={retreats} hrefAfterCreate={entryHref} onCreated={onCreated} />}
         </div>
       </header>
 

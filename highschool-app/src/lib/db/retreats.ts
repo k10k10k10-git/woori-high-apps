@@ -1,5 +1,7 @@
 import { ref, get, push, onChildAdded, onChildRemoved, onValue } from "@/lib/rtdb";
 import { auditedSet as set, auditedUpdate as update } from "@/features/activityLog/write";
+import { paths as iguardPaths } from "@/features/iguard/lib/paths";
+import { buildStructureClonePayload, type IguardStructureSource } from "@/features/iguard/lib/structureClone";
 import { db } from "../firebase";
 import { Retreat } from "../types";
 import { paths } from "../paths";
@@ -73,10 +75,20 @@ export function subscribeToRetreats(callback: (retreats: Retreat[]) => void, onE
   };
 }
 
-export async function createRetreat(data: Omit<Retreat, "id">): Promise<string> {
+export async function createRetreat(data: Omit<Retreat, "id">, sourceRetreatId?: string): Promise<string> {
   const newRef = push(ref(db, paths.retreats()));
-  await set(newRef, stripUndefined(data));
-  return newRef.key!;
+  const id = newRef.key!;
+  const record = stripUndefined(data);
+  if (sourceRetreatId) {
+    const source = await get(ref(db, iguardPaths.iguard(sourceRetreatId)));
+    if (!source.exists()) throw new Error("원본 수련회에 복제할 이가드 구조가 없습니다.");
+    const iguard = buildStructureClonePayload(source.val() as IguardStructureSource, node => push(ref(db, `${iguardPaths.iguard(id)}/${node}`)).key!);
+    if (Object.keys(iguard).length === 0) throw new Error("원본에 복제 가능한 이가드 구조가 없습니다.");
+    await set(newRef, { ...record, iguard });
+  } else {
+    await set(newRef, record);
+  }
+  return id;
 }
 
 export async function updateRetreat(id: string, data: Partial<Retreat>): Promise<void> {

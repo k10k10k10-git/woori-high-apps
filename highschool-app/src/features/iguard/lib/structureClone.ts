@@ -1,16 +1,5 @@
 import { IguardMeal, IguardMovement, IguardPost, IguardScheduleBlock, IguardSeating, IguardSegment } from "./types";
 
-export const STRUCTURE_CLONE_NODES = [
-  "schedule",
-  "segments",
-  "posts",
-  "movements",
-  "seating",
-  "meals",
-  "guide",
-] as const;
-
-type CloneNode = typeof STRUCTURE_CLONE_NODES[number];
 type RawRecord<T> = Record<string, Omit<T, "id">>;
 
 export type IguardStructureSource = {
@@ -23,31 +12,23 @@ export type IguardStructureSource = {
   guide?: string[];
 };
 
-export type CloneIdFactory = (node: Exclude<CloneNode, "guide">, sourceId: string) => string;
-
-export function occupiedCloneNodes(value: unknown): CloneNode[] {
-  if (!value || typeof value !== "object") return [];
-  const raw = value as Record<string, unknown>;
-  return STRUCTURE_CLONE_NODES.filter(node => {
-    const item = raw[node];
-    if (Array.isArray(item)) return item.length > 0;
-    return !!item && typeof item === "object" && Object.keys(item as object).length > 0;
-  });
-}
+type CloneNode = Exclude<keyof IguardStructureSource, "guide">;
 
 export function buildStructureClonePayload(
   source: IguardStructureSource,
-  makeId: CloneIdFactory,
+  makeId: (node: CloneNode) => string,
 ): Record<string, unknown> {
-  const payload: Record<string, unknown> = {};
+  const nodes: Record<CloneNode, Record<string, unknown>> = {
+    schedule: {}, segments: {}, posts: {}, movements: {}, seating: {}, meals: {},
+  };
   const blockIds = new Map<string, string>();
   const segmentIds = new Map<string, string>();
   const postIds = new Map<string, string>();
 
   Object.entries(source.schedule || {}).forEach(([oldId, block]) => {
-    const id = makeId("schedule", oldId);
+    const id = makeId("schedule");
     blockIds.set(oldId, id);
-    payload[`schedule/${id}`] = {
+    nodes.schedule[id] = {
       day: block.day,
       start: block.start,
       ...(block.end ? { end: block.end } : {}),
@@ -62,9 +43,9 @@ export function buildStructureClonePayload(
   Object.entries(source.segments || {}).forEach(([oldId, segment]) => {
     const blockId = blockIds.get(segment.blockId);
     if (!blockId) return;
-    const id = makeId("segments", oldId);
+    const id = makeId("segments");
     segmentIds.set(oldId, id);
-    payload[`segments/${id}`] = {
+    nodes.segments[id] = {
       blockId,
       order: segment.order,
       label: segment.label,
@@ -74,9 +55,9 @@ export function buildStructureClonePayload(
   });
 
   Object.entries(source.posts || {}).forEach(([oldId, post]) => {
-    const id = makeId("posts", oldId);
+    const id = makeId("posts");
     postIds.set(oldId, id);
-    payload[`posts/${id}`] = {
+    nodes.posts[id] = {
       name: post.name,
       ...(post.area ? { area: post.area } : {}),
       source: "cloned",
@@ -95,7 +76,7 @@ export function buildStructureClonePayload(
     const slot = (nextSlot.get(base) || 0) + 1;
     nextSlot.set(base, slot);
     const assignee = actor ? `actor${slot}` : `tbd${slot}`;
-    payload[`movements/${base}__${assignee}`] = {
+    nodes.movements[`${base}__${assignee}`] = {
       segmentId,
       blockId,
       postId,
@@ -108,9 +89,9 @@ export function buildStructureClonePayload(
     };
   });
 
-  Object.entries(source.seating || {}).forEach(([oldId, seating]) => {
-    const id = makeId("seating", oldId);
-    payload[`seating/${id}`] = {
+  Object.values(source.seating || {}).forEach(seating => {
+    const id = makeId("seating");
+    nodes.seating[id] = {
       label: seating.label,
       day: seating.day,
       order: seating.order,
@@ -122,9 +103,9 @@ export function buildStructureClonePayload(
     };
   });
 
-  Object.entries(source.meals || {}).forEach(([oldId, meal]) => {
-    const id = makeId("meals", oldId);
-    payload[`meals/${id}`] = {
+  Object.values(source.meals || {}).forEach(meal => {
+    const id = makeId("meals");
+    nodes.meals[id] = {
       label: meal.label,
       day: meal.day,
       slot: meal.slot,
@@ -133,8 +114,8 @@ export function buildStructureClonePayload(
     };
   });
 
-  if (Array.isArray(source.guide) && source.guide.length > 0) {
-    payload.guide = source.guide.filter(item => typeof item === "string");
-  }
+  const payload: Record<string, unknown> = Object.fromEntries(Object.entries(nodes).filter(([, records]) => Object.keys(records).length > 0));
+  const guide = Array.isArray(source.guide) ? source.guide.filter(item => typeof item === "string") : [];
+  if (guide.length > 0) payload.guide = guide;
   return payload;
 }
