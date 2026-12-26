@@ -2,7 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applicationDraft } from "@/features/retreatApplication/application";
 import { eventFields, paymentAccountField } from "@/features/retreatApplication/forms";
-import { decryptInsuranceNumber, encryptInsuranceNumber, readInsurancePrivateKey } from "@/features/retreatApplication/insuranceCrypto";
+import { encryptInsuranceNumber } from "@/features/retreatApplication/insuranceCrypto";
 import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
 
 vi.mock("server-only", () => ({}));
@@ -66,6 +66,7 @@ describe("온라인 수련회 신청 접수", () => {
     storage.set(formPath, form);
     authenticate.mockReset();
     vi.stubEnv("RETREAT_INSURANCE_ENABLED", undefined);
+    vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", undefined);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-10T09:00:00+09:00"));
   });
@@ -153,16 +154,21 @@ describe("온라인 수련회 신청 접수", () => {
     expect(storage.size).toBe(1);
   });
 
-  it("승인된 신청서의 보험 동의와 암호문만 저장하고 제출 자료는 지정된 담당자에게만 준다", async () => {
+  it("승인된 신청서에서 동의한 암호문만 저장하고 수련회 행정팀에만 복호화한 번호를 준다", async () => {
     const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
     const scope = { retreatId: "sample", formId, id };
-    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify({
-      ...scope, exporterUid: "authorized-exporter", insurer: "가상 보험사", retainedUntil: "2026-08-01T00:00:00Z",
-      spki: publicKey.export({ type: "spki", format: "der" }).toString("base64"),
-    }));
+    const approvedForm = { retreatId: "sample", formId, insurer: "가상 보험사", retainedUntil: "2026-08-01T00:00:00Z" };
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify(approvedForm));
     expect(insuranceSettings("sample", formId)).toBeNull();
     vi.stubEnv("RETREAT_INSURANCE_ENABLED", "true");
+    expect(insuranceSettings("sample", formId)).toBeNull();
+    vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify({ ...approvedForm, spki: "other-key" }));
+    expect(insuranceSettings("sample", formId)).toBeNull();
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", JSON.stringify(approvedForm));
     const publicSettings = insuranceSettings("sample", formId)!.publicKey;
+    expect(publicSettings.spki).toBe(publicKey.export({ type: "spki", format: "der" }).toString("base64"));
+    expect(await getPublishedForm("sample", formId)).not.toHaveProperty("privateKey");
     expect(insuranceSettings("sample", otherFormId)).toBeNull();
     const example = "000000-0000000";
     const encrypted = await encryptInsuranceNumber(example, publicSettings, scope);
@@ -182,34 +188,67 @@ describe("온라인 수련회 신청 접수", () => {
     });
     expect(JSON.stringify(storage.get(responsePath))).not.toContain(example);
 
-    const makeExport = () => new Request("https://app.example/api/retreat-applications/insurance-export", {
+    const makeExport = (payload: Record<string, unknown> = {}) => new Request("https://app.example/api/retreat-applications/insurance-export", {
       method: "POST",
       headers: { "content-type": "application/json", authorization: "Bearer synthetic-token" },
-      body: JSON.stringify({ retreatId: "sample", formId }),
+      body: JSON.stringify({ retreatId: "sample", formId, ...payload }),
     });
-    authenticate.mockResolvedValue({ uid: "other-admin", roles: { semester: "superAdmin", retreat: "superAdmin" } });
-    expect((await exportInsurance(makeExport())).status).toBe(403);
+    const makePermission = () => new Request(`https://app.example/api/retreat-applications/insurance-export?retreatId=sample&formId=${formId}`, {
+      headers: { authorization: "Bearer synthetic-token" },
+    });
+    for (const retreat of ["superAdmin", "pastor", "leader", "none"]) {
+      authenticate.mockResolvedValue({ uid: "other-admin", roles: { semester: "adminTeam", retreat } });
+      expect(await (await exportPermission(makePermission())).json()).toEqual({ allowed: false });
+      expect((await exportInsurance(makeExport({ id }))).status).toBe(403);
+      expect((await exportInsurance(makeExport())).status).toBe(403);
+    }
     expect(storage.get(formPath)).not.toHaveProperty("insuranceExports");
-    authenticate.mockResolvedValue({ uid: "authorized-exporter", roles: { semester: "none", retreat: "none" } });
-    expect((await exportInsurance(makeExport())).status).toBe(403);
-    authenticate.mockResolvedValue({ uid: "authorized-exporter", roles: { semester: "adminTeam", retreat: "adminTeam" } });
+    expect(storage.get(formPath)).not.toHaveProperty("insuranceViews");
+
+    authenticate.mockResolvedValue({ uid: "retreat-admin", roles: { semester: "none", retreat: "adminTeam" } });
+    expect(await (await exportPermission(makePermission())).json()).toEqual({ allowed: true });
+    expect((await exportInsurance(makeExport({ id, formId: otherFormId }))).status).toBe(403);
+    expect((await exportInsurance(makeExport({ id: null }))).status).toBe(400);
+    expect((await exportInsurance(makeExport({ id: otherFormId }))).status).toBe(404);
+    const savedResponse = storage.get(responsePath) as Record<string, unknown>;
+    storage.set(responsePath, { ...savedResponse, consent: false });
+    expect((await exportInsurance(makeExport({ id }))).status).toBe(404);
+    storage.set(responsePath, savedResponse);
+    storage.set(`retreatsPrivate/sample/applicationResponses/${formId}/${otherFormId}`, savedResponse);
+    expect((await exportInsurance(makeExport({ id: otherFormId }))).status).toBe(409);
+    storage.delete(`retreatsPrivate/sample/applicationResponses/${formId}/${otherFormId}`);
+    expect(storage.get(formPath)).not.toHaveProperty("insuranceViews");
+
+    storage.set(formPath, { ...form, open: false });
+    const revealed = await exportInsurance(makeExport({ id }));
+    expect(revealed.status).toBe(200);
+    expect(revealed.headers.get("cache-control")).toContain("no-store");
+    expect(await revealed.json()).toEqual({ number: example });
+    expect(storage.get(formPath)).toMatchObject({
+      insuranceViews: expect.objectContaining({ [Object.keys((storage.get(formPath) as { insuranceViews: object }).insuranceViews)[0]]: {
+        actorUid: "retreat-admin", requestedAt: Date.now(), responseId: id,
+      } }),
+    });
+
     const result = await exportInsurance(makeExport());
     expect(result.status).toBe(200);
     expect(result.headers.get("cache-control")).toContain("no-store");
-    expect(await result.json()).toEqual({ rows: [{ id, name: "예시학생", encrypted }] });
+    expect(await result.json()).toEqual({ rows: [{ id, name: "예시학생", number: example }] });
     expect(storage.get(formPath)).toMatchObject({
       insuranceExports: expect.objectContaining({ [Object.keys((storage.get(formPath) as { insuranceExports: object }).insuranceExports)[0]]: {
-        actorUid: "authorized-exporter", requestedAt: Date.now(), count: 1,
+        actorUid: "retreat-admin", requestedAt: Date.now(), count: 1,
       } }),
     });
     expect(JSON.stringify(storage.get(formPath))).not.toContain(example);
-    const key = await readInsurancePrivateKey(privateKey.export({ type: "pkcs8", format: "pem" }).toString());
-    await expect(decryptInsuranceNumber(key, encrypted.ciphertext, scope)).resolves.toBe(example);
-    await expect(decryptInsuranceNumber(key, encrypted.ciphertext, { ...scope, formId: otherFormId })).rejects.toThrow();
+    expect(storage.get(responsePath)).toEqual(savedResponse);
 
+    const savedForm = storage.get(formPath) as Record<string, unknown>;
+    storage.set(formPath, { ...savedForm, deleted: true });
+    expect((await exportInsurance(makeExport({ id }))).status).toBe(403);
+    storage.set(formPath, savedForm);
     vi.setSystemTime(new Date("2026-08-01T00:00:00Z"));
     expect((await exportInsurance(makeExport())).status).toBe(403);
-    const expired = await exportPermission(new Request(`https://app.example/api/retreat-applications/insurance-export?retreatId=sample&formId=${formId}`));
+    const expired = await exportPermission(makePermission());
     expect(await expired.json()).toEqual({ allowed: false });
   });
 });

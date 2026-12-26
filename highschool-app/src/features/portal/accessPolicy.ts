@@ -308,6 +308,10 @@ export function canSeeSensitiveRetreat(roles: MinistryRoles): boolean {
   return RETREAT_CAPS[roles.retreat].sensitive;
 }
 
+export function canViewRetreatInsuranceNumbers(roles: MinistryRoles): boolean {
+  return roles.retreat === "adminTeam";
+}
+
 export function canCreateRetreat(roles: MinistryRoles): boolean {
   return RETREAT_CAPS[roles.retreat].createRetreat;
 }
