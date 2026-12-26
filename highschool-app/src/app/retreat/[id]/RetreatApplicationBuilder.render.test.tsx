@@ -63,46 +63,53 @@ function fillRegistrationFees(form: HTMLElement) {
   }
 }
 
-it("생성할 때 두 달에 걸쳐 날짜를 선택하고, 해제한 날짜는 저장하지 않는다", async () => {
+it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범위를 저장한다", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2027, 0, 15, 12));
   renderBuilder();
   const form = screen.getByRole("form", { name: "신청서 만들기" });
   const create = within(form);
   fireEvent.submit(form);
-  expect(screen.getByRole("alert")).toHaveTextContent("달력에서 일정 날짜를 한 개 이상");
+  expect(screen.getByRole("alert")).toHaveTextContent("달력에서 일정의 시작일과 종료일");
   for (const { key, label } of [...eventFields, paymentAccountField]) {
     if (key !== "dates") fireEvent.change(create.getByLabelText(label), { target: { value: `예시 ${label}` } });
   }
   fireEvent.click(create.getByRole("button", { name: "일정 날짜 선택" }));
   const calendar = within(create.getByRole("region", { name: "일정 달력" }));
   fireEvent.click(calendar.getByRole("button", { name: "2027년 1월 30일" }));
+  expect(calendar.getByRole("button", { name: "완료" })).toBeDisabled();
+  expect(create.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("2027. 1. 30. ~ 종료일 선택");
   fireEvent.click(calendar.getByRole("button", { name: "다음 달" }));
   fireEvent.click(calendar.getByRole("button", { name: "2027년 2월 2일" }));
-  fireEvent.click(calendar.getByRole("button", { name: "2027년 2월 1일" }));
+  expect(calendar.getByRole("button", { name: "2027년 2월 1일" })).toHaveAttribute("aria-pressed", "true");
   expect(calendar.getByRole("button", { name: "2027년 2월 2일" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(calendar.getByRole("button", { name: "2027년 2월 2일 선택 해제" }));
-  expect(calendar.getByRole("button", { name: "2027년 2월 2일" })).toHaveAttribute("aria-pressed", "false");
+  expect(calendar.getByRole("button", { name: "2027년 2월 3일" })).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(calendar.getByRole("button", { name: "완료" }));
+  expect(create.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("2027. 1. 30. ~ 2027. 2. 2.");
   fillRegistrationFees(form);
   fireEvent.submit(form);
 
   await waitFor(() => expect(mock.update).toHaveBeenCalledWith(
     expect.stringMatching(/^retreatsPrivate\/sample\/applicationForms\//),
     expect.objectContaining({
-      dates: "2027-01-30,2027-02-01", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
+      dates: "2027-01-30~2027-02-02", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
       secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
     }),
   ));
-  await waitFor(() => expect(screen.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent(/^날짜 선택$/));
+  await waitFor(() => expect(screen.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("시작일 ~ 종료일"));
 });
 
-it("레거시 일정 텍스트를 확인하고 선택한 날짜로 수정한 뒤 다시 열면 표시한다", async () => {
+it("레거시 일정에서 선택을 취소하면 복원하고 기간을 저장한 뒤 다시 열면 범위를 표시한다", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2027, 0, 15, 12));
   renderBuilder();
   fireEvent.click(screen.getByRole("button", { name: "수정" }));
   const edit = screen.getByRole("form", { name: "신청서 수정" });
+  expect(within(edit).getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("예시 일정");
+  fireEvent.click(within(edit).getByRole("button", { name: "일정 날짜 선택" }));
+  const firstChoice = within(edit).getByRole("button", { name: "2027년 1월 28일" });
+  fireEvent.click(firstChoice);
+  fireEvent.keyDown(firstChoice, { key: "Escape" });
   expect(within(edit).getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("예시 일정");
   fireEvent.click(within(edit).getByRole("button", { name: "일정 날짜 선택" }));
   const calendar = within(edit).getByRole("region", { name: "일정 달력" });
@@ -111,7 +118,7 @@ it("레거시 일정 텍스트를 확인하고 선택한 날짜로 수정한 뒤
   expect(within(edit).getByText("예시 1차 등록기간")).toBeVisible();
   fillRegistrationFees(edit);
   fireEvent.submit(edit);
-  await waitFor(() => expect(stored.dates).toBe("2027-01-26,2027-01-28"));
+  await waitFor(() => expect(stored.dates).toBe("2027-01-26~2027-01-28"));
   await waitFor(() => expect(screen.getByRole("button", { name: "수정" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "수정" }));
   const reopened = within(screen.getByRole("form", { name: "신청서 수정" }));
@@ -120,7 +127,7 @@ it("레거시 일정 텍스트를 확인하고 선택한 날짜로 수정한 뒤
   expect(firstRound.getByRole("textbox", { name: "회비 (원)" })).toHaveValue("75000");
   fireEvent.click(reopened.getByRole("button", { name: "일정 날짜 선택" }));
   expect(reopened.getByRole("button", { name: "2027년 1월 26일" })).toHaveAttribute("aria-pressed", "true");
-  expect(reopened.getByRole("button", { name: "2027년 1월 27일" })).toHaveAttribute("aria-pressed", "false");
+  expect(reopened.getByRole("button", { name: "2027년 1월 27일" })).toHaveAttribute("aria-pressed", "true");
   expect(reopened.getByRole("button", { name: "2027년 1월 28일" })).toHaveAttribute("aria-pressed", "true");
 });
 

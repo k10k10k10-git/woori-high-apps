@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { CalendarBlank, CaretLeft, CaretRight } from "@phosphor-icons/react";
-import { formatApplicationDates, readApplicationDates } from "@/features/retreatApplication/dates";
+import { formatApplicationDates, readApplicationDateRange, readApplicationDates } from "@/features/retreatApplication/dates";
 import { DAYS_OF_WEEK, getCalendarCells, toYMD } from "@/lib/dateFormat";
 
 function dateLabel(date: string) {
@@ -10,34 +10,40 @@ function dateLabel(date: string) {
   return `${year}년 ${month}월 ${day}일`;
 }
 
-export default function RetreatApplicationDatePicker({ initialValue = "", max, name = "dates", label = "일정", multiple = true }: {
+export default function RetreatApplicationDatePicker({ initialValue = "", name = "dates", label = "일정", single = false }: {
   initialValue?: string;
-  max: number;
   name?: string;
   label?: string;
-  multiple?: boolean;
+  single?: boolean;
 }) {
   const calendarId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
-  const [dates, setDates] = useState(() => readApplicationDates(initialValue));
-  const [month, setMonth] = useState(() => dates?.[0] ? new Date(`${dates[0]}T00:00:00`) : new Date());
+  const [value, setValue] = useState(initialValue);
+  const [pendingStart, setPendingStart] = useState("");
+  const range = single ? null : readApplicationDateRange(value);
+  const [month, setMonth] = useState(() => {
+    const initial = range?.[0] ?? readApplicationDates(initialValue)?.[0];
+    return initial ? new Date(`${initial}T00:00:00`) : new Date();
+  });
   const [open, setOpen] = useState(false);
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
-  const value = dates?.join(",") ?? initialValue;
-  const isFull = multiple && dates !== null && !!dates.length && value.length + 11 > max;
-  const summary = dates && dates.length > 3
-    ? `${formatApplicationDates(dates.slice(0, 3).join(","))} 외 ${dates.length - 3}일`
-    : formatApplicationDates(value);
+  const start = pendingStart || range?.[0];
+  const end = pendingStart ? undefined : range?.[1];
+  const summary = pendingStart ? `${formatApplicationDates(pendingStart)} ~ 종료일 선택` : formatApplicationDates(value);
 
-  function toggle(date: string) {
-    setDates(current => {
-      if (current?.includes(date)) return current.filter(day => day !== date);
-      if (!multiple) return [date];
-      const next = [...(current ?? []), date].sort();
-      return next.join(",").length <= max ? next : current;
-    });
-    if (!multiple) closeCalendar();
+  function selectDate(date: string) {
+    if (single) {
+      setValue(value === date ? "" : date);
+      closeCalendar();
+      return;
+    }
+    if (!pendingStart) {
+      setPendingStart(date);
+      return;
+    }
+    setValue([pendingStart, date].sort().join("~"));
+    setPendingStart("");
   }
 
   function changeMonth(offset: number) {
@@ -46,6 +52,7 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max, n
 
   function closeCalendar() {
     setOpen(false);
+    setPendingStart("");
     trigger.current?.focus();
   }
 
@@ -56,12 +63,12 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max, n
     }
   }}>
     <legend className="block text-[19px] font-semibold">{label}</legend>
-    <input type="hidden" name={name} value={value} />
+    <input type="hidden" name={name} value={pendingStart ? "" : value} />
     <button ref={trigger} type="button" className="input flex items-center justify-between gap-2 text-left"
-      aria-label={multiple ? `${label} 날짜 선택` : `${label} 선택`} aria-describedby={summary ? `${calendarId}-summary` : undefined}
+      aria-label={single ? `${label} 선택` : `${label} 날짜 선택`} aria-describedby={summary ? `${calendarId}-summary` : undefined}
       aria-expanded={open} aria-controls={open ? calendarId : undefined}
-      onClick={() => setOpen(value => !value)}>
-      <span id={`${calendarId}-summary`} className="min-w-0 truncate">{summary || "날짜 선택"}</span>
+      onClick={() => open ? closeCalendar() : setOpen(true)}>
+      <span id={`${calendarId}-summary`} className="min-w-0 truncate">{summary || (single ? "날짜 선택" : "시작일 ~ 종료일")}</span>
       <CalendarBlank aria-hidden="true" className="shrink-0" size={20} />
     </button>
     {open && <section id={calendarId} aria-label={`${label} 달력`}
@@ -75,34 +82,28 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max, n
           <CaretRight aria-hidden="true" size={18} />
         </button>
       </div>
+      {!single && <p aria-live="polite" className="text-sm text-[var(--color-text-secondary)]">
+        {pendingStart ? "종료일을 선택해 주세요." : "시작일을 누른 뒤 종료일을 선택해 주세요."}
+      </p>}
       <div className="grid grid-cols-7 gap-1 text-center">
         {DAYS_OF_WEEK.map(day => <span key={day} aria-hidden="true" className="py-1 text-xs font-semibold">{day}</span>)}
         {getCalendarCells(year, monthIndex).map((day, index) => {
           if (day === null) return <span key={`blank-${index}`} aria-hidden="true" />;
           const date = toYMD(new Date(year, monthIndex, day));
-          const selected = dates?.includes(date) ?? false;
+          const endpoint = single ? value === date : date === start || date === end;
+          const inside = !!(start && end && start < date && date < end);
           return <button type="button" key={date} aria-label={dateLabel(date)}
-            aria-pressed={selected} disabled={isFull && !selected}
-            className={`h-10 rounded-md text-sm font-semibold disabled:opacity-40 ${selected
+            aria-pressed={endpoint || inside}
+            className={`h-10 rounded-md text-sm font-semibold ${endpoint
               ? "bg-[var(--color-primary)] text-[var(--color-primary-contrast)]"
-              : "hover:bg-[var(--color-surface-hover)]"}`} onClick={() => toggle(date)}>{day}</button>;
+              : inside ? "bg-[var(--color-success-bg)] text-[var(--color-success)]"
+                : "hover:bg-[var(--color-surface-hover)]"}`} onClick={() => selectDate(date)}>{day}</button>;
         })}
       </div>
-      {dates === null && <p className="text-sm text-[var(--color-text-secondary)]">
-        기존 일정은 {initialValue}입니다. 날짜를 선택하면 새 일정으로 바뀝니다.
+      {!single && !range && value && <p className="text-sm text-[var(--color-text-secondary)]">
+        기존 일정은 {formatApplicationDates(value)}입니다. 시작일과 종료일을 고르면 새 일정으로 바뀝니다.
       </p>}
-      {multiple && !!dates?.length && <ul aria-label="선택한 날짜" className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5">
-        {dates.map(date => <li key={date}>
-          <button type="button" className="btn-secondary btn-sm" aria-label={`${dateLabel(date)} 선택 해제`} onClick={() => {
-            toggle(date);
-            trigger.current?.focus();
-          }}>
-            {formatApplicationDates(date)} <span aria-hidden="true">×</span>
-          </button>
-        </li>)}
-      </ul>}
-      {isFull && <p role="status" className="text-sm">선택할 수 있는 날짜 수에 도달했습니다.</p>}
-      {multiple && <button type="button" className="btn-secondary" onClick={closeCalendar}>완료</button>}
+      {!single && <button type="button" className="btn-secondary" disabled={!!pendingStart || !value} onClick={closeCalendar}>완료</button>}
     </section>}
   </fieldset>;
 }
