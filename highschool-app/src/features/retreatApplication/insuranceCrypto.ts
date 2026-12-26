@@ -7,7 +7,7 @@ export type InsurancePublicKey = {
 
 export type InsuranceCiphertext = { keyId: string; ciphertext: string; consent: true };
 export type SavedInsurance = InsuranceCiphertext & { consentedAt: number };
-export type InsuranceRow = { id: string; name: string; encrypted: InsuranceCiphertext };
+export type InsuranceRow = { id: string; name: string; number: string };
 export type InsuranceRecordScope = { retreatId: string; formId: string; id: string };
 
 export const residentNumberPattern = /^\d{6}-\d{7}$/;
@@ -27,7 +27,7 @@ export function readInsuranceCiphertext(value: unknown): InsuranceCiphertext | n
   return { consent: true, keyId: entry.keyId, ciphertext: entry.ciphertext };
 }
 
-const label = (scope: InsuranceRecordScope) =>
+export const insuranceRecordLabel = (scope: InsuranceRecordScope) =>
   new TextEncoder().encode(JSON.stringify(["retreat-insurance-v1", scope.retreatId, scope.formId, scope.id]));
 
 const decodeBase64 = (value: string) => Uint8Array.from(atob(value), char => char.charCodeAt(0));
@@ -38,32 +38,8 @@ export async function encryptInsuranceNumber(number: string, config: InsurancePu
   const key = await crypto.subtle.importKey("spki", decodeBase64(config.spki), keyAlgorithm, false, ["encrypt"]);
   const bytes = new TextEncoder().encode(number);
   try {
-    const ciphertext = await crypto.subtle.encrypt({ name: keyAlgorithm.name, label: label(scope) }, key, bytes);
+    const ciphertext = await crypto.subtle.encrypt({ name: keyAlgorithm.name, label: insuranceRecordLabel(scope) }, key, bytes);
     return { consent: true, keyId: config.keyId, ciphertext: btoa(String.fromCharCode(...new Uint8Array(ciphertext))) };
-  } finally {
-    bytes.fill(0);
-  }
-}
-
-export async function readInsurancePrivateKey(pem: string) {
-  const body = pem.trim().match(/^-----BEGIN PRIVATE KEY-----\s+([A-Za-z0-9+/=\s]+)\s+-----END PRIVATE KEY-----$/)?.[1];
-  if (!body) throw new Error("교회에서 보관하는 PKCS#8 개인키 파일을 선택해 주세요.");
-  const bytes = decodeBase64(body.replace(/\s/g, ""));
-  try {
-    return await crypto.subtle.importKey("pkcs8", bytes, keyAlgorithm, false, ["decrypt"]);
-  } finally {
-    bytes.fill(0);
-  }
-}
-
-export async function decryptInsuranceNumber(key: CryptoKey, ciphertext: string, scope: InsuranceRecordScope) {
-  const bytes = new Uint8Array(await crypto.subtle.decrypt(
-    { name: keyAlgorithm.name, label: label(scope) }, key, decodeBase64(ciphertext),
-  ));
-  try {
-    const number = new TextDecoder().decode(bytes);
-    if (!residentNumberPattern.test(number)) throw new Error("보험 번호 형식을 확인할 수 없습니다.");
-    return number;
   } finally {
     bytes.fill(0);
   }
