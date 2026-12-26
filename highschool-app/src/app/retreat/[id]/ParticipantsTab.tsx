@@ -621,7 +621,7 @@ export default function ParticipantsTab({ retreat }: Props) {
           {isDesktop && (
           <table className="retreat-roster-desktop w-full text-sm" style={{ minWidth: 900 }}>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-100/80 text-[length:var(--role-meta,11px)] font-semibold tracking-wide text-slate-500">
+              <tr className="border-b border-slate-200 bg-slate-100/80 text-[length:var(--role-meta)] font-semibold tracking-wide text-slate-500">
                 <th colSpan={5} className="px-4 py-2 text-left">신청자 정보</th>
                 <th colSpan={2} className="border-l-2 border-slate-200 bg-blue-50/70 px-4 py-2 text-left text-blue-700">연락처</th>
                 <th className="border-l-2 border-slate-200 px-4 py-2 text-left">접수 정보</th>

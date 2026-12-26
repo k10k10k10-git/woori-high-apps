@@ -137,7 +137,7 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                 <details className="group rounded-lg border border-slate-100 bg-slate-50">
                   <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-slate-600 marker:hidden">
                     <span>자동배정 조건</span>
-                    <span className="flex items-center gap-2 text-[length:var(--role-meta,11px)] font-normal text-slate-400">
+                    <span className="flex items-center gap-2 text-[length:var(--role-meta)] font-normal text-slate-400">
                       {s.avoidPairs?.trim() && <span>분리 조건 있음</span>}
                       {s.pinnedFront?.trim() && <span>맨앞 고정 있음</span>}
                       <span className="group-open:hidden">펼치기 ▾</span>
@@ -158,7 +158,7 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                         />
                         <button onClick={() => applyRowPattern(s)} className="btn-secondary btn-sm">열 패턴 적용</button>
                       </div>
-                      <p className="mt-1 text-[length:var(--role-meta,11px)] text-slate-400">입력한 숫자대로 앞열부터 조를 나눕니다. 예: 4*4는 4개 조씩 4열입니다.</p>
+                      <p className="mt-1 text-[length:var(--role-meta)] text-slate-400">입력한 숫자대로 앞열부터 조를 나눕니다. 예: 4*4는 4개 조씩 4열입니다.</p>
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-slate-500 block mb-1">붙이면 안 되는 조</label>
@@ -169,7 +169,7 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                         onChange={e => setAvoidInputs(p => ({ ...p, [s.id]: e.target.value }))}
                         onBlur={() => saveAvoidPairs(s)}
                       />
-                      <p className="mt-1 text-[length:var(--role-meta,11px)] text-slate-400">공정배정 시 같은 열에 들어가지 않도록 최대한 분리합니다.</p>
+                      <p className="mt-1 text-[length:var(--role-meta)] text-slate-400">공정배정 시 같은 열에 들어가지 않도록 최대한 분리합니다.</p>
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-slate-500 block mb-1">맨앞 고정 조</label>
@@ -188,7 +188,7 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <span className="text-sm font-medium text-slate-600">{z.name} <span className="text-xs text-slate-400">· {(z.groupIds || []).length}개 조</span></span>
                       <div className="flex items-center gap-2">
-                        <label className="flex items-center gap-1 text-[length:var(--role-meta,11px)] text-slate-400">
+                        <label className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-400">
                           자리 점수
                           <input
                             className="h-10 w-20 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-600 outline-none focus:border-violet-300"

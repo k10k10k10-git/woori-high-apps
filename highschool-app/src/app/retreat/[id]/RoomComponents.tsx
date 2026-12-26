@@ -76,12 +76,12 @@ export function RoomUnassignedBySection({ unassigned, students, cellColors, unas
     <div className="space-y-2">
       {sections.map(sec => (
         <div key={`${sec.bu}-${sec.grade}-${sec.cls}`}>
-          <div className="text-[length:var(--role-meta,10px)] font-semibold text-slate-400 mb-1 flex items-center gap-1">
+          <div className="text-[length:var(--role-meta)] font-semibold text-slate-400 mb-1 flex items-center gap-1">
             {sec.isStaff ? (
-              <span className="inline-block px-1 rounded text-[length:var(--role-meta,10px)] font-semibold bg-blue-100 text-blue-700">스탭</span>
+              <span className="inline-block px-1 rounded text-[length:var(--role-meta)] font-semibold bg-blue-100 text-blue-700">스탭</span>
             ) : (
               <>
-                <span className={`inline-block px-1 rounded text-[length:var(--role-meta,10px)] font-semibold ${sec.bu === "1부" ? "bg-green-100 text-green-700" : sec.bu === "2부" ? "bg-purple-100 text-purple-700" : "bg-yellow-100 text-yellow-700"}`}>{sec.bu}</span>
+                <span className={`inline-block px-1 rounded text-[length:var(--role-meta)] font-semibold ${sec.bu === "1부" ? "bg-green-100 text-green-700" : sec.bu === "2부" ? "bg-purple-100 text-purple-700" : "bg-yellow-100 text-yellow-700"}`}>{sec.bu}</span>
                 {sec.grade > 0 && <span>{sec.grade}학년</span>}
                 {sec.cls > 0 && <span>{sec.cls}반</span>}
               </>
@@ -133,7 +133,7 @@ function RoomTeacherChip({ teacher, onDragStart, onRemove }: {
     <div draggable={canEditRetreat} onDragStart={onDragStart}
       className={`drag-handle border rounded px-1.5 py-0.5 text-xs flex items-center gap-1 cursor-grab hover:shadow-sm transition-[border-color,box-shadow,background-color,color] select-none ${statusCls}`}>
       <span className="inline-flex items-center gap-1"><ChalkboardTeacher aria-hidden="true" size={13} weight="bold" />{teacher.name}</span>
-      {teacher.status !== "전참" && <span className="text-[length:var(--role-meta,10px)] opacity-75">({teacher.status})</span>}
+      {teacher.status !== "전참" && <span className="text-[length:var(--role-meta)] opacity-75">({teacher.status})</span>}
       {onRemove && (
         <button onClick={e => { e.stopPropagation(); onRemove(); }}
           className="compact-icon-control -m-2 ml-0 opacity-60 hover:opacity-100" aria-label={`${teacher.name} 제거`}><X aria-hidden="true" size={12} weight="bold" /></button>
@@ -226,7 +226,7 @@ export function RoomCard({ room, students, cellColors, studentCandidateIds, allT
       <div className="flex items-center justify-between mb-2">
         <div>
           <span className="font-bold text-slate-800">{roomLabel(room)}</span>
-          <span className={`tag ${room.type === "남" ? "tag-blue" : "tag-red"} ml-1.5 text-[length:var(--role-meta,10px)]`}>{room.type}</span>
+          <span className={`tag ${room.type === "남" ? "tag-blue" : "tag-red"} ml-1.5 text-[length:var(--role-meta)]`}>{room.type}</span>
         </div>
         <div className="flex items-center gap-1">
           <span className={`text-xs font-medium ${isFull ? "text-orange-500" : "text-slate-400"}`}>
@@ -247,7 +247,7 @@ export function RoomCard({ room, students, cellColors, studentCandidateIds, allT
       {editing && (
         <div className="mb-2 space-y-2">
           <div className="flex min-w-0 items-center gap-1.5 rounded-md bg-slate-50 px-2 py-1">
-            <label className="shrink-0 text-[length:var(--role-meta,11px)] font-medium text-slate-500 whitespace-nowrap" htmlFor={`room-capacity-${room.id}`}>방 정원</label>
+            <label className="shrink-0 text-[length:var(--role-meta)] font-medium text-slate-500 whitespace-nowrap" htmlFor={`room-capacity-${room.id}`}>방 정원</label>
             <input
               id={`room-capacity-${room.id}`}
               className="input !h-10 !w-16 shrink-0 px-1 py-0 text-center text-xs"
@@ -262,9 +262,9 @@ export function RoomCard({ room, students, cellColors, studentCandidateIds, allT
                 if (event.key === "Escape") closeEditing();
               }}
             />
-            <span className="shrink-0 text-[length:var(--role-meta,11px)] text-slate-400">명</span>
-            <button type="button" className="btn-secondary !h-10 shrink-0 whitespace-nowrap px-3 py-0 text-[length:var(--role-meta,11px)]" onClick={() => void saveCapacity()}>변경</button>
-            <span className="ml-auto shrink-0 whitespace-nowrap text-[length:var(--role-meta,10px)] text-slate-400">현재 {occupancy}명</span>
+            <span className="shrink-0 text-[length:var(--role-meta)] text-slate-400">명</span>
+            <button type="button" className="btn-secondary !h-10 shrink-0 whitespace-nowrap px-3 py-0 text-[length:var(--role-meta)]" onClick={() => void saveCapacity()}>변경</button>
+            <span className="ml-auto shrink-0 whitespace-nowrap text-[length:var(--role-meta)] text-slate-400">현재 {occupancy}명</span>
           </div>
           <div className="relative">
             <input

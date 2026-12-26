@@ -384,39 +384,39 @@ export default function CueSheetImportPanel({ retreatId, schedule, staff, posts,
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-sm font-semibold text-slate-700">미리보기 &middot; {parsed.blocks.length}개</span>
             {Object.entries(parsed.dayCounts).map(([day, count]) => (
-              <span key={day} className="text-[length:var(--role-meta,11px)] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">{day}일차 {count}개</span>
+              <span key={day} className="text-[length:var(--role-meta)] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">{day}일차 {count}개</span>
             ))}
             {parsed.importStats.detailCount > 0 && (
-              <span className="text-[length:var(--role-meta,11px)] text-slate-600 bg-white border border-slate-200 rounded-full px-2 py-0.5">세부내용 {parsed.importStats.detailCount}개</span>
+              <span className="text-[length:var(--role-meta)] text-slate-600 bg-white border border-slate-200 rounded-full px-2 py-0.5">세부내용 {parsed.importStats.detailCount}개</span>
             )}
             {parsed.importStats.ownerCount > 0 && (
-              <span className="text-[length:var(--role-meta,11px)] text-slate-600 bg-white border border-slate-200 rounded-full px-2 py-0.5">담당 {parsed.importStats.ownerCount}개</span>
+              <span className="text-[length:var(--role-meta)] text-slate-600 bg-white border border-slate-200 rounded-full px-2 py-0.5">담당 {parsed.importStats.ownerCount}개</span>
             )}
             {parsed.importStats.noticeCount > 0 && (
-              <span className="text-[length:var(--role-meta,11px)] text-slate-600 bg-white border border-slate-200 rounded-full px-2 py-0.5">특이사항 {parsed.importStats.noticeCount}개</span>
+              <span className="text-[length:var(--role-meta)] text-slate-600 bg-white border border-slate-200 rounded-full px-2 py-0.5">특이사항 {parsed.importStats.noticeCount}개</span>
             )}
             {autoAssign && (
               <>
-                <span className="text-[length:var(--role-meta,11px)] text-sky-700 bg-sky-50 border border-sky-100 rounded-full px-2 py-0.5">구간 {parsed.importStats.segmentCount}개</span>
-                <span className="text-[length:var(--role-meta,11px)] text-sky-700 bg-sky-50 border border-sky-100 rounded-full px-2 py-0.5">예상 동선 {previewAutoAssignmentCount}건</span>
+                <span className="text-[length:var(--role-meta)] text-sky-700 bg-sky-50 border border-sky-100 rounded-full px-2 py-0.5">구간 {parsed.importStats.segmentCount}개</span>
+                <span className="text-[length:var(--role-meta)] text-sky-700 bg-sky-50 border border-sky-100 rounded-full px-2 py-0.5">예상 동선 {previewAutoAssignmentCount}건</span>
                 {parsed.importStats.tbdCount > 0 && (
-                  <span className="text-[length:var(--role-meta,11px)] text-amber-700 bg-amber-50 border border-amber-100 rounded-full px-2 py-0.5">담당 미정 {parsed.importStats.tbdCount}건</span>
+                  <span className="text-[length:var(--role-meta)] text-amber-700 bg-amber-50 border border-amber-100 rounded-full px-2 py-0.5">담당 미정 {parsed.importStats.tbdCount}건</span>
                 )}
               </>
             )}
             {leaderMap.size > 0 && (
-              <span className="text-[length:var(--role-meta,11px)] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">조장 큐싯 {leaderMap.size}개</span>
+              <span className="text-[length:var(--role-meta)] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">조장 큐싯 {leaderMap.size}개</span>
             )}
             {autoStaffPreview.drafts.length > 0 && (
-              <span className="text-[length:var(--role-meta,11px)] text-amber-700 bg-amber-50 border border-amber-100 rounded-full px-2 py-0.5">행정 명단에 없는 스탭 {autoStaffPreview.drafts.length}명(배정 제외)</span>
+              <span className="text-[length:var(--role-meta)] text-amber-700 bg-amber-50 border border-amber-100 rounded-full px-2 py-0.5">행정 명단에 없는 스탭 {autoStaffPreview.drafts.length}명(배정 제외)</span>
             )}
             {autoCreatePosts && autoPostPreview.drafts.length > 0 && (
-              <span className="text-[length:var(--role-meta,11px)] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">예상 신규 포스트 {autoPostPreview.drafts.length}개</span>
+              <span className="text-[length:var(--role-meta)] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-full px-2 py-0.5">예상 신규 포스트 {autoPostPreview.drafts.length}개</span>
             )}
             {autoApplyBusStaff && parsed.busDrafts.length > 0 && (
-              <span className="text-[length:var(--role-meta,11px)] text-orange-700 bg-orange-50 border border-orange-100 rounded-full px-2 py-0.5">버스 선탑/동승 {parsed.busDrafts.length}건</span>
+              <span className="text-[length:var(--role-meta)] text-orange-700 bg-orange-50 border border-orange-100 rounded-full px-2 py-0.5">버스 선탑/동승 {parsed.busDrafts.length}건</span>
             )}
-            {parsed.warnings.slice(0, 3).map((w, i) => <span key={i} className="text-[length:var(--role-meta,11px)] text-amber-700 bg-amber-50 border border-amber-100 rounded-full px-2 py-0.5">{w}</span>)}
+            {parsed.warnings.slice(0, 3).map((w, i) => <span key={i} className="text-[length:var(--role-meta)] text-amber-700 bg-amber-50 border border-amber-100 rounded-full px-2 py-0.5">{w}</span>)}
           </div>
           {preview.length > 0 && (
             <div className="space-y-1">
@@ -430,7 +430,7 @@ export default function CueSheetImportPanel({ retreatId, schedule, staff, posts,
               ))}
             </div>
           )}
-          <p className="mt-3 text-[length:var(--role-meta,11px)] text-slate-400 leading-relaxed">
+          <p className="mt-3 text-[length:var(--role-meta)] text-slate-400 leading-relaxed">
             초기 자료를 옮길 때만 사용하세요. 두 방식 모두 같은 시각의 블록 내용은 갱신하며, <strong>사이트에서 직접 만든 수동 배정은 유지합니다.</strong> 가져온 뒤에는 시간 블록·구간·담당자를 사이트에서 관리합니다. 새벽 일정(예: 2일차 00:30)은 전날 24시+ 표기(1일차 24:30)로 자동 정리됩니다.
           </p>
           <div className="flex justify-end gap-2 mt-2">

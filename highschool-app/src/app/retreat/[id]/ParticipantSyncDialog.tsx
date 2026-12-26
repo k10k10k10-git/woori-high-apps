@@ -79,7 +79,7 @@ export default function ParticipantSyncDialog({ plan, applying, onCancel, onAppl
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
-  return <div className="border-b border-r border-slate-200 p-3 last:border-r-0 sm:border-b-0"><span className="block text-[length:var(--role-meta,11px)] text-slate-500">{label}</span><strong className="mt-1 block text-xl tabular-nums text-slate-900">{value}명</strong></div>;
+  return <div className="border-b border-r border-slate-200 p-3 last:border-r-0 sm:border-b-0"><span className="block text-[length:var(--role-meta)] text-slate-500">{label}</span><strong className="mt-1 block text-xl tabular-nums text-slate-900">{value}명</strong></div>;
 }
 
 function Change({ label, value, tone }: { label: string; value: number; tone: "positive" | "neutral" | "danger" }) {

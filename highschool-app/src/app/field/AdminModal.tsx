@@ -80,7 +80,7 @@ export default function AdminModal({ onClose, retreats, locks, adminId }: AdminM
                       <div className="text-xs font-semibold text-slate-400">{retreat.year}년</div>
                       <div className="truncate text-sm font-bold text-slate-800">{retreat.name}</div>
                     </div>
-                    <span className={`shrink-0 rounded-full px-2 py-1 text-[length:var(--role-meta,11px)] font-semibold ${locked ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
+                    <span className={`shrink-0 rounded-full px-2 py-1 text-[length:var(--role-meta)] font-semibold ${locked ? "bg-emerald-100 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
                       {locked ? "🔒 잠금 중" : "공개"}
                     </span>
                   </div>

@@ -663,7 +663,7 @@ async function handleSave() {
           <div className="space-y-1.5">
             {teachers.filter(t => t.status === "부분참").map(t => (
               <div key={t.id} className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
-                <span className={`tag ${t.bu === "1부" ? "tag-green" : t.bu === "2부" ? "tag-purple" : "tag-blue"} text-[length:var(--role-meta,10px)]`}>{t.bu}</span>
+                <span className={`tag ${t.bu === "1부" ? "tag-green" : t.bu === "2부" ? "tag-purple" : "tag-blue"} text-[length:var(--role-meta)]`}>{t.bu}</span>
                 <span className="font-medium text-slate-700">{t.name}</span>
                 <span className="text-slate-500">{t.classKey}</span>
                 <span className={`tag ${STATUS_COLORS[getVisibleTeacherAttendanceLabel(t)]}`}>{getVisibleTeacherAttendanceLabel(t)}</span>

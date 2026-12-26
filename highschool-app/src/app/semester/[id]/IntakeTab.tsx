@@ -202,7 +202,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
             </span>
           </span>
           {/* 교사·스탭은 훈련 대상도, 보호자 연락처 대상도 아니다 - 빈 칸으로 두지 말고 아예 감춘다. */}
-          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[length:var(--role-meta,11px)] text-slate-500">
+          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[length:var(--role-meta)] text-slate-500">
             {!staffRow && <span>훈련 {trainingClass?.name ?? (app?.trainingOnly ? "신청" : "미신청")}</span>}
             <span>본인 {contact.phone || "-"}</span>
             {!staffRow && <span>보호자 {contact.parentPhone || "-"}</span>}
@@ -472,7 +472,7 @@ function IntakeModal({
                 ))}
               </select>
             </label>
-            <p className="mt-2 text-[length:var(--role-meta,11px)] leading-relaxed text-slate-500">
+            <p className="mt-2 text-[length:var(--role-meta)] leading-relaxed text-slate-500">
               교사·스탭은 훈련 대상이 아니라 지망 없이 사역팀에 바로 배정됩니다.
             </p>
           </div>
@@ -493,11 +493,11 @@ function IntakeModal({
               ))}
             </select>
           </label>
-          <p className="mt-2 text-[length:var(--role-meta,11px)] leading-relaxed text-emerald-800/80">
+          <p className="mt-2 text-[length:var(--role-meta)] leading-relaxed text-emerald-800/80">
             사역팀은 훈련을 신청해야 지원할 수 있습니다. 고3 2학기만 훈련 없이 사역팀을 신청할 수 있습니다.
           </p>
           {trainingClasses.length === 0 && (
-            <p className="mt-1 text-[length:var(--role-meta,11px)] text-amber-700">설정 탭의 훈련 관리에서 훈련 반을 먼저 만들어주세요.</p>
+            <p className="mt-1 text-[length:var(--role-meta)] text-amber-700">설정 탭의 훈련 관리에서 훈련 반을 먼저 만들어주세요.</p>
           )}
         </div>
 

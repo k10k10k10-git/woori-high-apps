@@ -163,12 +163,12 @@ export default function SiteRequestsPanel() {
                     className={`mb-1 w-full rounded-xl border px-3 py-3 text-left transition ${active ? "border-emerald-200 bg-emerald-50" : "border-transparent hover:bg-white"}`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`rounded-full px-2 py-1 text-[length:var(--role-meta,10px)] font-bold ${request.status === "resolved" ? "bg-slate-200 text-slate-600" : "bg-amber-100 text-amber-800"}`}>{request.status === "resolved" ? "해결" : "받은 요청"}</span>
-                      <span className="text-[length:var(--role-meta,10px)] text-slate-400">{new Date(request.createdAt).toLocaleDateString("ko-KR")}</span>
+                      <span className={`rounded-full px-2 py-1 text-[length:var(--role-meta)] font-bold ${request.status === "resolved" ? "bg-slate-200 text-slate-600" : "bg-amber-100 text-amber-800"}`}>{request.status === "resolved" ? "해결" : "받은 요청"}</span>
+                      <span className="text-[length:var(--role-meta)] text-slate-400">{new Date(request.createdAt).toLocaleDateString("ko-KR")}</span>
                     </div>
                     <p className="mt-2 truncate text-sm font-bold text-slate-900">{request.title}</p>
                     <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500">{request.description}</p>
-                    <p className="mt-2 truncate text-[length:var(--role-meta,10px)] text-slate-400">{request.anonymous ? "익명" : request.reporterName || "이름 미확인"} · {request.category}</p>
+                    <p className="mt-2 truncate text-[length:var(--role-meta)] text-slate-400">{request.anonymous ? "익명" : request.reporterName || "이름 미확인"} · {request.category}</p>
                   </button>
                 );
               })}
@@ -183,7 +183,7 @@ export default function SiteRequestsPanel() {
             <article>
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
                 <div className="min-w-0">
-                  <div className="flex flex-wrap gap-2 text-[length:var(--role-meta,11px)]">
+                  <div className="flex flex-wrap gap-2 text-[length:var(--role-meta)]">
                     <span className="rounded-full bg-sky-100 px-2.5 py-1 font-bold text-sky-800">{selected.kind}</span>
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{selected.category}</span>
                     <span className="rounded-full bg-rose-50 px-2.5 py-1 text-rose-700">{selected.urgency}</span>

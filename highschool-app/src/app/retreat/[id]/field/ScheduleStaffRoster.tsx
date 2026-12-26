@@ -152,7 +152,7 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
 
   function chipClasses(assigned: boolean, active: boolean): string {
     // 배정 여부는 "연한 파랑 배경 + 파란 점"으로 표시 → 이름의 corps 색(빨강/볼드/밑줄)과 겹치지 않게
-    return `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[length:var(--role-meta,11px)] font-medium transition-colors ${
+    return `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[length:var(--role-meta)] font-medium transition-colors ${
       assigned
         ? "border-sky-300 bg-sky-50 hover:bg-sky-100"
         : "border-slate-200 bg-white hover:border-slate-300"
@@ -175,33 +175,33 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
         <div className="flex items-baseline gap-2 flex-wrap">
           <span className="text-xs font-semibold text-slate-600">스탭 명단</span>
           {absentStaffNames.length > 0 && (
-            <span className="text-[length:var(--role-meta,11px)] text-red-400">불참 : {absentStaffNames.join(", ")}</span>
+            <span className="text-[length:var(--role-meta)] text-red-400">불참 : {absentStaffNames.join(", ")}</span>
           )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <label className="flex items-center gap-1 text-[length:var(--role-meta,11px)] text-slate-500">
+          <label className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-500">
             <input type="checkbox" checked={showAdvance} onChange={e => setShowAdvance(e.target.checked)} />
             선발대
           </label>
-          <label className="flex items-center gap-1 text-[length:var(--role-meta,11px)] text-slate-500">
+          <label className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-500">
             <input type="checkbox" checked={showLate} onChange={e => setShowLate(e.target.checked)} />
             후발대
           </label>
-          <label className="flex items-center gap-1 text-[length:var(--role-meta,11px)] text-slate-500">
+          <label className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-500">
             <input type="checkbox" checked={showGroupException} onChange={e => setShowGroupException(e.target.checked)} />
             예외인력
           </label>
-          <div className="text-[length:var(--role-meta,11px)] text-slate-400">배정 {assignedCount} / {sortedStaff.length}</div>
+          <div className="text-[length:var(--role-meta)] text-slate-400">배정 {assignedCount} / {sortedStaff.length}</div>
           <button
             type="button"
             onClick={() => setExpanded(v => !v)}
-            className="rounded-md border border-slate-200 px-2 py-0.5 text-[length:var(--role-meta,11px)] font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700"
+            className="rounded-md border border-slate-200 px-2 py-0.5 text-[length:var(--role-meta)] font-medium text-slate-500 hover:border-slate-300 hover:text-slate-700"
           >
             {expanded ? "접기" : "전체 보기"}
           </button>
         </div>
       </div>
-      <div className="mb-1 flex flex-wrap gap-x-3 gap-y-0 text-[length:var(--role-meta,10px)] text-slate-400">
+      <div className="mb-1 flex flex-wrap gap-x-3 gap-y-0 text-[length:var(--role-meta)] text-slate-400">
         <span>🔵 파란 점 = 배정됨</span>
         <span>⚪ 회색 점 = 미배정</span>
         <span><strong className="text-slate-500">볼드</strong> = 선발대</span>
@@ -251,8 +251,8 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
                 <div>
                   <div className="font-bold text-slate-800">{openStaff.name}</div>
                   <div className="mt-1 flex flex-wrap gap-1">
-                    {openStaff.age && <div className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[length:var(--role-meta,11px)] font-medium text-slate-600">{openStaff.age}</div>}
-                    {openStaff.role && <div className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[length:var(--role-meta,11px)] font-medium text-emerald-700">{openStaff.role}</div>}
+                    {openStaff.age && <div className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[length:var(--role-meta)] font-medium text-slate-600">{openStaff.age}</div>}
+                    {openStaff.role && <div className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[length:var(--role-meta)] font-medium text-emerald-700">{openStaff.role}</div>}
                   </div>
                 </div>
                 <button type="button" onClick={() => setOpenStaffId(null)} className="text-slate-300 hover:text-slate-500">&times;</button>
@@ -260,7 +260,7 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
 
               <div className="space-y-3">
                 <div>
-                  <div className="text-[length:var(--role-meta,11px)] font-semibold text-slate-400">본대 여부</div>
+                  <div className="text-[length:var(--role-meta)] font-semibold text-slate-400">본대 여부</div>
                   <div className="mt-1 text-slate-700">
                     {openStaff.corps || "본대"}
                     {openStaff.corps === "후발대" && openStaff.lateArrival && <span className="text-slate-400"> &middot; 입소 {openStaff.lateArrival}</span>}
@@ -269,10 +269,10 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
 
                 {(!openStaff.role || openStaff.role === "조스탭") && (
                 <div>
-                  <div className="text-[length:var(--role-meta,11px)] font-semibold text-slate-400">조스탭</div>
+                  <div className="text-[length:var(--role-meta)] font-semibold text-slate-400">조스탭</div>
                   <div className="mt-1 flex flex-wrap gap-1">
                     {staffGroups.length > 0 ? staffGroups.map(g => (
-                      <span key={g.id} className="rounded-full bg-slate-100 px-2 py-0.5 text-[length:var(--role-meta,11px)] text-slate-600">
+                      <span key={g.id} className="rounded-full bg-slate-100 px-2 py-0.5 text-[length:var(--role-meta)] text-slate-600">
                         {g.bu} {groupDisplayName(g, groups)}
                       </span>
                     )) : <span className="text-xs text-slate-400">조 미배정</span>}
@@ -282,16 +282,16 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
 
                 {(openStaff.programTeam || openStaff.worship) && (
                   <div>
-                    <div className="text-[length:var(--role-meta,11px)] font-semibold text-slate-400">팀 정보</div>
+                    <div className="text-[length:var(--role-meta)] font-semibold text-slate-400">팀 정보</div>
                     <div className="mt-1 flex flex-wrap gap-1">
-                      {openStaff.programTeam && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[length:var(--role-meta,11px)] text-violet-700">{openStaff.programTeam}</span>}
-                      {openStaff.worship && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[length:var(--role-meta,11px)] text-emerald-700">찬양팀</span>}
+                      {openStaff.programTeam && <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[length:var(--role-meta)] text-violet-700">{openStaff.programTeam}</span>}
+                      {openStaff.worship && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[length:var(--role-meta)] text-emerald-700">찬양팀</span>}
                     </div>
                   </div>
                 )}
 
                 <div>
-                  <div className="text-[length:var(--role-meta,11px)] font-semibold text-slate-400">동선·담당</div>
+                  <div className="text-[length:var(--role-meta)] font-semibold text-slate-400">동선·담당</div>
                   {staffTimeline.length > 0 ? (
                     <div className="mt-1 max-h-56 space-y-1 overflow-y-auto pr-1">
                       {staffTimeline.map(item => {
@@ -301,7 +301,7 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
                             <div key={`movement-${movement.id}`} className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2">
                               <div className="flex items-center gap-2 text-xs">
                                 <span className="font-mono text-slate-500">{block ? `${block.day}일차 ${timeRangeLabel(block.start, block.end)}` : "시간 미정"}</span>
-                                {movement.round && <span className={`rounded px-1.5 py-0.5 text-[length:var(--role-meta,10px)] ${movement.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{movement.round}</span>}
+                                {movement.round && <span className={`rounded px-1.5 py-0.5 text-[length:var(--role-meta)] ${movement.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{movement.round}</span>}
                               </div>
                               {segment && !isDefaultSegment(segment) && (
                                 <div className="mt-1 text-xs font-semibold text-slate-700">
@@ -309,7 +309,7 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
                                 </div>
                               )}
                               <div className="mt-1 text-xs font-medium text-slate-700">{postLabel(post)}</div>
-                              {movement.note && <div className="mt-0.5 text-[length:var(--role-meta,11px)] text-slate-400">{movement.note}</div>}
+                              {movement.note && <div className="mt-0.5 text-[length:var(--role-meta)] text-slate-400">{movement.note}</div>}
                             </div>
                           );
                         }

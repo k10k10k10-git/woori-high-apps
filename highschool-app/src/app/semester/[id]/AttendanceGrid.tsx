@@ -205,7 +205,7 @@ export default function AttendanceGrid({
               {section.label && (
                 <tr>
                   <th colSpan={columnCount}
-                    className="sticky left-0 bg-slate-50 px-2 py-1 text-left text-[length:var(--role-meta,11px)] font-semibold text-slate-500">
+                    className="sticky left-0 bg-slate-50 px-2 py-1 text-left text-[length:var(--role-meta)] font-semibold text-slate-500">
                     {section.label} <span className="font-normal text-slate-400">{section.rows.length}명</span>
                   </th>
                 </tr>
@@ -226,8 +226,8 @@ export default function AttendanceGrid({
                   <td className="sticky left-0 z-10 bg-white px-2 py-1.5 text-xs text-slate-400">{index + 1}</td>
                   <td className="attendance-name-cell sticky left-8 z-10 whitespace-nowrap bg-white px-2 py-1.5 text-left">
                     <span className="font-medium text-slate-800">{member.name}</span>
-                    <span className="ml-1.5 text-[length:var(--role-meta,11px)] text-slate-400">{describeApplicant(member)}</span>
-                    {team && <span className={`ml-1.5 rounded px-1.5 py-0.5 text-[length:var(--role-meta,11px)] ${team.color}`}>{team.name}</span>}
+                    <span className="ml-1.5 text-[length:var(--role-meta)] text-slate-400">{describeApplicant(member)}</span>
+                    {team && <span className={`ml-1.5 rounded px-1.5 py-0.5 text-[length:var(--role-meta)] ${team.color}`}>{team.name}</span>}
                   </td>
                   {sessions.map((session) => {
                     const entry = selectedAttendance[session.id]?.[member.id];
@@ -249,7 +249,7 @@ export default function AttendanceGrid({
                           }`}
                           style={open ? { boxShadow: "inset 0 0 0 2px var(--color-primary)" } : undefined}
                         >
-                          {holiday ? <span className="text-[length:var(--role-meta,10px)] text-amber-600">휴강</span> : displayStatus ? MARK[displayStatus].text : "·"}
+                          {holiday ? <span className="text-[length:var(--role-meta)] text-amber-600">휴강</span> : displayStatus ? MARK[displayStatus].text : "·"}
                         </button>
                       </td>
                     );
@@ -263,7 +263,7 @@ export default function AttendanceGrid({
                     return (
                       <td key={completionScope} className="px-2 py-1.5">
                         {result
-                          ? <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[length:var(--role-meta,11px)] font-medium ${result.completed ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-500"}`}>{result.completed ? "수료" : "미수료"}</span>
+                          ? <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[length:var(--role-meta)] font-medium ${result.completed ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-500"}`}>{result.completed ? "수료" : "미수료"}</span>
                           : <span className="whitespace-nowrap text-xs text-slate-400">대상 아님</span>}
                       </td>
                     );

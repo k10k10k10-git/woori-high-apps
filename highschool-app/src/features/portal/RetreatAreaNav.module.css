@@ -6,18 +6,18 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  border-radius: var(--role-radius-control, 8px);
+  border-radius: var(--role-radius-control);
   padding: 0 10px;
   color: var(--color-text-secondary);
-  font-size: var(--role-meta, 12px);
-  font-weight: var(--role-strong, 650);
+  font-size: var(--role-meta);
+  font-weight: var(--role-strong);
   white-space: nowrap;
 }
 
 .link:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
 .link[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); }
 .link[aria-current="page"] svg { color: inherit; }
-.permissionLabel { color: inherit; font-size: var(--role-meta, 11px); font-weight: var(--role-strong, 600); }
+.permissionLabel { color: inherit; font-size: var(--role-meta); font-weight: var(--role-strong); }
 
 .surface { flex-wrap: wrap; gap: 6px; overflow: visible; }
 .surface .link {
@@ -26,10 +26,10 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface);
   color: var(--color-text-secondary);
-  font-size: var(--role-meta, 12px);
+  font-size: var(--role-meta);
 }
 .surface .link:hover { border-color: var(--color-primary); background: var(--color-surface-hover); color: var(--color-text-primary); }
-.surface .link[aria-current="page"] { border-color: var(--color-primary); background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: var(--role-strong, 750); }
+.surface .link[aria-current="page"] { border-color: var(--color-primary); background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: var(--role-strong); }
 .surface .link[aria-current="page"] :is(svg, .permissionLabel) { color: inherit; }
 .surface .permissionLabel { color: var(--color-text-primary); }
 
@@ -37,7 +37,7 @@
   /* 휴대폰에서는 제목 옆에 끼우지 않고 아래 한 줄을 통째로 쓴다. */
   .nav { width: 100%; order: 1; flex-wrap: wrap; overflow: visible; }
   .nav.surface { order: 0; }
-  .link { padding-inline: 8px; font-size: var(--role-meta, 11px); }
+  .link { padding-inline: 8px; font-size: var(--role-meta); }
 }
 
 .nav.choices { display: grid; width: 100%; gap: 0; padding: 8px 24px; }
@@ -47,14 +47,14 @@
 .choices .link > svg:first-child { flex: none; width: 26px; height: 26px; color: var(--color-primary); }
 .linkText { min-width: 0; }
 .choices .linkText { display: grid; gap: 6px; }
-.choices .linkText > span { color: var(--color-text-primary); font-size: var(--role-card, 17px); font-weight: var(--role-strong, 750); }
-.choices .linkText small { color: var(--color-text-secondary); font-size: var(--role-meta, 13px); font-weight: 400; line-height: 1.5; }
+.choices .linkText > span { color: var(--color-text-primary); font-size: var(--role-card); font-weight: var(--role-strong); }
+.choices .linkText small { color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: 400; line-height: 1.5; }
 .arrow { flex: none; margin-left: auto; color: var(--color-text-secondary); }
 .choices .permissionLabel { margin-left: auto; white-space: nowrap; }
 .choices .permissionLabel + .arrow { margin-left: 0; }
 @media (max-width: 767px) {
   .nav.choices { padding-inline: 20px; }
   .choices .link { gap: 12px; padding-block: 20px; }
-  .choices .linkText > span { font-size: var(--role-body, 16px); }
-  .choices .linkText small { font-size: var(--role-meta, 12px); }
+  .choices .linkText > span { font-size: var(--role-body); }
+  .choices .linkText small { font-size: var(--role-meta); }
 }

@@ -1,8 +1,8 @@
 .areaLink { justify-content: center; }
-.brandSubtitle { display: inline; margin-left: 12px; font-size: var(--role-meta, 12px); font-weight: var(--role-regular, 500); color: var(--color-text-muted); }
-.menuItem { display: block; border-radius: var(--role-radius-control, 10px); padding: 12px 14px; font-size: var(--role-sub, 14px); font-weight: var(--role-strong, 650); color: var(--color-text-primary); }
+.brandSubtitle { display: inline; margin-left: 12px; font-size: var(--role-meta); font-weight: var(--role-regular); color: var(--color-text-muted); }
+.menuItem { display: block; border-radius: var(--role-radius-control); padding: 12px 14px; font-size: var(--role-sub); font-weight: var(--role-strong); color: var(--color-text-primary); }
 .menuItem:hover { background: var(--color-surface-hover); }
-.menuHint { display: block; margin-top: 4px; font-size: var(--role-meta, 12px); font-weight: 400; color: var(--color-text-muted); line-height: 1.5; }
+.menuHint { display: block; margin-top: 4px; font-size: var(--role-meta); font-weight: 400; color: var(--color-text-muted); line-height: 1.5; }
 @media (max-width: 1180px) { .brandSubtitle { display: none; } .areaLink > svg { display: none; } .areaLink .permissionLabel { display: none; } }
 .areaLink .permissionLabel { margin-left: 0; }
 .mobileNavIcon { position: relative; display: inline-flex; }
@@ -12,11 +12,11 @@
   display: inline-block;
   flex: none;
   margin-left: 5px;
-  border-radius: var(--role-radius-cell, 5px);
+  border-radius: var(--role-radius-cell);
   padding: 2px 4px;
   background: color-mix(in srgb, currentColor 10%, transparent);
-  font-size: var(--role-meta, 11px);
-  font-weight: var(--role-strong, 600);
+  font-size: var(--role-meta);
+  font-weight: var(--role-strong);
   line-height: 1.3;
   white-space: nowrap;
 }

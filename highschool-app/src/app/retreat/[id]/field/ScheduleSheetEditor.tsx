@@ -65,7 +65,7 @@ function sameDraft(a: SheetDraft, b: SheetDraft): boolean {
 }
 
 function SheetFieldLabel({ children }: { children: string }) {
-  return <div className="mb-1 text-[length:var(--role-meta,11px)] font-semibold text-slate-400 lg:hidden">{children}</div>;
+  return <div className="mb-1 text-[length:var(--role-meta)] font-semibold text-slate-400 lg:hidden">{children}</div>;
 }
 
 type AutoGrowTextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value"> & {
@@ -100,7 +100,7 @@ function AutoGrowTextarea({
       ref={textareaRef}
       rows={1}
       value={value}
-      className={`input min-h-[240px] w-full resize-none overflow-hidden px-3 py-3 !text-[length:var(--role-meta,11px)] !leading-[1.55] lg:min-h-[300px] ${className}`}
+      className={`input min-h-[240px] w-full resize-none overflow-hidden px-3 py-3 !text-[length:var(--role-meta)] !leading-[1.55] lg:min-h-[300px] ${className}`}
     />
   );
 }
@@ -115,7 +115,7 @@ function SaveBadge({ state }: { state: SaveState }) {
   return (
     <span
       role={state === "error" ? "alert" : "status"}
-      className={`text-[length:var(--role-meta,11px)] font-medium ${
+      className={`text-[length:var(--role-meta)] font-medium ${
         state === "error" ? "text-red-500"
           : state === "saved" ? "text-emerald-600"
             : "text-emerald-600"
@@ -317,7 +317,7 @@ function ScheduleSheetRow({
           value={draft.label}
           onChange={event => change("label", event.target.value)}
         />
-        <div className="mt-1.5 flex flex-wrap gap-2 text-[length:var(--role-meta,11px)] text-slate-500">
+        <div className="mt-1.5 flex flex-wrap gap-2 text-[length:var(--role-meta)] text-slate-500">
           <label className="flex items-center gap-1">
             <input type="checkbox" checked={draft.meal} onChange={event => change("meal", event.target.checked)} />
             식사
@@ -345,13 +345,13 @@ function ScheduleSheetRow({
         />
         <div className="mt-1.5 space-y-1">
           {assignmentLines.map(line => (
-            <div key={`${line.segmentId}-${line.postId}`} className="whitespace-pre-wrap break-words text-[length:var(--role-meta,10px)] leading-relaxed text-slate-500">
+            <div key={`${line.segmentId}-${line.postId}`} className="whitespace-pre-wrap break-words text-[length:var(--role-meta)] leading-relaxed text-slate-500">
               <span className="font-semibold text-emerald-600">{line.segmentLabel}</span>
               {" · "}{line.postLabel}: {line.assignees.join(", ")}
             </div>
           ))}
           {assignmentLines.length === 0 && !draft.noMovement && (
-            <div className="text-[length:var(--role-meta,11px)] text-amber-600">구조화된 동선 배정 없음</div>
+            <div className="text-[length:var(--role-meta)] text-amber-600">구조화된 동선 배정 없음</div>
           )}
         </div>
       </div>

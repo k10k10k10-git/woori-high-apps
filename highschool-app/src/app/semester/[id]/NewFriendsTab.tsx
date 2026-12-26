@@ -598,26 +598,26 @@ export default function NewFriendsTab({
     const state = registryStates[friend.id];
     const busy = syncingId === friend.id;
     const ready = !registryReadiness(friend);
-    if (!state && !registryError) return <span className="text-[length:var(--role-meta,11px)] text-slate-400">교적 확인 중…</span>;
+    if (!state && !registryError) return <span className="text-[length:var(--role-meta)] text-slate-400">교적 확인 중…</span>;
     if (state?.stage === "registered") {
       return <div>
-        <span className="inline-flex whitespace-nowrap rounded-md bg-teal-100 px-2 py-1 text-[length:var(--role-meta,11px)] font-medium text-teal-700">교적 등록</span>
-        <span className="mt-1 block text-[length:var(--role-meta,11px)] text-slate-500">{state.classLabel ?? formatClassLabel(state.submittedClassKey)} · {state.firstAttended ? `첫 출석 ${state.firstAttended}` : "첫 출석 전"}</span>
+        <span className="inline-flex whitespace-nowrap rounded-md bg-teal-100 px-2 py-1 text-[length:var(--role-meta)] font-medium text-teal-700">교적 등록</span>
+        <span className="mt-1 block text-[length:var(--role-meta)] text-slate-500">{state.classLabel ?? formatClassLabel(state.submittedClassKey)} · {state.firstAttended ? `첫 출석 ${state.firstAttended}` : "첫 출석 전"}</span>
       </div>;
     }
     if (state?.stage === "submitted") {
       return <div className={mobile ? "flex w-full items-center justify-between gap-2" : ""}>
-        <span className="inline-flex whitespace-nowrap rounded-md bg-sky-100 px-2 py-1 text-[length:var(--role-meta,11px)] font-medium text-sky-700">교적 접수됨</span>
-        {canSubmitRegistry && <button type="button" className={`btn-secondary whitespace-nowrap px-2 py-1 text-[length:var(--role-meta,11px)] ${mobile ? "" : "mt-1 block"}`} onClick={() => handleRegistryCancel(friend)} disabled={busy}>{busy ? "취소 중…" : "접수 취소"}</button>}
+        <span className="inline-flex whitespace-nowrap rounded-md bg-sky-100 px-2 py-1 text-[length:var(--role-meta)] font-medium text-sky-700">교적 접수됨</span>
+        {canSubmitRegistry && <button type="button" className={`btn-secondary whitespace-nowrap px-2 py-1 text-[length:var(--role-meta)] ${mobile ? "" : "mt-1 block"}`} onClick={() => handleRegistryCancel(friend)} disabled={busy}>{busy ? "취소 중…" : "접수 취소"}</button>}
       </div>;
     }
-    if (!ready) return <span className="text-[length:var(--role-meta,11px)] text-slate-400">{mobile ? "교적 접수 준비 필요" : "준비 필요"}</span>;
-    if (!canSendToRegistry(state)) return <span className="text-[length:var(--role-meta,11px)] text-slate-400">확인 필요</span>;
+    if (!ready) return <span className="text-[length:var(--role-meta)] text-slate-400">{mobile ? "교적 접수 준비 필요" : "준비 필요"}</span>;
+    if (!canSendToRegistry(state)) return <span className="text-[length:var(--role-meta)] text-slate-400">확인 필요</span>;
     return <div className={mobile ? "w-full" : ""}>
-      {state?.stage === "dismissed" && <span className="mb-1 block text-[length:var(--role-meta,10px)] text-slate-500">교적에서 정리됨</span>}
+      {state?.stage === "dismissed" && <span className="mb-1 block text-[length:var(--role-meta)] text-slate-500">교적에서 정리됨</span>}
       {canSubmitRegistry
-        ? <button type="button" className={`btn-primary whitespace-nowrap px-2.5 py-1.5 text-[length:var(--role-meta,11px)] ${mobile ? "w-full justify-center" : ""}`} onClick={() => handleRegistrySubmit(friend)} disabled={busy || Boolean(registryError)}>{busy ? "보내는 중…" : "교적에 접수"}</button>
-        : <span className="inline-flex rounded-md bg-amber-50 px-2 py-1 text-[length:var(--role-meta,11px)] font-medium text-amber-700">관리자 확인 대기</span>}
+        ? <button type="button" className={`btn-primary whitespace-nowrap px-2.5 py-1.5 text-[length:var(--role-meta)] ${mobile ? "w-full justify-center" : ""}`} onClick={() => handleRegistrySubmit(friend)} disabled={busy || Boolean(registryError)}>{busy ? "보내는 중…" : "교적에 접수"}</button>
+        : <span className="inline-flex rounded-md bg-amber-50 px-2 py-1 text-[length:var(--role-meta)] font-medium text-amber-700">관리자 확인 대기</span>}
     </div>;
   }
 
@@ -653,7 +653,7 @@ export default function NewFriendsTab({
                     <p><span className="text-slate-400">학년 :</span> {formatNewFriendGrade(friend.grade)}</p>
                     <p><span className="text-slate-400">성별 :</span> {friend.gender || "미입력"}</p>
                   </div>
-                  <button type="button" className="btn-secondary shrink-0 px-2.5 py-1.5 text-[length:var(--role-meta,11px)]" onClick={() => copyAssignment(friend)} aria-label={`${friend.name} 학생 정보 복사`}>
+                  <button type="button" className="btn-secondary shrink-0 px-2.5 py-1.5 text-[length:var(--role-meta)]" onClick={() => copyAssignment(friend)} aria-label={`${friend.name} 학생 정보 복사`}>
                     📋 복사
                   </button>
                 </div>
@@ -708,13 +708,13 @@ export default function NewFriendsTab({
               <article key={`mobile:${recordKeyFor(friend)}`} className="rounded-xl border border-slate-200 bg-white p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[length:var(--role-meta,11px)] font-semibold tabular-nums text-slate-400">No. {number} · 등록일 {newFriendRegisteredDate(friend)}</p>
+                    <p className="text-[length:var(--role-meta)] font-semibold tabular-nums text-slate-400">No. {number} · 등록일 {newFriendRegisteredDate(friend)}</p>
                     <button type="button" className="mt-0.5 text-left" onClick={() => canEdit && setEditing(friend)} disabled={!canEdit}>
                       <strong className="text-base text-slate-900">{friend.name}</strong>
                     </button>
                     <p className="mt-1 text-xs text-slate-500">{friend.school || "학교 미입력"}</p>
                   </div>
-                  <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta,11px)] font-semibold ${PROGRESS_STYLE[progress]}`}>{progress}</span>
+                  <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta)] font-semibold ${PROGRESS_STYLE[progress]}`}>{progress}</span>
                 </div>
                 <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
                   <div><dt className="text-slate-400">부서 / 학년</dt><dd className="mt-1 font-medium text-slate-700">{friend.part} / {formatNewFriendGrade(friend.grade)}</dd></div>
@@ -747,7 +747,7 @@ export default function NewFriendsTab({
         <div className="mt-4 hidden max-h-[68vh] overflow-auto rounded-xl border border-slate-200 sm:block">
           <table className="w-full min-w-[1390px] border-collapse text-left text-xs">
             <caption className="sr-only">새친구별 등록일, 연락처, 담당자, 2주 과정, 등록 결정, 배정 반과 출석부 반영 현황</caption>
-            <thead className="sticky top-0 z-10 bg-slate-50 text-[length:var(--role-meta,11px)] font-semibold text-slate-500 shadow-[0_1px_0_#e2e8f0]">
+            <thead className="sticky top-0 z-10 bg-slate-50 text-[length:var(--role-meta)] font-semibold text-slate-500 shadow-[0_1px_0_#e2e8f0]">
               <tr>
                 <th className="w-12 px-3 py-3 text-center">No.</th>
                 <th className="min-w-28 px-3 py-3">등록일</th>
@@ -786,15 +786,15 @@ export default function NewFriendsTab({
                 <td className="px-3 py-3"><span className="rounded-md bg-slate-100 px-2 py-1 font-medium text-slate-700">{friend.decision}</span></td>
                 <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-700">{formatClassLabel(friend.assignedClassKey)}</td>
                 {canEdit && <td className="px-3 py-3 leading-5 text-slate-600"><span className="block">본인 {formatKoreanPhone(priv?.phone) || "-"}</span><span className="block text-slate-400">보호자 {formatKoreanPhone(priv?.parentPhone) || "-"}</span></td>}
-                <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[length:var(--role-meta,11px)] font-semibold ${PROGRESS_STYLE[progress]}`}>{progress}</span></td>
+                <td className="px-3 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2 py-1 text-[length:var(--role-meta)] font-semibold ${PROGRESS_STYLE[progress]}`}>{progress}</span></td>
                 <td className="px-3 py-3">
-                  {ledgerFor(friend) === "wooriteens" ? registryCell(friend, false) : ledgerFor(friend) === undefined ? <span className="text-[length:var(--role-meta,11px)] text-slate-400">원장 확인 중…</span> : friend.rosterSync ? <div>
+                  {ledgerFor(friend) === "wooriteens" ? registryCell(friend, false) : ledgerFor(friend) === undefined ? <span className="text-[length:var(--role-meta)] text-slate-400">원장 확인 중…</span> : friend.rosterSync ? <div>
                     <span className="inline-flex rounded-md bg-emerald-50 px-2 py-1 font-medium text-emerald-700">반영 완료</span>
-                    <span className="mt-1 block max-w-32 truncate text-[length:var(--role-meta,10px)] text-emerald-700/70">{friend.rosterSync.studentId}</span>
+                    <span className="mt-1 block max-w-32 truncate text-[length:var(--role-meta)] text-emerald-700/70">{friend.rosterSync.studentId}</span>
                   </div> : syncReady ? <>
-                    {canSyncRoster && <button type="button" className="btn-primary whitespace-nowrap px-2.5 py-1.5 text-[length:var(--role-meta,11px)]" onClick={() => handleSync(friend)} disabled={syncingId === friend.id}>{syncingId === friend.id ? "반영 중…" : "출석부 반영"}</button>}
-                    {!canSyncRoster && <span className="inline-flex rounded-md bg-amber-50 px-2 py-1 text-[length:var(--role-meta,11px)] font-medium text-amber-700">관리자 확인 대기</span>}
-                  </> : <span className="text-[length:var(--role-meta,11px)] text-slate-400">준비 필요</span>}
+                    {canSyncRoster && <button type="button" className="btn-primary whitespace-nowrap px-2.5 py-1.5 text-[length:var(--role-meta)]" onClick={() => handleSync(friend)} disabled={syncingId === friend.id}>{syncingId === friend.id ? "반영 중…" : "출석부 반영"}</button>}
+                    {!canSyncRoster && <span className="inline-flex rounded-md bg-amber-50 px-2 py-1 text-[length:var(--role-meta)] font-medium text-amber-700">관리자 확인 대기</span>}
+                  </> : <span className="text-[length:var(--role-meta)] text-slate-400">준비 필요</span>}
                 </td>
               </tr>
             );
