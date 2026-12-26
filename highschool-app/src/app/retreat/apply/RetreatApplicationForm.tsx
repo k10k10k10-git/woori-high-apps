@@ -452,14 +452,14 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                       : !insuranceDeclined && <Required />}</label>
                     <p className={styles.hint} id="insurance-number-hint">
                       {insuranceKey
-                        ? "동의한 뒤 13자리를 입력해 주세요. 하이픈은 자동으로 넣고, 제출할 때 브라우저에서 암호화합니다."
+                        ? "번호 13자리를 입력하고 동의 여부를 선택해 주세요. 하이픈은 자동으로 들어가며, 동의한 번호는 제출할 때 암호화합니다."
                         : `예시 번호 ${exampleResidentNumber}만 입력할 수 있습니다. 하이픈은 자동으로 들어갑니다.`}
                     </p>
                     <input id="insurance-number" className={styles.control}
                       type="text" inputMode="numeric" autoComplete="off" spellCheck={false} maxLength={14}
                       placeholder={exampleResidentNumber} pattern={insuranceKey ? "[0-9]{6}-[0-9]{7}" : intake ? undefined : "0{6}-0{7}"}
                       value={insuranceNumber} onChange={event => changeInsuranceNumber(formatResidentNumber(event.target.value, !insuranceKey))}
-                      disabled={insuranceDeclined || !!insuranceKey && insuranceConsent !== "yes"}
+                      disabled={insuranceDeclined}
                       required={(!intake || !!insuranceKey) && !insuranceDeclined}
                       aria-describedby="insurance-number-hint" />
                   </div>
