@@ -3,5 +3,5 @@
 .start h2 { font-size: var(--role-section); font-weight: var(--role-strong); line-height: 1.35; overflow-wrap: anywhere; }
 .start p { margin-top: 4px; color: var(--color-text-secondary); font-size: var(--role-body); line-height: 1.6; }
 .role { display: block; margin-top: 4px; color: var(--color-text-muted); font-size: var(--role-sub); overflow-wrap: anywhere; }
-.action:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.start .action:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
 @media (max-width: 900px) { .action { width: 100%; justify-content: center; } }
