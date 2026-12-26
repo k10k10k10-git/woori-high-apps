@@ -114,6 +114,48 @@ it("연락처의 하이픈을 입력 즉시 채우고 제출 화면에서는 기
 });
 
 it.each([
+  { choice: "동의합니다.", insuranceAnswer: "yes" },
+  { choice: "동의하지 않습니다.", insuranceAnswer: "no" },
+])("공유 신청서에서 보험 입력란을 펼치고 $choice 선택에 따라 보험 신청 여부만 전송한다", async ({ choice, insuranceAnswer }) => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+  const submit = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(JSON.stringify({ receipt: "TESTCODE" }), { status: 201 }),
+  );
+  render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }} />);
+  fireEvent.click(screen.getByRole("button", { name: "신청서 작성하기" }));
+  fillStudentInformation();
+  fireEvent.click(screen.getByRole("checkbox", { name: "학생 휴대전화 없음" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "보호자 연락처" }), { target: { value: "01000000000" } });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  const insurance = within(screen.getByRole("form", { name: "보험·기타" }));
+  expect(insurance.queryByRole("textbox", { name: /주민등록번호/ })).not.toBeInTheDocument();
+  fireEvent.click(insurance.getByRole("radio", { name: "신청합니다" }));
+  const number = insurance.getByRole("textbox", { name: "주민등록번호 예시 입력" });
+  expect(number).not.toBeRequired();
+  fireEvent.change(number, { target: { value: "1111111111111" } });
+  expect(number).toHaveValue("");
+  fireEvent.change(number, { target: { value: "0000000" } });
+  expect(number).toHaveValue("000000-0");
+  fireEvent.change(number, { target: { value: "0000000000000" } });
+  expect(number).toHaveValue("000000-0000000");
+  const consent = within(insurance.getByRole("group", { name: "개인정보 수집 및 이용 동의" }));
+  fireEvent.click(insurance.getByRole("button", { name: "다음" }));
+  expect(number).toBeVisible();
+  fireEvent.click(consent.getByRole("radio", { name: choice }));
+  if (insuranceAnswer === "no") expect(number).toHaveValue("");
+  fireEvent.click(insurance.getByRole("button", { name: "다음" }));
+
+  fireEvent.click(screen.getByRole("checkbox", { name: "신청 정보 수집 및 이용에 동의합니다" }));
+  fireEvent.click(screen.getByRole("button", { name: "신청서 제출" }));
+  expect(await screen.findByRole("heading", { name: "신청서를 제출했어요" })).toBeVisible();
+  const requestBody = String(submit.mock.calls[0][1]?.body);
+  expect(JSON.parse(requestBody).answers.insurance).toBe(insuranceAnswer);
+  expect(requestBody).not.toContain("000000-0000000");
+  expect(requestBody).not.toContain("residentNumber");
+});
+
+it.each([
   { choice: "동의합니다.", result: "신청", declined: false },
   { choice: "동의하지 않습니다.", result: "개인정보 미동의 · 가입 불가", declined: true },
 ])("보험 미리보기에서 $choice 선택을 확인하고 제출할 수 있다", ({ choice, result, declined }) => {

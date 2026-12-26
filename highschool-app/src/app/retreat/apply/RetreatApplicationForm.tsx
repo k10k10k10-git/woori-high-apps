@@ -17,6 +17,7 @@ type Screen = "intro" | "done" | number;
 type TextField = "name" | "studentPhone" | "guardianPhone";
 
 const insuranceChoices = ["신청합니다", "신청하지 않습니다"];
+const exampleResidentNumber = "000000-0000000";
 const iconProps = { "aria-hidden": true, size: 19 } as const;
 
 function Required() {
@@ -146,7 +147,9 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   const [screen, setScreen] = useState<Screen>("intro");
   const isReview = screen === applicationSteps.length - 1;
   const [draft, setDraft] = useState(applicationDraft);
-  const [previewInsuranceConsent, setPreviewInsuranceConsent] = useState("");
+  const [insuranceConsent, setInsuranceConsent] = useState("");
+  const [exampleNumber, setExampleNumber] = useState("");
+  const insuranceDeclined = insuranceConsent === "no";
   const [errors, setErrors] = useState<ApplicationErrors>({});
   const [submissionError, setSubmissionError] = useState("");
   const [sending, setSending] = useState(false);
@@ -154,7 +157,6 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   const requestId = useRef<string | null>(null);
   const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const previewResidentNumber = useRef<HTMLInputElement>(null);
   const moveFocus = useRef(false);
   const invalidField = useRef<ApplicationField | undefined>(undefined);
 
@@ -177,7 +179,10 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
 
   function change<K extends ApplicationField>(key: K, value: ApplicationDraft[K]) {
     setSubmissionError("");
-    if (key === "insurance" && value !== "yes") setPreviewInsuranceConsent("");
+    if (key === "insurance" && value !== "yes") {
+      setInsuranceConsent("");
+      setExampleNumber("");
+    }
     setErrors((current) => {
       const next = { ...current };
       delete next[key];
@@ -216,8 +221,9 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
       openFieldError(firstError);
       return;
     }
-    const previewConsent = event.currentTarget.querySelector<HTMLInputElement>("#preview-insurance-consent input");
-    if (previewConsent?.reportValidity() === false || previewResidentNumber.current?.reportValidity() === false) return;
+    const consentInput = event.currentTarget.querySelector<HTMLInputElement>("#insurance-consent input");
+    const numberInput = event.currentTarget.querySelector<HTMLInputElement>("#insurance-example-number");
+    if (consentInput?.reportValidity() === false || numberInput?.reportValidity() === false) return;
     setDraft(answers);
     if (!isReview) {
       go(screen + 1);
@@ -225,7 +231,8 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
     }
     if (!intake) {
       setDraft(applicationDraft);
-      setPreviewInsuranceConsent("");
+      setInsuranceConsent("");
+      setExampleNumber("");
       go("done");
       return;
     }
@@ -238,7 +245,12 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
       const response = await fetch("/api/retreat-applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: requestId.current, answers, retreatId: intake.retreatId, formId: intake.formId }),
+        body: JSON.stringify({
+          id: requestId.current,
+          answers: { ...answers, insurance: insuranceDeclined ? "no" : answers.insurance },
+          retreatId: intake.retreatId,
+          formId: intake.formId,
+        }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -248,6 +260,8 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
       if (typeof result.receipt !== "string") throw new Error("신청서 제출 응답을 확인할 수 없습니다.");
       setPayerName(depositName);
       setDraft(applicationDraft);
+      setInsuranceConsent("");
+      setExampleNumber("");
       go("done");
     } catch {
       setSubmissionError("접수 결과를 확인하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.");
@@ -259,7 +273,6 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
 
   const classes = retreatClassOptions(draft.part, draft.grade);
   const studentHasNoPhone = draft.studentPhone === "없음";
-  const previewInsuranceDeclined = !intake && previewInsuranceConsent === "no";
   const insuranceRequest = draft.insurance === "yes" ? "신청" : "신청 안 함";
   const previewNotice = !intake && <p className={styles.preview}>미리보기 · 실제 개인정보 대신 예시를 사용해 주세요.</p>;
   const roomLabel = `${draft.part}부 ${draft.grade}학년 ${draft.classNo}반`;
@@ -366,29 +379,37 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
               {screen === 1 && <div className={styles.fields}>
                 <Choices id="insurance" label="여행자보험" values={DECISIONS} labels={insuranceChoices} value={draft.insurance}
                   onChange={(value) => change("insurance", value)} error={errors.insurance} />
-                {!intake && draft.insurance === "yes" && <>
+                {draft.insurance === "yes" && <>
                   <div className={styles.field}>
-                    <label htmlFor="preview-resident-number">주민등록번호{!previewInsuranceDeclined && <Required />}</label>
-                    <p className={styles.hint} id="preview-resident-number-hint">
-                      미리보기 예시 번호는 000000-0000000입니다. 하이픈은 생략할 수 있습니다.
+                    <label htmlFor="insurance-example-number">주민등록번호{intake
+                      ? <span className={styles.optional}> 예시 입력</span>
+                      : !insuranceDeclined && <Required />}</label>
+                    <p className={styles.hint} id="insurance-example-number-hint">
+                      예시 번호 {exampleResidentNumber}만 입력할 수 있습니다. 하이픈은 자동으로 들어갑니다.
                     </p>
-                    <input ref={previewResidentNumber} id="preview-resident-number" className={styles.control}
+                    <input id="insurance-example-number" className={styles.control}
                       type="text" inputMode="numeric" autoComplete="off" maxLength={14}
-                      placeholder="000000-0000000" pattern="0{6}-?0{7}"
-                      disabled={previewInsuranceDeclined} required={!previewInsuranceDeclined}
-                      aria-describedby="preview-resident-number-hint" />
+                      placeholder={exampleResidentNumber} pattern={intake ? undefined : "0{6}-0{7}"}
+                      value={exampleNumber} onChange={event => {
+                        const zeros = event.target.value.normalize("NFKC").replace(/[^0]/g, "").slice(0, 13);
+                        setExampleNumber(zeros.length > 6 ? `${zeros.slice(0, 6)}-${zeros.slice(6)}` : zeros);
+                      }}
+                      disabled={insuranceDeclined} required={!intake && !insuranceDeclined}
+                      aria-describedby="insurance-example-number-hint" />
                   </div>
-                  <p id="preview-insurance-consent-notice" className={styles.notice}>
+                  <p id="insurance-consent-notice" className={styles.notice}>
                     <strong>개인정보 수집 동의 안내</strong><br />
-                    주민등록번호를 정확하게 기입해야 여행자 보험 가입이 가능합니다.<br />
-                    개인정보 수집 및 이용 동의를 진행하지 않으면 여행자 보험 가입이 불가능합니다.
+                    {intake
+                      ? "여행자보험 신청 여부를 수련회 신청 응답에 기록합니다. 번호 입력칸은 형식 예시입니다."
+                      : "주민등록번호를 정확하게 기입해야 여행자 보험 가입이 가능합니다."}<br />
+                    동의하지 않으면 여행자보험 신청 없이 수련회 신청을 진행합니다.
                   </p>
-                  <Choices id="preview-insurance-consent" label="주소, 개인정보 수집 및 이용 동의"
-                    descriptionId="preview-insurance-consent-notice" values={DECISIONS}
-                    labels={["동의합니다.", "동의하지 않습니다."]} value={previewInsuranceConsent}
+                  <Choices id="insurance-consent" label={intake ? "개인정보 수집 및 이용 동의" : "주소, 개인정보 수집 및 이용 동의"}
+                    descriptionId="insurance-consent-notice" values={DECISIONS}
+                    labels={["동의합니다.", "동의하지 않습니다."]} value={insuranceConsent}
                     onChange={(value) => {
-                      setPreviewInsuranceConsent(value);
-                      if (value === "no" && previewResidentNumber.current) previewResidentNumber.current.value = "";
+                      setInsuranceConsent(value);
+                      if (value === "no") setExampleNumber("");
                     }} />
                 </>}
                 {draft.insurance === "no" && <p className={styles.notice}>여행자보험 가입 없이 수련회 신청을 진행합니다.</p>}
@@ -407,7 +428,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                   <div><dt>학생</dt><dd>{draft.name} · {draft.gender} · {roomLabel}</dd></div>
                   <div><dt>학생 연락처</dt><dd>{draft.studentPhone}</dd></div>
                   <div><dt>보호자 연락처</dt><dd>{draft.guardianPhone}</dd></div>
-                  <div><dt>여행자보험</dt><dd>{previewInsuranceDeclined ? "개인정보 미동의 · 가입 불가" : insuranceRequest}</dd></div>
+                  <div><dt>여행자보험</dt><dd>{insuranceDeclined ? "개인정보 미동의 · 가입 불가" : insuranceRequest}</dd></div>
                   {draft.notes && <div><dt>기타 사항</dt><dd>{draft.notes}</dd></div>}
                 </dl>
                 <div className={styles.field}>
