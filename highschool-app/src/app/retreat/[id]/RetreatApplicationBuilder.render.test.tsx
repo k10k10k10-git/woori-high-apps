@@ -69,6 +69,9 @@ it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범�
   renderBuilder();
   const form = screen.getByRole("form", { name: "신청서 만들기" });
   const create = within(form);
+  const retreatName = create.getByRole("textbox", { name: "수련회 이름" });
+  expect(retreatName).toHaveValue("예시 수련회");
+  expect(create.getByRole("textbox", { name: "제목" })).toHaveValue("");
   fireEvent.submit(form);
   expect(screen.getByRole("alert")).toHaveTextContent("달력에서 일정의 시작일과 종료일");
   for (const { key, label } of [...eventFields, paymentAccountField]) {
@@ -87,11 +90,16 @@ it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범�
   fireEvent.click(calendar.getByRole("button", { name: "완료" }));
   expect(create.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("2027. 1. 30. ~ 2027. 2. 2.");
   fillRegistrationFees(form);
+  fireEvent.change(retreatName, { target: { value: "  " } });
+  fireEvent.submit(form);
+  expect(mock.update).not.toHaveBeenCalled();
+  fireEvent.change(retreatName, { target: { value: " 2027 고등부 겨울수련회 " } });
   fireEvent.submit(form);
 
   await waitFor(() => expect(mock.update).toHaveBeenCalledWith(
     expect.stringMatching(/^retreatsPrivate\/sample\/applicationForms\//),
     expect.objectContaining({
+      retreatName: "2027 고등부 겨울수련회", title: "예시 제목",
       dates: "2027-01-30~2027-02-02", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
       secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
     }),
@@ -139,24 +147,31 @@ it("기존 내용을 채워 수정하고 공유 링크와 접수 상태를 유�
   fireEvent.click(screen.getByRole("button", { name: "수정" }));
   const edit = screen.getByRole("form", { name: "신청서 수정" });
   const title = within(edit).getByRole("textbox", { name: "제목" });
+  const retreatName = within(edit).getByRole("textbox", { name: "수련회 이름" });
   expect(title).toHaveValue("예시 제목");
   expect(title).toHaveFocus();
+  expect(retreatName).toHaveValue("예시 수련회");
   expect(within(edit).getByText("예시 2차 등록기간")).toBeVisible();
   fireEvent.change(title, { target: { value: "새 제목" } });
+  fireEvent.change(retreatName, { target: { value: "2027 겨울수련회" } });
   fireEvent.submit(edit);
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서 내용을 수정했습니다"));
-  expect(stored).toEqual({ ...initialForm, title: "새 제목" });
+  expect(stored).toEqual({ ...initialForm, title: "새 제목", retreatName: "2027 겨울수련회" });
   expect(screen.getByRole("link", { name: "신청서 열기" })).toHaveAttribute("href", href);
   expect(within(create).getByRole("textbox", { name: "제목" })).toHaveValue("작성 중");
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  expect(within(screen.getByRole("form", { name: "신청서 수정" })).getByRole("textbox", { name: "수련회 이름" }))
+    .toHaveValue("2027 겨울수련회");
 });
 
 it("다른 관리자가 먼저 수정하면 저장을 중단하고 입력한 내용을 유지한다", async () => {
   renderBuilder();
-  stored = { ...stored, title: "다른 관리자가 저장한 제목" };
+  stored = { ...stored, retreatName: "다른 관리자가 저장한 수련회" };
   editTitle("내가 수정한 제목");
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("다른 곳에서 신청서가 변경되었거나 삭제되었습니다"));
   expect(screen.getByRole("textbox", { name: "제목" })).toHaveValue("내가 수정한 제목");
-  expect(stored.title).toBe("다른 관리자가 저장한 제목");
+  expect(stored.retreatName).toBe("다른 관리자가 저장한 수련회");
+  expect(stored.title).toBe("예시 제목");
 });
 
 it("삭제 확인 후 목록에서 내리고 기존 응답 경로를 계속 쓴다", async () => {

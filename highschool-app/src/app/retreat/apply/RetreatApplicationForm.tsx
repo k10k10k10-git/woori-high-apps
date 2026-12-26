@@ -155,6 +155,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   insuranceKey?: InsurancePublicKey;
 }) {
   const event = details ?? retreatApplication;
+  const eventName = details ? details.retreatName : retreatApplication.title;
   const account = details?.paymentAccount ?? paymentAccount;
   const [screen, setScreen] = useState<Screen>("intro");
   const isReview = screen === applicationSteps.length - 1;
@@ -328,13 +329,16 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
         <main>
           {screen === "intro" && <>
             <section className={styles.hero} aria-labelledby="retreat-title">
-              <h1 ref={heading} id="retreat-title" tabIndex={-1} className={details ? styles.heroTitle : styles.eventName}>{event.title}</h1>
-              {details ? <blockquote className={`${styles.verse} whitespace-pre-wrap`}>{details.scripture}</blockquote> : <>
-              <p className={styles.heroTitle}>Do you <strong>love me?</strong></p>
-              <blockquote className={styles.verse}>
-                <p>“요한의 아들 시몬아 네가 나를 사랑하느냐”</p>
-                <cite>요한복음 21:17</cite>
-              </blockquote></>}
+              {eventName && <p className={styles.eventName}>{eventName}</p>}
+              <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}>
+                {details ? details.title : <>Do you <strong>love me?</strong></>}
+              </h1>
+              {details ? <blockquote className={`${styles.verse} whitespace-pre-wrap`}>{details.scripture}</blockquote> : (
+                <blockquote className={styles.verse}>
+                  <p>“요한의 아들 시몬아 네가 나를 사랑하느냐”</p>
+                  <cite>요한복음 21:17</cite>
+                </blockquote>
+              )}
             </section>
 
             <dl className={styles.facts}>

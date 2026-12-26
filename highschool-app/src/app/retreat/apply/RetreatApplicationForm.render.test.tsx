@@ -43,7 +43,9 @@ it("생성한 신청서는 목업의 여름수련회 정보 대신 작성한 내
     paymentAccount: "가상 납부 계좌",
   };
   render(<RetreatApplicationForm details={details} intake={{ retreatId: "example", formId: "example" }} />);
-  expect(screen.getByRole("heading", { name: details.title })).toBeVisible();
+  const heading = screen.getByRole("heading", { name: details.title });
+  expect(heading).toBeVisible();
+  expect(heading.previousElementSibling).toBeNull();
   for (const value of [details.scripture, details.dates, details.venue, details.address, details.paymentAccount]) {
     expect(screen.getByText(value, { exact: false })).toBeVisible();
   }
@@ -67,10 +69,14 @@ it("기존 신청서에서 저장된 입금 일정 안내도 계속 표시한다
 
 it("공유 신청서에서 일정과 입금 마감일을 연도 없이 요일과 함께 보여준다", () => {
   render(<RetreatApplicationForm details={{
-    title: "가상 신청서", scripture: "가상 성구", dates: "2026-12-30~2027-01-02", venue: "가상 장소",
+    retreatName: "2027 고등부 겨울수련회", title: "Do you love me?",
+    scripture: "가상 성구", dates: "2026-12-30~2027-01-02", venue: "가상 장소",
     address: "가상 주소", firstRegistrationDeadline: "2026-12-20", firstRegistrationFee: "75000",
     secondRegistrationDeadline: "2026-12-26", secondRegistrationFee: "80000", paymentAccount: "가상 계좌",
   }} intake={null} />);
+  const title = screen.getByRole("heading", { level: 1, name: "Do you love me?" });
+  expect(title).toBeVisible();
+  expect(title.previousElementSibling).toHaveTextContent("2027 고등부 겨울수련회");
   expect(screen.getByText("12월 30일(수) ~ 1월 2일(토)")).toBeVisible();
   const fees = within(screen.getByRole("region", { name: "입금 및 회비" }));
   expect(fees.getAllByRole("term").map(term => term.textContent)).toEqual([

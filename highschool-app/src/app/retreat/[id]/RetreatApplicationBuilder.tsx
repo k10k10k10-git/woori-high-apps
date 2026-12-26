@@ -10,7 +10,7 @@ import RetreatApplicationDatePicker from "./RetreatApplicationDatePicker";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
   eventFields, formLink, isApplicationId, paymentAccountField, readEditedFormDetails, readFormDetails,
-  readPublishedFormDetails, registrationPeriodFields, registrationRounds, retreatFormsPath,
+  readPublishedFormDetails, registrationPeriodFields, registrationRounds, retreatFormsPath, retreatNameField,
   type PublishedRetreatFormDetails,
 } from "@/features/retreatApplication/forms";
 
@@ -18,17 +18,18 @@ type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; 
 type FormList = Record<string, Omit<SavedForm, "id">>;
 
 function ApplicationFields({ details, retreatName }: { details?: PublishedRetreatFormDetails; retreatName: string }) {
-  const defaults: Partial<Record<(typeof eventFields)[number]["key"], string>> = details ?? { title: retreatName };
+  const defaults: Partial<Record<(typeof eventFields)[number]["key"] | "retreatName", string>> = { retreatName, ...details };
   const structured = details && "firstRegistrationDeadline" in details ? details : undefined;
   const previous = details && !("firstRegistrationDeadline" in details) ? details : undefined;
   return <>
-    {eventFields.map(({ key, label, max }) => {
+    {[retreatNameField, ...eventFields].map(({ key, label, max }) => {
       if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} />;
       return <label key={key} className="block space-y-2">
         <span className="block text-[19px] font-semibold">{label}</span>
         {key === "scripture"
           ? <textarea className="input block" name={key} rows={3} required maxLength={max} defaultValue={defaults[key]} />
-          : <input className="input block" name={key} required maxLength={max} defaultValue={defaults[key]} />}
+          : <input className="input block" name={key} required maxLength={max} defaultValue={defaults[key]}
+              placeholder={key === "retreatName" ? "예: 2026 고등부 여름수련회" : key === "title" ? "예: Do you love me?" : undefined} />}
       </label>;
     })}
     <fieldset className="space-y-4">
@@ -86,7 +87,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   const busy = operation !== undefined;
 
   useEffect(() => {
-    if (editing) editor.current?.querySelector("input")?.focus();
+    if (editing) editor.current?.querySelector<HTMLInputElement>('input[name="title"]')?.focus();
     else editButton.current?.focus();
   }, [editing]);
 
