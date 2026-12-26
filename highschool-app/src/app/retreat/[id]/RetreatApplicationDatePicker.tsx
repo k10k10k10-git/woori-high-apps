@@ -10,7 +10,13 @@ function dateLabel(date: string) {
   return `${year}년 ${month}월 ${day}일`;
 }
 
-export default function RetreatApplicationDatePicker({ initialValue = "", max }: { initialValue?: string; max: number }) {
+export default function RetreatApplicationDatePicker({ initialValue = "", max, name = "dates", label = "일정", multiple = true }: {
+  initialValue?: string;
+  max: number;
+  name?: string;
+  label?: string;
+  multiple?: boolean;
+}) {
   const calendarId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const [dates, setDates] = useState(() => readApplicationDates(initialValue));
@@ -19,7 +25,7 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max }:
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
   const value = dates?.join(",") ?? initialValue;
-  const isFull = dates !== null && !!dates.length && value.length + 11 > max;
+  const isFull = multiple && dates !== null && !!dates.length && value.length + 11 > max;
   const summary = dates && dates.length > 3
     ? `${formatApplicationDates(dates.slice(0, 3).join(","))} 외 ${dates.length - 3}일`
     : formatApplicationDates(value);
@@ -27,9 +33,11 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max }:
   function toggle(date: string) {
     setDates(current => {
       if (current?.includes(date)) return current.filter(day => day !== date);
+      if (!multiple) return [date];
       const next = [...(current ?? []), date].sort();
       return next.join(",").length <= max ? next : current;
     });
+    if (!multiple) closeCalendar();
   }
 
   function changeMonth(offset: number) {
@@ -47,16 +55,16 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max }:
       closeCalendar();
     }
   }}>
-    <legend className="block text-[19px] font-semibold">일정</legend>
-    <input type="hidden" name="dates" value={value} />
+    <legend className="block text-[19px] font-semibold">{label}</legend>
+    <input type="hidden" name={name} value={value} />
     <button ref={trigger} type="button" className="input flex items-center justify-between gap-2 text-left"
-      aria-label="일정 날짜 선택" aria-describedby={summary ? `${calendarId}-summary` : undefined}
+      aria-label={multiple ? `${label} 날짜 선택` : `${label} 선택`} aria-describedby={summary ? `${calendarId}-summary` : undefined}
       aria-expanded={open} aria-controls={open ? calendarId : undefined}
       onClick={() => setOpen(value => !value)}>
       <span id={`${calendarId}-summary`} className="min-w-0 truncate">{summary || "날짜 선택"}</span>
       <CalendarBlank aria-hidden="true" className="shrink-0" size={20} />
     </button>
-    {open && <section id={calendarId} aria-label="일정 달력"
+    {open && <section id={calendarId} aria-label={`${label} 달력`}
       className="w-full max-w-sm space-y-3 rounded-xl border border-[var(--color-border)] p-3">
       <div className="flex items-center justify-between gap-2">
         <button type="button" className="btn-secondary justify-center px-2" aria-label="이전 달" onClick={() => changeMonth(-1)}>
@@ -83,7 +91,7 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max }:
       {dates === null && <p className="text-sm text-[var(--color-text-secondary)]">
         기존 일정은 {initialValue}입니다. 날짜를 선택하면 새 일정으로 바뀝니다.
       </p>}
-      {!!dates?.length && <ul aria-label="선택한 날짜" className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5">
+      {multiple && !!dates?.length && <ul aria-label="선택한 날짜" className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5">
         {dates.map(date => <li key={date}>
           <button type="button" className="btn-secondary btn-sm" aria-label={`${dateLabel(date)} 선택 해제`} onClick={() => {
             toggle(date);
@@ -94,7 +102,7 @@ export default function RetreatApplicationDatePicker({ initialValue = "", max }:
         </li>)}
       </ul>}
       {isFull && <p role="status" className="text-sm">선택할 수 있는 날짜 수에 도달했습니다.</p>}
-      <button type="button" className="btn-secondary" onClick={closeCalendar}>완료</button>
+      {multiple && <button type="button" className="btn-secondary" onClick={closeCalendar}>완료</button>}
     </section>}
   </fieldset>;
 }

@@ -64,6 +64,19 @@ it("기존 신청서에서 저장된 입금 일정 안내도 계속 표시한다
   expect(fees.queryByText("1차 등록기간")).not.toBeInTheDocument();
 });
 
+it("공유 신청서의 입금 및 회비에서 1차·2차 마감일과 원 단위 회비를 함께 보여준다", () => {
+  render(<RetreatApplicationForm details={{
+    title: "가상 신청서", scripture: "가상 성구", dates: "2027-02-01", venue: "가상 장소",
+    address: "가상 주소", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
+    secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000", paymentAccount: "가상 계좌",
+  }} intake={null} />);
+  const fees = within(screen.getByRole("region", { name: "입금 및 회비" }));
+  expect(fees.getAllByRole("term").map(term => term.textContent)).toEqual([
+    "1차 등록 2027. 1. 25. 마감", "2차 등록 2027. 1. 29. 마감",
+  ]);
+  expect(fees.getAllByRole("definition").map(definition => definition.textContent)).toEqual(["75,000원", "80,000원"]);
+});
+
 it("모바일 미리보기에서는 390px 너비로 실제 신청서 화면을 연다", async () => {
   render(await RetreatApplicationPage({ searchParams: Promise.resolve({ view: "mobile" }) }));
 

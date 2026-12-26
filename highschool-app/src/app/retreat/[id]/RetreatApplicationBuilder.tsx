@@ -9,7 +9,8 @@ import { useUI } from "@/context/UIContext";
 import RetreatApplicationDatePicker from "./RetreatApplicationDatePicker";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
-  formFields, formLink, isApplicationId, legacyFields, readFormDetails, readPublishedFormDetails, retreatFormsPath,
+  eventFields, formLink, isApplicationId, paymentAccountField, readEditedFormDetails, readFormDetails,
+  readPublishedFormDetails, registrationPeriodFields, registrationRounds, retreatFormsPath,
   type PublishedRetreatFormDetails,
 } from "@/features/retreatApplication/forms";
 
@@ -17,19 +18,50 @@ type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; 
 type FormList = Record<string, Omit<SavedForm, "id">>;
 
 function ApplicationFields({ details, retreatName }: { details?: PublishedRetreatFormDetails; retreatName: string }) {
-  const fields = details && "paymentSchedule" in details ? legacyFields : formFields;
-  const defaults: Partial<Record<(typeof fields)[number]["key"], string>> = details ?? { title: retreatName };
-  return fields.map(({ key, label, max }) => {
-    if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} max={max} />;
-    const rows = key === "scripture" || key === "paymentSchedule" ? 3
-      : key === "firstRegistrationPeriod" || key === "secondRegistrationPeriod" ? 2 : 0;
-    return <label key={key} className="block space-y-2">
-      <span className="block text-[19px] font-semibold">{label}</span>
-      {rows
-        ? <textarea className="input block" name={key} rows={rows} required maxLength={max} defaultValue={defaults[key]} />
-        : <input className="input block" name={key} required maxLength={max} defaultValue={defaults[key]} />}
-    </label>;
-  });
+  const defaults: Partial<Record<(typeof eventFields)[number]["key"], string>> = details ?? { title: retreatName };
+  const structured = details && "firstRegistrationDeadline" in details ? details : undefined;
+  const previous = details && !("firstRegistrationDeadline" in details) ? details : undefined;
+  return <>
+    {eventFields.map(({ key, label, max }) => {
+      if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} max={max} />;
+      return <label key={key} className="block space-y-2">
+        <span className="block text-[19px] font-semibold">{label}</span>
+        {key === "scripture"
+          ? <textarea className="input block" name={key} rows={3} required maxLength={max} defaultValue={defaults[key]} />
+          : <input className="input block" name={key} required maxLength={max} defaultValue={defaults[key]} />}
+      </label>;
+    })}
+    <fieldset className="space-y-4">
+      <legend className="text-[19px] font-semibold">입금 및 회비</legend>
+      {previous && <div className="space-y-2 rounded-lg bg-[var(--color-surface-hover)] p-3 text-sm">
+        <p className="font-semibold">기존 등록 안내</p>
+        {"paymentSchedule" in previous
+          ? <p className="whitespace-pre-wrap">{previous.paymentSchedule}</p>
+          : <dl>{registrationPeriodFields.map(({ key, label }) => <div key={key}>
+            <dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap">{previous[key]}</dd>
+          </div>)}</dl>}
+        <p>1차와 2차의 마감일과 회비를 모두 입력하면 기존 안내가 새 항목으로 바뀝니다.</p>
+      </div>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {registrationRounds.map(({ label, deadline, fee }) => <fieldset key={label}
+          className="min-w-0 space-y-3 rounded-lg border border-[var(--color-border)] p-3">
+          <legend className="px-1 font-semibold">{label}</legend>
+          <RetreatApplicationDatePicker label="마감일" name={deadline.key} max={deadline.max} multiple={false}
+            initialValue={structured?.[deadline.key]} />
+          <label className="block space-y-2">
+            <span className="block text-[19px] font-semibold">회비 (원)</span>
+            <input className="input block" name={fee.key} inputMode="numeric" pattern="[0-9]+" maxLength={fee.max}
+              required={!previous} defaultValue={structured?.[fee.key]} />
+          </label>
+        </fieldset>)}
+      </div>
+      <label className="block space-y-2">
+        <span className="block text-[19px] font-semibold">{paymentAccountField.label}</span>
+        <input className="input block" name={paymentAccountField.key} maxLength={paymentAccountField.max}
+          required defaultValue={details?.paymentAccount} />
+      </label>
+    </fieldset>
+  </>;
 }
 
 export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
@@ -111,7 +143,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     event.preventDefault();
     if (!editing || running.current || status !== "ready") return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
-    const details = "paymentSchedule" in editing.original ? readPublishedFormDetails(values) : readFormDetails(values);
+    const details = readEditedFormDetails(values, editing.original);
     if (!details) {
       setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정 날짜를 한 개 이상 선택해 주세요.");
       return;
