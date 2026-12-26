@@ -114,9 +114,9 @@ export default function MealsView({ retreatId, meals, groups, seatings }: { retr
                         {ordered.map((item, i) => (
                           <li key={item.group.id} className="min-w-0">
                             <div className="flex min-h-[6.5rem] h-full flex-col justify-between rounded-lg border border-amber-200 bg-amber-50 px-1.5 py-2 text-center">
-                              <div className="text-[length:var(--role-meta,10px)] font-semibold text-amber-500">{item.order}번째</div>
+                              <div className="text-[length:var(--role-meta)] font-semibold text-amber-500">{item.order}번째</div>
                               <div className="mt-0.5 text-base font-extrabold text-slate-800">{item.label}</div>
-                              <div className="text-[length:var(--role-meta,10px)] text-slate-400">{item.group.bu} · {item.people}명</div>
+                              <div className="text-[length:var(--role-meta)] text-slate-400">{item.group.bu} · {item.people}명</div>
                               <div className="mt-1 flex justify-center gap-1 border-t border-amber-100 pt-1">
                                 <button
                                   onClick={() => move(meal, i, -1)}

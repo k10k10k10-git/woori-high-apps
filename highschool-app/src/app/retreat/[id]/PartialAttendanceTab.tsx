@@ -214,7 +214,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
             <span className="text-xl font-bold text-sky-700">{stats.day1Rows.length}명</span>
           </div>
           <p className="text-xs text-slate-400">본대 {stats.본대} + 선복귀 {stats.선복귀} + 1일차 당일참석 {stats.day1Attendance}</p>
-          <p className="text-[length:var(--role-meta,11px)] text-slate-400 mt-1">후발대·2~3일차 당일참석은 1일차 출발에서 제외</p>
+          <p className="text-[length:var(--role-meta)] text-slate-400 mt-1">후발대·2~3일차 당일참석은 1일차 출발에서 제외</p>
         </div>
         <div className="card p-4">
           <div className="flex items-baseline justify-between mb-1">
@@ -222,7 +222,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
             <span className="text-xl font-bold text-indigo-700">{stats.day3Rows.length}명</span>
           </div>
           <p className="text-xs text-slate-400">본대 {stats.본대} + 후발대 {stats.후발대} + 3일차 당일참석 {stats.day3Attendance}</p>
-          <p className="text-[length:var(--role-meta,11px)] text-slate-400 mt-1">선복귀·1~2일차 당일참석은 3일차 복귀에서 제외</p>
+          <p className="text-[length:var(--role-meta)] text-slate-400 mt-1">선복귀·1~2일차 당일참석은 3일차 복귀에서 제외</p>
         </div>
       </div>
 

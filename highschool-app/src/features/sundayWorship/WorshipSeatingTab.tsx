@@ -249,7 +249,7 @@ export default function WorshipSeatingTab({ canEdit }: { canEdit: boolean }) {
             <div key={`head-${section.id}`} className="flex items-center justify-between gap-1 pb-1"
               style={{ gridColumn: sectionIndex + 2, gridRow: 1 }}>
               <span className="text-xs font-bold text-slate-600">{section.label}</span>
-              <span className="flex items-center gap-1 text-[length:var(--role-meta,10px)] text-slate-400">
+              <span className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-400">
                 줄
                 <span className="block w-14">
                   <input type="number" min={1} max={MAX_ROWS} aria-label={`${section.label} 줄 수`}
@@ -261,7 +261,7 @@ export default function WorshipSeatingTab({ canEdit }: { canEdit: boolean }) {
           ))}
 
           {Array.from({ length: maxRows }, (_, rowIndex) => (
-            <div key={`rownum-${rowIndex}`} className="flex items-center justify-end pr-1 text-[length:var(--role-meta,11px)] text-slate-400"
+            <div key={`rownum-${rowIndex}`} className="flex items-center justify-end pr-1 text-[length:var(--role-meta)] text-slate-400"
               style={{ gridColumn: 1, gridRow: rowIndex + 2 }}>
               {rowIndex + 1}줄
             </div>
@@ -318,7 +318,7 @@ export default function WorshipSeatingTab({ canEdit }: { canEdit: boolean }) {
                   </label>
                   <button type="button" aria-label={`${seatLabel(block.key)} 빼기`} disabled={!canEdit}
                     onClick={() => removeBlock(sectionIndex, blockIndex)}
-                    className="absolute right-0.5 top-0.5 rounded px-1 text-[length:var(--role-meta,11px)] text-slate-300 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:text-slate-700">✕</button>
+                    className="absolute right-0.5 top-0.5 rounded px-1 text-[length:var(--role-meta)] text-slate-300 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:text-slate-700">✕</button>
                 </div>
               );
             });
@@ -355,7 +355,7 @@ export default function WorshipSeatingTab({ canEdit }: { canEdit: boolean }) {
         ))}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-[length:var(--role-meta,11px)] text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-[length:var(--role-meta)] text-slate-400">
         <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded border border-slate-200 bg-white" />출석 기록으로 자동 계산</span>
         <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded border border-amber-300 bg-amber-50" />예배팀이 고친 칸</span>
         <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded border border-emerald-300 bg-emerald-50" />고정석</span>

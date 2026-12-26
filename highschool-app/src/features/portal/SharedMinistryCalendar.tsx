@@ -114,7 +114,7 @@ export default function SharedMinistryCalendar({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(250px,0.75fr)]">
         <div className="calendar-grid overflow-hidden rounded-2xl">
-          <div className="grid grid-cols-7 bg-slate-50 text-center text-[length:var(--role-meta,11px)] font-semibold text-slate-400">
+          <div className="grid grid-cols-7 bg-slate-50 text-center text-[length:var(--role-meta)] font-semibold text-slate-400">
             {WEEKDAYS.map((day) => <div key={day} className="py-2">{day}</div>)}
           </div>
           <div className="grid grid-cols-7">
@@ -131,8 +131,8 @@ export default function SharedMinistryCalendar({
                 >
                   <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${date === ymd(today.getFullYear(), today.getMonth(), today.getDate()) ? "calendar-today text-white" : "text-slate-600"}`}>{day}</span>
                   <span className="mt-1 grid gap-1">
-                    {dayItems.slice(0, 2).map((item) => <span key={item.id} className={`truncate rounded px-1.5 py-1 text-[length:var(--role-meta,10px)] font-medium ${CALENDAR_KIND_STYLE[item.kind].chip}`}>{item.title}</span>)}
-                    {dayItems.length > 2 && <span className="px-1 text-[length:var(--role-meta,10px)] text-slate-400">+{dayItems.length - 2}개</span>}
+                    {dayItems.slice(0, 2).map((item) => <span key={item.id} className={`truncate rounded px-1.5 py-1 text-[length:var(--role-meta)] font-medium ${CALENDAR_KIND_STYLE[item.kind].chip}`}>{item.title}</span>)}
+                    {dayItems.length > 2 && <span className="px-1 text-[length:var(--role-meta)] text-slate-400">+{dayItems.length - 2}개</span>}
                   </span>
                 </button>
               );
@@ -159,7 +159,7 @@ export default function SharedMinistryCalendar({
             {selectedItems.map((item) => {
               const body = (
                 <>
-                  <span className={`text-[length:var(--role-meta,10px)] font-bold ${CALENDAR_KIND_STYLE[item.kind].detail}`}>
+                  <span className={`text-[length:var(--role-meta)] font-bold ${CALENDAR_KIND_STYLE[item.kind].detail}`}>
                     {KIND_LABEL[item.kind]}
                   </span>
                   <p className={`mt-1 text-sm font-semibold leading-snug ${item.done ? "text-slate-400 line-through" : ""}`}>{item.title}</p>
@@ -171,8 +171,8 @@ export default function SharedMinistryCalendar({
                     {body}
                     {canEdit && (
                       <div className="mt-2 flex gap-2">
-                        <button onClick={() => onEdit?.(item)} className="text-[length:var(--role-meta,11px)] text-sky-200 underline-offset-2 hover:underline">수정</button>
-                        <button onClick={() => onDelete?.(item)} className="text-[length:var(--role-meta,11px)] text-red-300 underline-offset-2 hover:underline">삭제</button>
+                        <button onClick={() => onEdit?.(item)} className="text-[length:var(--role-meta)] text-sky-200 underline-offset-2 hover:underline">수정</button>
+                        <button onClick={() => onDelete?.(item)} className="text-[length:var(--role-meta)] text-red-300 underline-offset-2 hover:underline">삭제</button>
                       </div>
                     )}
                   </div>

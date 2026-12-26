@@ -250,17 +250,17 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
                     aria-expanded={active}
                     aria-controls={active ? "lodging-room-popover" : undefined}
                     aria-label={`${roomLabel(summary.room)} ${summary.classLabels.join(", ") || "교사 배정"}${summary.groupLabels.length > 0 ? ` ${summary.groupLabels.join(", ")}` : ""} 상세 보기`}
-                    className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-md border px-1.5 py-1 text-center text-[length:var(--role-meta,10px)] font-bold leading-tight shadow-md transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
+                    className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-md border px-1.5 py-1 text-center text-[length:var(--role-meta)] font-bold leading-tight shadow-md transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
                       female
                         ? "border-rose-400 bg-rose-50/95 text-rose-700"
                         : "border-sky-400 bg-sky-50/95 text-sky-700"
                     } ${active ? "ring-2 ring-emerald-500" : ""}`}
                     style={{ left: `${hotspot.left}%`, top: `${hotspot.top}%` }}
                   >
-                    <span className="block text-[length:var(--role-meta,9px)] font-medium opacity-70">{hotspot.roomNumber}</span>
+                    <span className="block text-[length:var(--role-meta)] font-medium opacity-70">{hotspot.roomNumber}</span>
                     <span className="whitespace-nowrap">{markerLabel(summary)}</span>
                     {summary.groupLabels.length > 0 && (
-                      <span className="mt-0.5 block whitespace-nowrap border-t border-current/20 pt-0.5 text-[length:var(--role-meta,9px)] font-semibold opacity-80">
+                      <span className="mt-0.5 block whitespace-nowrap border-t border-current/20 pt-0.5 text-[length:var(--role-meta)] font-semibold opacity-80">
                         {markerGroupLabel(summary)}
                       </span>
                     )}
@@ -332,7 +332,7 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
         </section>
       )}
 
-      <div className="flex flex-wrap gap-3 px-1 text-[length:var(--role-meta,11px)] text-slate-500">
+      <div className="flex flex-wrap gap-3 px-1 text-[length:var(--role-meta)] text-slate-500">
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-sky-400 bg-sky-50" />남자 방</span>
         <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm border border-rose-400 bg-rose-50" />여자 방</span>
         <span>배지 표기: 부-학년-반 · 조</span>

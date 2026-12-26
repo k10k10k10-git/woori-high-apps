@@ -25,10 +25,10 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 
 ### 2. 타입 스케일이 일반 웹보다 좁다
 
-`text-base`가 15px다(일반 웹 16px). **`text-sm`(14px)과 `text-base`(15px)는 1px 차이**라,
+13·14·16·18·22·28px 여섯 단계(핵심 숫자 32px)뿐이다. **`text-xs`(13px)와 `text-sm`(14px)은 1px 차이**라,
 "글자를 키운다"고 한 단계 올리면 거의 체감되지 않는다. 확실히 키우려면 `text-lg`(18px)로 간다.
 
-실사용자에 50~60대 부장·교역자가 포함된다. 표 안이라고 `text-xs`(12px)로 낮추기 전에
+실사용자에 50~60대 부장·교역자가 포함된다. 표 안이라고 `text-xs`(13px)로 낮추기 전에
 그 화면을 누가 보는지 확인한다.
 
 ### 3. 다크 모드는 토큰 재정의 + 유틸리티 리매핑 — **임의값만 금지**
@@ -94,27 +94,26 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 
 ## 타입 스케일
 
-> **2026-12-27부터 역할 기준이 우선한다.** `highschool-app/src/app/type-roles.css`(값)와 `src/lib/typeScale.ts`(켜진 화면)가 원천이고
-> 표는 `highschool-app/DESIGN.md`의 "화면 위계 기준"에 있다. 아래 표는 아직 켜지 않은 화면에만 해당한다.
+> **2026-12-27부터 역할 기준이 우선한다.** 원천은 `highschool-app/src/app/type-roles.css`이고
+> 표는 `highschool-app/DESIGN.md`의 "화면 위계 기준"에 있다. 새 CSS는 `var(--role-body)`처럼 역할로 쓴다.
 
 | 토큰 | 값 | 쓰임 |
 |---|---|---|
-| `--text-xs` | 12px | 배지·메타. 표 안에서도 이 아래로 내리지 않는다 |
+| `--text-xs` | 13px | 배지·메타. 표 안에서도 이 아래로 내리지 않는다 |
 | `--text-sm` | 14px | 표 셀, 보조 설명 |
-| `--text-base` | 15px | 본문 기본 |
+| `--text-base` | 16px | 본문 기본 |
 | `--text-md` | 16px | 강조 본문 |
 | `--text-lg` | 18px | 소제목, 표에서 가장 먼저 읽는 값 |
-| `--text-xl` | 21px | 섹션 제목 |
-| `--text-2xl` | 26px | **지표 숫자 전용** — 본문에 쓰지 않는다 |
+| `--text-xl` | 22px | 섹션 제목 |
+| `--text-2xl` | 28px | **지표 숫자 전용** — 본문에 쓰지 않는다 |
 
-굵기는 `--weight-normal` 400 / `--weight-medium` 500 / `--weight-semi` 600.
-버튼만 650을 쓴다. **크기만으로 위계를 만들지 말고 굵기와 색을 함께 쓴다.**
+굵기는 `--role-regular` 400과 `--role-strong` 600 둘뿐이다. **크기만으로 위계를 만들지 말고 굵기와 색을 함께 쓴다.**
 
 ## 간격·모양
 
 4px 배수: `--space-1`~`--space-8` (4·8·12·16·20·24·32).
-반경은 **네 단계만**: `--radius-sm` 7px, `--radius-md` 10px, `--radius-lg` 16px, `--radius-xl` 24px.
-그림자도 `--shadow-xs/sm/md/lg` 네 단계이며 **다크에서 따로 재정의**된다(검정 불투명도를 올림).
+반경은 **세 단계만**: 표 칸 `--role-radius-cell` 6px, 누르는 것 `--role-radius-control` 8px, 담는 것 `--role-radius-box` 12px.
+그림자는 떠 있는 창의 `--shadow-lg`만 쓴다. 가만히 있는 카드는 1px 선으로 나눈다.
 
 ## 컴포넌트 클래스
 

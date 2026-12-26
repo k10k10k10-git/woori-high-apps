@@ -661,7 +661,7 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
             <div className="flex flex-wrap items-center gap-1 sm:gap-2 text-xs text-slate-500">
               <span className="text-slate-400 hidden sm:inline">클릭 → 색 변경:</span>
               {CELL_COLORS.map(c => (
-                <span key={c} className={`px-1 sm:px-1.5 py-0.5 rounded border font-medium text-[length:var(--role-meta,10px)] sm:text-xs ${COLOR_CLASSES[c]}`}>
+                <span key={c} className={`px-1 sm:px-1.5 py-0.5 rounded border font-medium text-[length:var(--role-meta)] sm:text-xs ${COLOR_CLASSES[c]}`}>
                   {COLOR_LABELS[c]}
                 </span>
               ))}

@@ -34,7 +34,7 @@ export default function ScheduleOverviewView({ schedule }: { schedule: IguardSch
               >
                 <th className="bg-slate-50 px-3 py-3 text-left font-mono text-xs text-slate-500">
                   <div>{row.start}</div>
-                  {row.end && <div className="mt-1 text-[length:var(--role-meta,10px)] font-normal text-slate-300">~ {row.end}</div>}
+                  {row.end && <div className="mt-1 text-[length:var(--role-meta)] font-normal text-slate-300">~ {row.end}</div>}
                 </th>
                 {grid.days.map(day => {
                   if (row.coveredDays.includes(day)) return null;

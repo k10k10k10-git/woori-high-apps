@@ -232,18 +232,18 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
             스탭 명단 {activeGroup ? <span className="text-emerald-600">→ {groupDisplayName(activeGroup, groups)}에 배정</span> : <span className="text-slate-400">(조를 먼저 선택)</span>}
           </span>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <label className="flex items-center gap-1 text-[length:var(--role-meta,11px)] text-slate-500">
+            <label className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-500">
               <input type="checkbox" checked={showAdvance} onChange={e => setShowAdvance(e.target.checked)} />
               선발대
             </label>
-            <label className="flex items-center gap-1 text-[length:var(--role-meta,11px)] text-slate-500">
+            <label className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-500">
               <input type="checkbox" checked={showLate} onChange={e => setShowLate(e.target.checked)} />
               후발대
             </label>
             <span className="text-xs text-slate-400">배정 {totalAssigned} / 배정 대상 {assignableStaff.length}</span>
           </div>
         </div>
-        <div className="mb-2 flex flex-wrap gap-x-3 gap-y-0 text-[length:var(--role-meta,10px)] text-slate-400">
+        <div className="mb-2 flex flex-wrap gap-x-3 gap-y-0 text-[length:var(--role-meta)] text-slate-400">
           <span>🟣 분홍 = 현재 조</span>
           <span>🔵 파란 점 = 배정됨</span>
           <span>⚪ 회색 점 = 미배정</span>
@@ -268,7 +268,7 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
                         key={s.id}
                         type="button"
                         onClick={() => toggleStaffOnActive(s.id)}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[length:var(--role-meta,11px)] font-medium transition-colors ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[length:var(--role-meta)] font-medium transition-colors ${
                           inActive ? "border-emerald-400 bg-emerald-100 ring-1 ring-emerald-300"
                           : assigned ? "border-sky-300 bg-sky-50 hover:bg-sky-100"
                           : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50"
@@ -278,7 +278,7 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
                         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${inActive ? "bg-emerald-500" : assigned ? "bg-sky-500" : "bg-slate-200"}`} aria-hidden />
                         <span className={nameClasses(s)}>{s.name}</span>
                         {assignedElsewhere && (
-                          <span className="text-[length:var(--role-meta,10px)] text-slate-400">
+                          <span className="text-[length:var(--role-meta)] text-slate-400">
                             {(() => { const g = groups.find(x => x.id === gid); return g ? groupDisplayName(g, groups) : ""; })()}
                           </span>
                         )}
@@ -317,16 +317,16 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
                 className="flex min-h-10 w-full items-center justify-between gap-1 rounded-lg text-left focus-visible:outline-offset-2"
               >
                 <span className="text-sm font-bold text-slate-800">{groupDisplayName(g, groups)}</span>
-                <span className="text-[length:var(--role-meta,10px)] text-slate-400">조스탭 {ids.length}</span>
+                <span className="text-[length:var(--role-meta)] text-slate-400">조스탭 {ids.length}</span>
               </button>
               <div className="mt-1 flex flex-wrap gap-1">
                 {ids.length === 0 ? (
-                  <span className="text-[length:var(--role-meta,11px)] text-slate-300">조스탭 없음</span>
+                  <span className="text-[length:var(--role-meta)] text-slate-300">조스탭 없음</span>
                 ) : ids.map(sid => (
                   <button
                     key={sid}
                     type="button"
-                    className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[length:var(--role-meta,11px)] font-medium text-emerald-700"
+                    className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[length:var(--role-meta)] font-medium text-emerald-700"
                     onClick={() => removeFromGroup(g.id, sid)}
                     aria-label={`${staffById.get(sid)?.name ?? "미상"} 조스탭 배정 해제`}
                   >
@@ -337,20 +337,20 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
               </div>
               {/* 조장 */}
               <div className="mt-2 border-t border-slate-100 pt-1.5">
-                <div className="mb-0.5 text-[length:var(--role-meta,10px)] font-semibold text-slate-400">조장 {leaderNames.length}명</div>
+                <div className="mb-0.5 text-[length:var(--role-meta)] font-semibold text-slate-400">조장 {leaderNames.length}명</div>
                 {leaderNames.length === 0 ? (
-                  <span className="text-[length:var(--role-meta,11px)] text-slate-300">조장 없음</span>
+                  <span className="text-[length:var(--role-meta)] text-slate-300">조장 없음</span>
                 ) : (
                   <div className="space-y-0.5">
-                    {leaderNames.map(n => <div key={n} className="flex items-center gap-1 text-[length:var(--role-meta,11px)] font-medium text-emerald-700"><Crown aria-hidden="true" size={12} weight="fill" />{n}</div>)}
+                    {leaderNames.map(n => <div key={n} className="flex items-center gap-1 text-[length:var(--role-meta)] font-medium text-emerald-700"><Crown aria-hidden="true" size={12} weight="fill" />{n}</div>)}
                   </div>
                 )}
               </div>
               {/* 교사 (부분참 = 주황색) */}
               <div className="mt-2 border-t border-slate-100 pt-1.5">
-                <div className="mb-0.5 text-[length:var(--role-meta,10px)] font-semibold text-slate-400">교사 {(g.teachers || []).length}명</div>
+                <div className="mb-0.5 text-[length:var(--role-meta)] font-semibold text-slate-400">교사 {(g.teachers || []).length}명</div>
                 {(g.teachers || []).length === 0 ? (
-                  <span className="text-[length:var(--role-meta,11px)] text-slate-300">교사 없음</span>
+                  <span className="text-[length:var(--role-meta)] text-slate-300">교사 없음</span>
                 ) : (
                   <div className="space-y-0.5">
                     {(g.teachers || []).map(name => {
@@ -359,7 +359,7 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
                         : st === "불참" ? "text-slate-300 line-through"
                         : "text-slate-700";
                       return (
-                        <div key={name} className={`flex items-center gap-1 text-[length:var(--role-meta,11px)] ${cls}`}>
+                        <div key={name} className={`flex items-center gap-1 text-[length:var(--role-meta)] ${cls}`}>
                           <ChalkboardTeacher aria-hidden="true" size={12} weight="bold" />{name}{st === "부분참" ? " (부분참)" : st === "불참" ? " (불참)" : ""}
                         </div>
                       );
@@ -369,9 +369,9 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
               </div>
               {/* 학생 — 세로 일렬 */}
               <div className="mt-2 border-t border-slate-100 pt-1.5">
-                <div className="mb-0.5 text-[length:var(--role-meta,10px)] font-semibold text-slate-400">학생 {roster.length}명</div>
+                <div className="mb-0.5 text-[length:var(--role-meta)] font-semibold text-slate-400">학생 {roster.length}명</div>
                 {roster.length === 0 ? (
-                  <span className="text-[length:var(--role-meta,11px)] text-slate-300">학생 없음</span>
+                  <span className="text-[length:var(--role-meta)] text-slate-300">학생 없음</span>
                 ) : (
                   <div className="space-y-0.5">
                     {roster.map(s => {
@@ -387,7 +387,7 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
                         : status === "불참" ? " (불참)"
                         : "";
                       return (
-                        <div key={s.id} className={`text-[length:var(--role-meta,11px)] ${cls}`}>
+                        <div key={s.id} className={`text-[length:var(--role-meta)] ${cls}`}>
                           <span className={prefixCls}>{s.buNum === 2 ? "2부" : "1부"} {s.grade}-{s.class}</span> {s.name}{suffix}
                         </div>
                       );

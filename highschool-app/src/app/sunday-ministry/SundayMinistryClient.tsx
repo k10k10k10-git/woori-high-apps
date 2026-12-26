@@ -185,8 +185,8 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
         <header className="workspace-sticky-header workspace-header">
           <div className="mx-auto max-w-6xl px-4">
             <div className="flex min-w-0 items-center gap-2 py-3">
-              <button onClick={() => router.push("/")} className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta,11px)] text-slate-400 hover:bg-white/10 hover:text-white" aria-label="통합 홈으로 돌아가기"><ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={13} /> 홈</button>
-              <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[length:var(--role-meta,10px)] font-semibold text-amber-200">{MINISTRY_AREA_LABELS.sunday}</span>
+              <button onClick={() => router.push("/")} className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 hover:bg-white/10 hover:text-white" aria-label="통합 홈으로 돌아가기"><ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={13} /> 홈</button>
+              <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[length:var(--role-meta)] font-semibold text-amber-200">{MINISTRY_AREA_LABELS.sunday}</span>
               <h1 className="min-w-0 flex-1 truncate text-sm font-bold text-white">팀 선택</h1>
             </div>
           </div>
@@ -212,13 +212,13 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
   const teamHeader = <div className="workspace-header">
     <div className="mx-auto max-w-6xl px-4">
       <div className="flex min-w-0 flex-wrap items-center gap-2 py-3 sm:gap-3">
-        <button disabled={financeSaving} onClick={() => router.push(`/teams/${teamMeta.key}`)} className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta,11px)] text-slate-400 hover:bg-white/10 hover:text-white disabled:opacity-50" aria-label="팀 공간으로 돌아가기"><ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={13} /> 팀</button>
-        <span className="rounded-full px-2 py-0.5 text-[length:var(--role-meta,10px)] font-semibold sm:text-xs" style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>{teamMeta.key === "admin" ? "행정 업무" : "주간·주일 업무"}</span>
-        <h1 className="min-w-0 flex-1 truncate text-sm font-bold text-white sm:text-base">{teamMeta.label}</h1>
+        <button disabled={financeSaving} onClick={() => router.push(`/teams/${teamMeta.key}`)} className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 hover:bg-white/10 hover:text-white disabled:opacity-50" aria-label="팀 공간으로 돌아가기"><ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={13} /> 팀</button>
+        <span className="rounded-full px-2 py-0.5 text-[length:var(--role-meta)] font-semibold sm:text-xs" style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>{teamMeta.key === "admin" ? "행정 업무" : "주간·주일 업무"}</span>
+        <h1 className="min-w-0 flex-[1_0_6rem] truncate text-sm font-bold text-white sm:text-base">{teamMeta.label}</h1>
         <label className="flex min-w-0 items-center gap-2 text-xs text-slate-300"><span className="shrink-0">팀 변경</span><select disabled={financeSaving} aria-label="현재 팀·팀 변경" className="max-w-36 rounded-lg border border-white/20 bg-slate-800 px-2 py-1.5 text-xs text-white" value={teamMeta.key} onChange={(event) => router.push(teamHrefWithTab(event.target.value as SundayTeamKey, initialTab))}>
           {SUNDAY_MINISTRY_TEAMS.map((item) => <option key={item.key} value={item.key}>{item.label}{item.status === "planned" ? " · 기획 중" : ""}{!accessibleTeams.includes(item) ? " · 권한 필요" : ""}</option>)}
         </select></label>
-        {teamMeta.key !== "praise" && !(teamMeta.key === "admin" && tab === "연간 회계" && hasCentralAdminAccess) && !canEdit && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[length:var(--role-meta,10px)] font-semibold text-slate-300 sm:text-xs">조회 전용</span>}
+        {teamMeta.key !== "praise" && !(teamMeta.key === "admin" && tab === "연간 회계" && hasCentralAdminAccess) && !canEdit && <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[length:var(--role-meta)] font-semibold text-slate-300 sm:text-xs">조회 전용</span>}
       </div>
     </div>
   </div>;
@@ -246,7 +246,7 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
         {!tab ? (
           <section className="card card-body">
             <div className="rounded-xl border border-dashed border-slate-200 px-5 py-14 text-center">
-              <span className="rounded-full bg-amber-50 px-3 py-1 text-[length:var(--role-meta,11px)] font-bold text-amber-700">기능 기획 중</span>
+              <span className="rounded-full bg-amber-50 px-3 py-1 text-[length:var(--role-meta)] font-bold text-amber-700">기능 기획 중</span>
               <p className="mt-4 text-base font-semibold text-slate-700">{teamMeta.label}의 실제 운영 흐름을 먼저 정리하고 있습니다.</p>
               <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-500">필요한 명단, 주간 업무, 자료 관리 방식을 사이트 건의사항으로 알려주시면 팀 화면 기획에 반영합니다.</p>
               <button type="button" onClick={() => router.push("/suggestions")} className="btn-secondary mt-5">필요 기능 제안하기</button>

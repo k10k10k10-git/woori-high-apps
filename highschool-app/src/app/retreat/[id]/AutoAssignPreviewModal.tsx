@@ -87,8 +87,8 @@ export default function AutoAssignPreviewModal({
                               return (
                                 <span key={tn} className={`inline-flex items-center gap-1 mr-1 px-1.5 py-0.5 rounded text-xs ${isFull ? "bg-green-50 text-green-700" : isPart ? "bg-orange-50 text-orange-600" : "bg-slate-50 text-slate-500"}`}>
                                   👨‍🏫 {tn}
-                                  {isFull && <span className="text-green-500 font-bold text-[length:var(--role-meta,10px)]">전참</span>}
-                                  {isPart && <span className="text-orange-400 text-[length:var(--role-meta,10px)]">부분참</span>}
+                                  {isFull && <span className="text-green-500 font-bold text-[length:var(--role-meta)]">전참</span>}
+                                  {isPart && <span className="text-orange-400 text-[length:var(--role-meta)]">부분참</span>}
                                 </span>
                               );
                             })}

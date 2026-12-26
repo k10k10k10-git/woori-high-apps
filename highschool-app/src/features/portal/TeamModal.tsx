@@ -440,8 +440,8 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
             <div className="grid gap-1.5 sm:grid-cols-2">
               {ASSIGNABLE_SEMESTER_ROLES.filter((role) => role !== "none").map((role) => (
                 <div key={role} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2">
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta,11px)] font-bold leading-none ${SEMESTER_CHIP[role]}`}>{SEMESTER_ROLE_LABELS[role]}</span>
-                  <span className="text-[length:var(--role-meta,11px)] leading-snug text-slate-500">{semesterAccessHint(role)}</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta)] font-bold leading-none ${SEMESTER_CHIP[role]}`}>{SEMESTER_ROLE_LABELS[role]}</span>
+                  <span className="text-[length:var(--role-meta)] leading-snug text-slate-500">{semesterAccessHint(role)}</span>
                   <span className="ml-auto shrink-0 text-xs font-bold text-slate-400">{semesterCounts.get(role) ?? 0}명</span>
                 </div>
               ))}
@@ -453,8 +453,8 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
             <div className="grid gap-1.5 sm:grid-cols-2">
               {ASSIGNABLE_RETREAT_ROLES.filter((role) => role !== "none").map((role) => (
                 <div key={role} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2">
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta,11px)] font-bold leading-none ${RETREAT_CHIP[role]}`}>{RETREAT_ROLE_LABELS[role]}</span>
-                  <span className="text-[length:var(--role-meta,11px)] leading-snug text-slate-500">{RETREAT_ROLE_HINTS[role]}</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta)] font-bold leading-none ${RETREAT_CHIP[role]}`}>{RETREAT_ROLE_LABELS[role]}</span>
+                  <span className="text-[length:var(--role-meta)] leading-snug text-slate-500">{RETREAT_ROLE_HINTS[role]}</span>
                   <span className="ml-auto shrink-0 text-xs font-bold text-slate-400">{retreatCounts.get(role) ?? 0}명</span>
                 </div>
               ))}
@@ -485,7 +485,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                         <p className="truncate text-xs text-slate-400">{info?.email}</p>
                       </div>
                       <div className="mt-3 flex flex-wrap items-end gap-2">
-                        <label className="min-w-0 flex-1 text-[length:var(--role-meta,11px)] font-semibold text-slate-500">
+                        <label className="min-w-0 flex-1 text-[length:var(--role-meta)] font-semibold text-slate-500">
                           학기 역할
                           <select
                             className="input text-xs"
@@ -499,7 +499,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                           </select>
                         </label>
                         <fieldset className="w-full">
-                          <legend className="mb-1 text-[length:var(--role-meta,11px)] font-semibold text-slate-500">담당 팀</legend>
+                          <legend className="mb-1 text-[length:var(--role-meta)] font-semibold text-slate-500">담당 팀</legend>
                           <div className="flex flex-wrap gap-1.5">
                             {SUNDAY_MINISTRY_TEAMS.map((team) => {
                               const checked = (pendingTeamChoice[request.uid] ?? []).includes(team.key);
@@ -507,7 +507,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                             })}
                           </div>
                         </fieldset>
-                        <label className="min-w-0 flex-1 text-[length:var(--role-meta,11px)] font-semibold text-slate-500">
+                        <label className="min-w-0 flex-1 text-[length:var(--role-meta)] font-semibold text-slate-500">
                           방학 역할
                           <select
                             className="input text-xs"
@@ -569,7 +569,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
               {memberGroups.map((group) => (
                 <div key={group.role} className="space-y-2">
                   <div className="flex items-center gap-2 border-b border-slate-100 pb-1.5">
-                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta,11px)] font-bold leading-none ${SEMESTER_CHIP[group.role]}`}>{SEMESTER_ROLE_LABELS[group.role]}</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta)] font-bold leading-none ${SEMESTER_CHIP[group.role]}`}>{SEMESTER_ROLE_LABELS[group.role]}</span>
                     <span className="text-xs font-semibold text-slate-400">{group.list.length}명</span>
                   </div>
                   {group.list.map((member) => {
@@ -590,9 +590,9 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                             <>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <p className="truncate font-semibold leading-6 text-slate-800">{memberLabel(member)}</p>
-                                {isMe && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[length:var(--role-meta,11px)] leading-none text-slate-500">나</span>}
+                                {isMe && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[length:var(--role-meta)] leading-none text-slate-500">나</span>}
                                 {(member.admin || member.iguard) && (
-                                  <button onClick={() => { setEditingUid(member.uid); setDraftName(member.name); }} className="text-[length:var(--role-meta,11px)] text-slate-400 underline">이름 수정</button>
+                                  <button onClick={() => { setEditingUid(member.uid); setDraftName(member.name); }} className="text-[length:var(--role-meta)] text-slate-400 underline">이름 수정</button>
                                 )}
                                 {canManage && !isMe && (
                                   <button

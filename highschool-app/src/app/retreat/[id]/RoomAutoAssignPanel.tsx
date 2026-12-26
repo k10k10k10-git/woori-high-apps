@@ -152,7 +152,7 @@ export default function RoomAutoAssignPanel({
               />
               <span>
                 <span className="block text-sm font-medium text-slate-700">스탭 배정 포함</span>
-                <span className="block text-[length:var(--role-meta,11px)] text-slate-400">
+                <span className="block text-[length:var(--role-meta)] text-slate-400">
                   끄면 일반 스탭 {staffCount}명만 자동 방배정에서 제외합니다. 교역자·음향·의료는 유지됩니다.
                 </span>
               </span>
@@ -164,7 +164,7 @@ export default function RoomAutoAssignPanel({
               <GenderSelect value={settings.audioGender} disabled={missingAudio === 0}
                 onChange={audioGender => setSettings(prev => ({ ...prev, audioGender }))} />
             </div>
-            <p className="text-[length:var(--role-meta,11px)] text-slate-400 -mt-2">명단에서 {detectedAudioCount}명 감지 · 추가 외부인원 {missingAudio}명</p>
+            <p className="text-[length:var(--role-meta)] text-slate-400 -mt-2">명단에서 {detectedAudioCount}명 감지 · 추가 외부인원 {missingAudio}명</p>
             <div className="grid grid-cols-[1fr_5rem_8.5rem] gap-2 items-center">
               <label className="text-sm font-medium text-slate-700">외부 의료 총원</label>
               <input className="input text-sm" type="number" min={0} value={settings.medicalCount}
@@ -172,7 +172,7 @@ export default function RoomAutoAssignPanel({
               <GenderSelect value={settings.medicalGender} disabled={missingMedical === 0}
                 onChange={medicalGender => setSettings(prev => ({ ...prev, medicalGender }))} />
             </div>
-            <p className="text-[length:var(--role-meta,11px)] text-slate-400 -mt-2">명단에서 {detectedMedicalCount}명 감지 · 추가 외부인원 {missingMedical}명</p>
+            <p className="text-[length:var(--role-meta)] text-slate-400 -mt-2">명단에서 {detectedMedicalCount}명 감지 · 추가 외부인원 {missingMedical}명</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button type="button" className="btn-secondary justify-center" disabled={configLoading || configSaving}
                 onClick={() => void saveConfig()}>
@@ -183,10 +183,10 @@ export default function RoomAutoAssignPanel({
                 🎲 30회 시뮬레이션
               </button>
             </div>
-            {configNotice && <p className="text-[length:var(--role-meta,11px)] text-green-600">✓ {configNotice}</p>}
-            {configError && <p className="text-[length:var(--role-meta,11px)] text-red-500">{configError}</p>}
+            {configNotice && <p className="text-[length:var(--role-meta)] text-green-600">✓ {configNotice}</p>}
+            {configError && <p className="text-[length:var(--role-meta)] text-red-500">{configError}</p>}
             {!canPreview && roomCount > 0 && (
-              <p className="text-[length:var(--role-meta,11px)] text-amber-600">추가할 외부인원의 성별을 먼저 선택해주세요.</p>
+              <p className="text-[length:var(--role-meta)] text-amber-600">추가할 외부인원의 성별을 먼저 선택해주세요.</p>
             )}
             </div>
           </div>
@@ -220,7 +220,7 @@ export default function RoomAutoAssignPanel({
               <button type="button" className="btn-secondary justify-center" disabled={!selectedClassKey || !selectedRoomId}
                 onClick={addClassPin}>＋ 고정</button>
             </div>
-            <p className="mt-2 text-[length:var(--role-meta,11px)] text-slate-500">
+            <p className="mt-2 text-[length:var(--role-meta)] text-slate-500">
               선택한 방을 해당 반의 기준 방으로 반드시 사용합니다. 같은 방을 여러 반에 지정하면 동일 성별이며 학생+반교사 합계가 정원 안에 드는 반끼리 합방합니다. 한 반만 지정한 방은 정원을 넘으면 같은 건물·같은 정원의 방을 추가합니다. 고정 후 위의 설정 저장을 눌러주세요.
             </p>
             {settings.classPins.length > 0 && (

@@ -138,12 +138,12 @@ function ResultCard({ entry, onJump }: { entry: SearchEntry; onJump: (view: stri
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className={`rounded-full px-2 py-0.5 text-[length:var(--role-meta,11px)] font-semibold ${KIND_STYLE[entry.kind]}`}>
+        <span className={`rounded-full px-2 py-0.5 text-[length:var(--role-meta)] font-semibold ${KIND_STYLE[entry.kind]}`}>
           {KIND_LABEL[entry.kind]}
         </span>
         <span className="text-base font-bold text-slate-800">{entry.title}</span>
         {entry.badges.map(badge => (
-          <span key={badge} className={`rounded-full px-2 py-0.5 text-[length:var(--role-meta,11px)] font-semibold ${badgeStyle(badge)}`}>
+          <span key={badge} className={`rounded-full px-2 py-0.5 text-[length:var(--role-meta)] font-semibold ${badgeStyle(badge)}`}>
             {badge}
           </span>
         ))}

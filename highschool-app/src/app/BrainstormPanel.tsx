@@ -350,15 +350,15 @@ export default function BrainstormPanel({ authorName }: Props) {
                       )}
                       <p className="text-sm text-slate-700 whitespace-pre-wrap break-words">{note.text}</p>
                       <div className="flex items-center justify-between mt-2.5">
-                        <span className="text-[length:var(--role-meta,11px)] text-slate-500 truncate">
+                        <span className="text-[length:var(--role-meta)] text-slate-500 truncate">
                           {note.author} · {formatTime(note.updatedAt ?? note.createdAt)}
                         </span>
                         <div className="flex gap-2 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button
                             onClick={() => { setEditId(note.id); setEditTitle(note.title ?? ""); setEditText(note.text); setComposerPos(null); }}
-                            className="text-[length:var(--role-meta,11px)] text-slate-500 hover:text-blue-600">수정</button>
+                            className="text-[length:var(--role-meta)] text-slate-500 hover:text-blue-600">수정</button>
                           <button onClick={() => handleDelete(note.id)}
-                            className="text-[length:var(--role-meta,11px)] text-slate-400 hover:text-red-500">삭제</button>
+                            className="text-[length:var(--role-meta)] text-slate-400 hover:text-red-500">삭제</button>
                         </div>
                       </div>
                     </>
@@ -369,7 +369,7 @@ export default function BrainstormPanel({ authorName }: Props) {
                 <div style={{ borderTop: `1px solid ${c.border}` }}>
                   <button
                     onClick={() => { setOpenCommentsId(commentsOpen ? null : note.id); setCommentDraft(""); }}
-                    className="w-full text-left px-3 py-1.5 text-[length:var(--role-meta,11px)] text-slate-500 hover:text-slate-700"
+                    className="w-full text-left px-3 py-1.5 text-[length:var(--role-meta)] text-slate-500 hover:text-slate-700"
                   >
                     💬 댓글 {comments.length > 0 ? comments.length : ""} {commentsOpen ? "▾" : "▸"}
                   </button>
@@ -379,7 +379,7 @@ export default function BrainstormPanel({ authorName }: Props) {
                         <div className="space-y-1.5 mb-2 max-h-32 overflow-y-auto">
                           {comments.map(cm => (
                             <div key={cm.id} className="flex items-start justify-between gap-1.5 group/cm">
-                              <p className="text-[length:var(--role-meta,11px)] text-slate-600 break-words min-w-0">
+                              <p className="text-[length:var(--role-meta)] text-slate-600 break-words min-w-0">
                                 <span className="font-semibold text-slate-700">{cm.author}</span>{" "}
                                 {cm.text}
                                 <span className="text-slate-400 ml-1">{formatTime(cm.createdAt)}</span>
@@ -393,7 +393,7 @@ export default function BrainstormPanel({ authorName }: Props) {
                       )}
                       <div className="flex gap-1">
                         <input
-                          className="flex-1 min-w-0 bg-white/70 rounded-md px-2 py-1 text-[length:var(--role-meta,11px)] outline-none"
+                          className="flex-1 min-w-0 bg-white/70 rounded-md px-2 py-1 text-[length:var(--role-meta)] outline-none"
                           style={{ border: `1px solid ${c.border}` }}
                           placeholder="댓글 입력…"
                           value={commentDraft}
@@ -401,7 +401,7 @@ export default function BrainstormPanel({ authorName }: Props) {
                           onKeyDown={e => { if (e.key === "Enter") void handleAddComment(note); }}
                         />
                         <button onClick={() => handleAddComment(note)}
-                          className="text-[length:var(--role-meta,11px)] font-semibold text-blue-600 hover:text-blue-700 shrink-0">등록</button>
+                          className="text-[length:var(--role-meta)] font-semibold text-blue-600 hover:text-blue-700 shrink-0">등록</button>
                       </div>
                     </div>
                   )}

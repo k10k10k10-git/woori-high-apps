@@ -55,7 +55,7 @@ export default function MovementsView({ staff, schedule, posts, movements }: Pro
               <th scope="col" className="sticky left-0 top-0 z-30 min-w-[104px] bg-slate-50 px-3 py-2 text-left shadow-[1px_0_0_#e2e8f0] sm:min-w-[120px]">스탭 \ 시간</th>
               {cols.map(b => (
                 <th scope="col" key={b.id} className="min-w-[138px] border-l border-slate-100 bg-slate-50 px-2 py-2 text-left align-bottom sm:min-w-[150px]">
-                  <div className="text-[length:var(--role-meta,11px)] text-slate-400 font-mono">{b.start}</div>
+                  <div className="text-[length:var(--role-meta)] text-slate-400 font-mono">{b.start}</div>
                   <div className="text-xs">{b.label}{b.meal && " 🍚"}</div>
                 </th>
               ))}
@@ -69,14 +69,14 @@ export default function MovementsView({ staff, schedule, posts, movements }: Pro
                   const mv = moveMap.get(`${s.id}__${b.id}`);
                   return (
                     <td key={b.id} className={`px-2 py-2 border-l border-slate-100 text-xs ${mv ? "text-slate-800" : "text-slate-200"}`}>
-                      <div className="mb-1 text-[length:var(--role-meta,10px)] font-mono text-slate-300 sm:hidden">{b.start} · {b.label}</div>
+                      <div className="mb-1 text-[length:var(--role-meta)] font-mono text-slate-300 sm:hidden">{b.start} · {b.label}</div>
                       {mv ? (
                         <div>
                           <div className={`font-medium ${mv ? "text-emerald-700" : ""}`}>{postLabel(mv.postId)}</div>
                           {mv.round && (
-                            <span className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[length:var(--role-meta,10px)] ${mv.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{mv.round}</span>
+                            <span className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[length:var(--role-meta)] ${mv.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{mv.round}</span>
                           )}
-                          {mv.note && <div className="text-[length:var(--role-meta,11px)] text-slate-500 mt-0.5 truncate">• {mv.note}</div>}
+                          {mv.note && <div className="text-[length:var(--role-meta)] text-slate-500 mt-0.5 truncate">• {mv.note}</div>}
                         </div>
                       ) : "-"}
                     </td>
