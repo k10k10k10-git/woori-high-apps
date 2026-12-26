@@ -10,7 +10,6 @@ import type { Retreat, Group, Room, Participant, Student, IguardMeal,
 import { snapToList } from "@/lib/db/core";
 import { normalizePartialAttendanceMap } from "./partialAttendance";
 import { DEFAULT_SEGMENT_LABEL, isDefaultSegment } from "./defaultSegment";
-import { buildStructureClonePayload, occupiedCloneNodes, type CloneIdFactory, type IguardStructureSource } from "./structureClone";
 import { parseOwnerSegments, venueForBlock } from "./cueSheet";
 import {
   looksLikeLegacySheetMovement,
@@ -604,39 +603,6 @@ export async function updateIguardPostFields(
     if (fields.area !== undefined) updates[`${postId}/area`] = fields.area.trim() || null;
   });
   if (Object.keys(updates).length > 0) await update(ref(db, paths.iguardPosts(retreatId)), updates);
-}
-
-/** 다른 수련회의 큐싯 구조만 빈 대상에 복제한다. 사람·메모·배정·체크 상태는 복제하지 않는다. */
-export async function cloneIguardStructure(sourceRetreatId: string, targetRetreatId: string): Promise<number> {
-  if (!sourceRetreatId || sourceRetreatId === targetRetreatId) throw new Error("다른 원본 수련회를 선택해주세요.");
-  const [sourceSnap, targetSnap] = await Promise.all([
-    get(ref(db, paths.iguard(sourceRetreatId))),
-    get(ref(db, paths.iguard(targetRetreatId))),
-  ]);
-  if (!sourceSnap.exists()) throw new Error("원본 수련회에 복제할 이가드 구조가 없습니다.");
-  const occupied = occupiedCloneNodes(targetSnap.exists() ? targetSnap.val() : null);
-  if (occupied.length > 0) {
-    throw new Error(`대상에 이미 데이터가 있어 중단했습니다: ${occupied.join(", ")}`);
-  }
-  const targetRefFor = (node: Parameters<CloneIdFactory>[0]) => {
-    switch (node) {
-      case "schedule": return paths.iguardSchedule(targetRetreatId);
-      case "segments": return paths.iguardSegments(targetRetreatId);
-      case "posts": return paths.iguardPosts(targetRetreatId);
-      case "movements": return paths.iguardMovements(targetRetreatId);
-      case "seating": return paths.iguardSeating(targetRetreatId);
-      case "meals": return paths.iguardMeals(targetRetreatId);
-    }
-  };
-  const makeId: CloneIdFactory = node => push(ref(db, targetRefFor(node))).key!;
-  const relativePayload = buildStructureClonePayload(sourceSnap.val() as IguardStructureSource, makeId);
-  const updates: Record<string, unknown> = {};
-  Object.entries(relativePayload).forEach(([relativePath, value]) => {
-    updates[`${paths.iguard(targetRetreatId)}/${relativePath}`] = value;
-  });
-  if (Object.keys(updates).length === 0) throw new Error("원본에 복제 가능한 구조가 없습니다.");
-  await update(ref(db), updates);
-  return Object.keys(updates).length;
 }
 
 async function defaultSegmentForBlock(

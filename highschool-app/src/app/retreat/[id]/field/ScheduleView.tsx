@@ -15,7 +15,6 @@ import {
 } from "@/features/iguard/lib/cueSheet";
 import StaffRosterBar from "./ScheduleStaffRoster";
 import CueSheetImportPanel from "./ScheduleCueSheetImport";
-import StructureClonePanel from "./StructureClonePanel";
 import ScheduleSheetEditor from "./ScheduleSheetEditor";
 
 export default function ScheduleView({ retreatId, schedule, staff, posts, segments, movementRecords, buses, groups, absentStaffNames = [], sheetSettingsOpen = false, onSheetSettingsClose }: {
@@ -72,7 +71,6 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
     <div>
       <StaffRosterBar staff={staff} groups={groups} schedule={schedule} posts={posts} segments={segments} movements={movementRecords} absentStaffNames={absentStaffNames} />
       <CueSheetImportPanel retreatId={retreatId} schedule={schedule} staff={staff} posts={posts} segments={segments} movementRecords={movementRecords} buses={buses} open={sheetSettingsOpen} onClose={onSheetSettingsClose || (() => undefined)} />
-      <StructureClonePanel retreatId={retreatId} />
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>

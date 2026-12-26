@@ -8,19 +8,21 @@ import { useState } from "react";
 import { useUI } from "@/context/UIContext";
 import { createRetreat } from "@/lib/db";
 import { parseSheetUrl } from "@/lib/sheetsParser";
+import type { Retreat } from "@/lib/types";
 import OverlayShell from "@/components/OverlayShell";
 
 type Props = {
+  retreats: readonly Retreat[];
   /** 생성 후 이동할 경로를 만든다 (행정은 /retreat/{id}, 이가드는 /retreat/{id}/field) */
   hrefAfterCreate: (retreatId: string) => string;
   onCreated?: (retreatId: string) => void | Promise<void>;
   className?: string;
 };
 
-export default function NewRetreatButton({ hrefAfterCreate, onCreated, className }: Props) {
+export default function NewRetreatButton({ retreats, hrefAfterCreate, onCreated, className }: Props) {
   const { toast } = useUI();
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name: "", year: String(new Date().getFullYear()), sheetUrl: "" });
+  const [form, setForm] = useState({ name: "", year: String(new Date().getFullYear()), sheetUrl: "", sourceRetreatId: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const parsed = form.sheetUrl.trim() ? parseSheetUrl(form.sheetUrl) : null;
@@ -46,9 +48,9 @@ export default function NewRetreatButton({ hrefAfterCreate, onCreated, className
         sheetGid: parsed?.sheetGid ?? "",
         createdAt,
         groupCount: 0,
-      });
+      }, form.sourceRetreatId || undefined);
       setOpen(false);
-      setForm({ name: "", year: String(new Date().getFullYear()), sheetUrl: "" });
+      setForm({ name: "", year: String(new Date().getFullYear()), sheetUrl: "", sourceRetreatId: "" });
       await onCreated?.(id);
       window.location.assign(hrefAfterCreate(id));
     } catch (e: unknown) {
@@ -70,7 +72,7 @@ export default function NewRetreatButton({ hrefAfterCreate, onCreated, className
       {open && (
         <OverlayShell
           label="새 수련회 만들기"
-          onClose={() => setOpen(false)}
+          onClose={() => { if (!saving) setOpen(false); }}
           variant="fullscreen-mobile"
           panelClassName="modal-card card w-full max-w-md p-6"
         >
@@ -111,10 +113,30 @@ export default function NewRetreatButton({ hrefAfterCreate, onCreated, className
                   <span className="mt-1 block text-xs text-red-500">시트 URL 형식이 아닙니다.</span>
                 )}
               </label>
+              {retreats.length > 0 && (
+                <label className="block text-sm">
+                  <span className="mb-1 block font-medium text-slate-600">이전 수련회 구조로 시작 (선택)</span>
+                  <select
+                    className="input"
+                    aria-describedby="new-retreat-structure-hint"
+                    value={form.sourceRetreatId}
+                    disabled={saving}
+                    onChange={(e) => setForm((p) => ({ ...p, sourceRetreatId: e.target.value }))}
+                  >
+                    <option value="">빈 큐싯으로 시작</option>
+                    {[...retreats].sort((a, b) => b.year - a.year || b.createdAt - a.createdAt).map((retreat) => (
+                      <option key={retreat.id} value={retreat.id}>{retreat.year}년 · {retreat.name}</option>
+                    ))}
+                  </select>
+                  <span id="new-retreat-structure-hint" className="mt-1 block text-xs text-slate-500">
+                    이가드의 시간 블록·구간·포스트·자리와 식사 틀·가이드를 가져옵니다. 스탭과 조는 새 수련회에서 배정합니다.
+                  </span>
+                </label>
+              )}
             </div>
             {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
             <div className="mt-5 flex gap-2">
-              <button onClick={() => setOpen(false)} className="btn-secondary flex-1 justify-center">취소</button>
+              <button onClick={() => setOpen(false)} disabled={saving} className="btn-secondary flex-1 justify-center">취소</button>
               <button onClick={() => void submit(Date.now())} disabled={saving} className="btn-primary flex-1 justify-center">
                 {saving ? "만드는 중…" : "만들기"}
               </button>
