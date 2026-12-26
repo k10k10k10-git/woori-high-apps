@@ -466,7 +466,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                   <p id="insurance-consent-notice" className={styles.notice}>
                     <strong>개인정보 수집 동의 안내</strong><br />
                     {insuranceKey
-                      ? `여행자보험 가입을 위해 이름과 주민등록번호를 ${insuranceKey.insurer}에 일괄 제출합니다. 교회 보관 종료일은 ${new Date(insuranceKey.retainedUntil).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}입니다.`
+                      ? `여행자보험 가입을 위해 이름과 주민등록번호를 ${insuranceKey.insurer ?? "보험사"}에 일괄 제출합니다. 교회 보관 종료일은 ${new Date(insuranceKey.retainedUntil).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}입니다.`
                       : intake
                       ? "여행자보험 신청 여부를 수련회 신청 응답에 기록합니다. 번호 입력칸은 형식 예시입니다."
                       : "주민등록번호를 정확하게 기입해야 여행자 보험 가입이 가능합니다."}<br />

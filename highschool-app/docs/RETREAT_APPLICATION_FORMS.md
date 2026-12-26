@@ -21,7 +21,7 @@
 기능은 기본적으로 꺼져 있습니다. 수집 근거, 보험사 전달 범위, 보관 종료일을 확인한 신청서 한 건에 한해 운영 서버에 다음 설정을 적용합니다.
 
 - `RETREAT_INSURANCE_ENABLED=true`
-- `RETREAT_INSURANCE_APPROVED_FORM`에 JSON으로 `retreatId`, `formId`, `insurer`, `retainedUntil`을 설정합니다. `retainedUntil`에는 시간대를 포함한 보관 종료 시각을 입력합니다.
+- `RETREAT_INSURANCE_APPROVED_FORM`에 JSON으로 `retreatId`, `formId`, `retainedUntil`을 설정합니다. `retainedUntil`에는 시간대를 포함한 보관 종료 시각을 입력합니다. 보험사 이름을 별도로 안내한 경우 `insurer`를 생략할 수 있으며, 신청서에는 보험사라고 표시됩니다.
 - `RETREAT_INSURANCE_PRIVATE_KEY`는 신청서 전용 RSA 비밀키를 담는 서버 전용 비밀 환경 변수입니다. PKCS#8 PEM 형식으로 등록합니다. 서버는 브라우저 암호화에 필요한 공개키를 이 키에서 만듭니다. 이미 암호문이 있는 신청서는 기존 키를 그대로 연결합니다.
 
 보험에 동의하면 브라우저가 실제 번호를 `000000-0000000` 형식으로 표시하고 제출 전에 암호화합니다. 접수 서버는 동의한 응답의 암호문과 동의 시각을 함께 저장합니다.
