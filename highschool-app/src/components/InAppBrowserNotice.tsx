@@ -63,7 +63,7 @@ export default function InAppBrowserNotice() {
       >
         크롬/사파리로 열기
       </button>
-      <span className="block text-[11px] text-amber-700">
+      <span className="block text-[length:var(--role-meta,11px)] text-amber-700">
         {kind === "other"
           ? "버튼이 안 되면 우측 상단 ··· → '다른 브라우저로 열기'를 눌러주세요."
           : "자동 전환이 안 되면 위 버튼을 눌러주세요."}

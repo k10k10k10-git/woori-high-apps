@@ -9,7 +9,7 @@ export default function ReadOnlyBanner({ what, why }: { what: string; why?: stri
       role="status"
       className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600"
     >
-      <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-slate-500">조회 전용</span>
+      <span className="rounded-md bg-white px-2 py-0.5 text-[length:var(--role-meta,11px)] font-bold text-slate-500">조회 전용</span>
       <span>{what}를 볼 수는 있지만 저장은 되지 않습니다.</span>
       {why && <span className="text-slate-400">{why}</span>}
     </p>

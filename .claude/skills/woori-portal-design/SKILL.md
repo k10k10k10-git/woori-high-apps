@@ -94,6 +94,9 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 
 ## 타입 스케일
 
+> **2026-12-27부터 역할 기준이 우선한다.** `highschool-app/src/app/type-roles.css`(값)와 `src/lib/typeScale.ts`(켜진 화면)가 원천이고
+> 표는 `highschool-app/DESIGN.md`의 "화면 위계 기준"에 있다. 아래 표는 아직 켜지 않은 화면에만 해당한다.
+
 | 토큰 | 값 | 쓰임 |
 |---|---|---|
 | `--text-xs` | 12px | 배지·메타. 표 안에서도 이 아래로 내리지 않는다 |

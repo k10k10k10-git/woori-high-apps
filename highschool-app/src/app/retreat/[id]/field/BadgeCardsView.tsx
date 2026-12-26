@@ -107,7 +107,7 @@ function SeatingMapPreview({ sessions }: { sessions: NonNullable<ReturnType<type
           {sessions.map(session => (
             <div key={session.label}>
               <div className="mb-1.5 text-xs font-semibold text-slate-700">{session.label}</div>
-              <div className="rounded-t-md bg-slate-800 py-1 text-center text-[10px] font-semibold tracking-[0.25em] text-white">무대</div>
+              <div className="rounded-t-md bg-slate-800 py-1 text-center text-[length:var(--role-meta,10px)] font-semibold tracking-[0.25em] text-white">무대</div>
               <div className="space-y-1 rounded-b-md border border-t-0 border-slate-200 bg-white p-2">
                 {session.zoneGroups.map((groups, index) => (
                   <div key={`${session.label}-${index}`} className="flex min-h-8 items-center justify-center gap-1 rounded-md bg-indigo-50 px-2 py-1">

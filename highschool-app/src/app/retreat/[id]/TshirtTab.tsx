@@ -454,7 +454,7 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
                     <td className="px-4 py-2.5 font-medium text-slate-800">
                       {o.name}
                       {o.source === "manual" && (
-                        <span className="ml-1.5 text-[10px] text-slate-400 border border-slate-200 rounded px-1">직접</span>
+                        <span className="ml-1.5 text-[length:var(--role-meta,10px)] text-slate-400 border border-slate-200 rounded px-1">직접</span>
                       )}
                     </td>
                     <td className="px-4 py-2.5">

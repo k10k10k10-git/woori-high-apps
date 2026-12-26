@@ -540,7 +540,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
 function DetailField({ label, value, locked }: { label: string; value?: string; locked: boolean }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
+      <p className="text-[length:var(--role-meta,11px)] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
       <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{locked ? "행정 권한에서 확인할 수 있습니다." : value?.trim() || "입력된 내용이 없습니다."}</p>
     </div>
   );

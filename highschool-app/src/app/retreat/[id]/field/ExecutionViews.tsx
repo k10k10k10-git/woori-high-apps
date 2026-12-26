@@ -397,7 +397,7 @@ export function CueCardView({
                   <div className={`flex items-start ${timelineCompact ? "gap-2" : "gap-3"}`}>
                     <div className={`shrink-0 pt-0.5 text-center ${timelineCompact ? "w-12" : "w-14"}`}>
                       <div className="font-mono text-xs text-slate-500">{timeRangeLabel(b).split("~")[0]}</div>
-                      {now && <div className="text-[11px] font-bold text-emerald-700">지금</div>}
+                      {now && <div className="text-[length:var(--role-meta,11px)] font-bold text-emerald-700">지금</div>}
                     </div>
                     <div className="flex-1 min-w-0">
                       {timelineCompact ? (
@@ -691,7 +691,7 @@ export function LeaderCueView({ schedule, retreat, periods }: {
                   <div className="flex items-start gap-3">
                     <div className="text-center shrink-0 w-14 pt-0.5">
                       <div className="font-mono text-xs text-slate-500">{b.start}</div>
-                      {now && <div className="text-[11px] font-bold text-emerald-700">지금</div>}
+                      {now && <div className="text-[length:var(--role-meta,11px)] font-bold text-emerald-700">지금</div>}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs text-slate-500">{b.label}</div>

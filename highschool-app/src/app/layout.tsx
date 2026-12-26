@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./globals.css";
+import "./type-roles.css";
 import "./operations-tables.css";
 import "./portal-surfaces.css";
 import "./theme-compat.css";
@@ -10,6 +11,7 @@ import "./my-page-workspace.css";
 import "./team-first.css";
 import Providers from "./providers";
 import UpdateBanner from "./UpdateBanner";
+import { TYPE_SCALE_BOOT_SCRIPT } from "@/lib/typeScale";
 import PortalViewportShell from "@/components/PortalViewportShell";
 
 export const metadata: Metadata = {
@@ -43,6 +45,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             }
           })();
         `}} />
+        {/* 정적 경로 목록만 담은 스크립트 — 글자 위계가 첫 그림부터 맞도록 한다. */}
+        <script dangerouslySetInnerHTML={{ __html: TYPE_SCALE_BOOT_SCRIPT }} />
         {/*
           dangerouslySetInnerHTML 사용 이유:
           카카오톡, 네이버 등 인앱 브라우저에서 Firebase Auth(Google OAuth)가

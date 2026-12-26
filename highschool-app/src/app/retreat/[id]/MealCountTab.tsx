@@ -437,7 +437,7 @@ export default function MealCountTab({ retreat }: Props) {
                   return (
                     <div key={p.key}>
                     {showDivider && (
-                      <div className="pt-2 pb-1 text-[11px] font-semibold text-slate-400 first:pt-0">
+                      <div className="pt-2 pb-1 text-[length:var(--role-meta,11px)] font-semibold text-slate-400 first:pt-0">
                         {p.role === "student" ? "- 학생 -" : "- 교사·스탭 -"}
                       </div>
                     )}
@@ -445,8 +445,8 @@ export default function MealCountTab({ retreat }: Props) {
                       className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs ${
                         a.skip ? "border-slate-100 bg-slate-50 opacity-60" : applied ? "border-emerald-100 bg-emerald-50/40" : "border-amber-200 bg-amber-50/40"
                       }`}>
-                      <span className={`tag text-[10px] ${p.bu === "1부" ? "tag-green" : p.bu === "2부" ? "tag-purple" : "tag-blue"}`}>{p.bu}</span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className={`tag text-[length:var(--role-meta,10px)] ${p.bu === "1부" ? "tag-green" : p.bu === "2부" ? "tag-purple" : "tag-blue"}`}>{p.bu}</span>
+                      <span className="text-[length:var(--role-meta,10px)] text-slate-400">
                         {p.role === "student" ? "학생" : p.role === "teacher" ? "교사" : "스탭"}
                       </span>
                       <span className="font-medium text-slate-700">{p.name}</span>
@@ -535,7 +535,7 @@ export default function MealCountTab({ retreat }: Props) {
                   </div>
                   <div className="grid grid-cols-5 gap-2 mt-2">
                     {ROLE_LABELS.map(({ key, label }) => (
-                      <label key={key} className="text-[11px] text-slate-400">
+                      <label key={key} className="text-[length:var(--role-meta,11px)] text-slate-400">
                         {key === "extra" ? extraLabel || "기타" : label}
                         <input type="number" className="input text-xs py-1 mt-0.5" value={adj.counts[key] || ""}
                           onChange={e => updateAdjustment(adj.id, { counts: { ...adj.counts, [key]: parseInt(e.target.value) || 0 } })} />

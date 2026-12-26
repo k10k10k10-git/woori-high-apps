@@ -37,6 +37,7 @@ import { praiseFixture } from "@/features/praise/components/praiseTestFixtures";
 import type { PraiseCommand, PraiseView } from "@/features/praise/types";
 import { qa, setQaAuth, useAuth, subscribeTeams, semesterFixture } from "./mocks";
 import "@/app/globals.css";
+import "@/app/type-roles.css";
 import "@/app/portal-surfaces.css";
 import "@/app/theme-compat.css";
 import "@/app/interaction-controls.css";
@@ -53,6 +54,8 @@ declare global {
 const params = new URLSearchParams(window.location.search);
 document.documentElement.dataset.theme = params.get("theme") ?? "light";
 document.documentElement.style.colorScheme = params.get("theme") ?? "light";
+// 합성 화면은 새 위계로 검사한다. ?scale=legacy 로 옛 모습과 견준다.
+if (params.get("scale") !== "legacy") document.documentElement.dataset.typeScale = "roles";
 window.__NEW_STAFF_QA__ = Object.assign(qa, { setAuth: setQaAuth });
 // Next primitive의 이동 기록만 대체한다. 모달 닫기와 권한 판정은 실제 구현이다.
 qa.recordLinkNavigation = params.get("scenario") === "actualMyPage";

@@ -211,7 +211,7 @@ export default function NotesTab({ retreat }: Props) {
                       {p.extra ? (
                         <div className="flex items-start gap-2">
                           {category && CATEGORIES.includes(category) && (
-                            <span className={`tag ${CAT_COLORS[category]} text-[10px] mt-0.5 shrink-0`}>{category}</span>
+                            <span className={`tag ${CAT_COLORS[category]} text-[length:var(--role-meta,10px)] mt-0.5 shrink-0`}>{category}</span>
                           )}
                           <span className="text-slate-700 text-xs">{noteText || p.extra}</span>
                         </div>

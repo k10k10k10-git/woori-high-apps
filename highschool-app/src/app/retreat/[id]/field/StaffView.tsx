@@ -42,7 +42,7 @@ export default function StaffView({ staff }: { retreatId: string; staff: IguardS
                   <td className="px-3 py-2.5">{s.worship ? <span className="text-xs text-emerald-700">✓ 찬양팀</span> : dash}</td>
                   <td className="px-3 py-2.5">
                     {s.adminStatus ? (
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-[length:var(--role-meta,11px)] font-medium ${
                         s.adminStatus === "전참" ? "bg-emerald-50 text-emerald-700" :
                         s.adminStatus === "부분참" ? "bg-amber-50 text-amber-700" :
                         "bg-slate-100 text-slate-500"

@@ -55,9 +55,9 @@
 /* 공통 구성요소 */
 [data-theme="dark"] .card { box-shadow: 0 0 0 1px var(--color-border), var(--shadow-sm); }
 [data-theme="dark"] .card:where([data-hover]):hover { box-shadow: 0 0 0 1px rgba(68,201,154,.22), var(--shadow-md); }
-[data-theme="dark"] .btn-secondary { border-color: var(--color-control-border); background: #202823; color: var(--color-text-secondary); }
-[data-theme="dark"] .btn-secondary:hover { border-color: var(--color-border-hover); background: #29342e; }
-[data-theme="dark"] .btn-secondary:active { background: #324039; }
+[data-theme="dark"] .btn-secondary { border-color: var(--role-button-line, var(--color-control-border)); background: var(--role-fill, #202823); color: var(--color-text-secondary); }
+[data-theme="dark"] .btn-secondary:hover { border-color: var(--role-button-line, var(--color-border-hover)); background: var(--role-fill-hover, #29342e); }
+[data-theme="dark"] .btn-secondary:active { background: var(--role-fill-pressed, #324039); }
 [data-theme="dark"] .btn-danger:hover { background: #51232b; }
 [data-theme="dark"] .tag-blue { background: #172b43; color: #8ab7ff; }
 [data-theme="dark"] .tag-gray { background: #28322d; color: var(--color-text-secondary); }

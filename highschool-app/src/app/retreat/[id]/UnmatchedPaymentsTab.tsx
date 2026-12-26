@@ -249,17 +249,17 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
         <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
           <div className="card p-2 sm:p-3 text-center">
             <div className="text-lg sm:text-2xl font-bold text-red-500">{unpaidByBu["1부"].unpaid.length}</div>
-            <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">1부 미납</div>
+            <div className="text-[length:var(--role-meta,10px)] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">1부 미납</div>
           </div>
           <div className="card p-2 sm:p-3 text-center">
             <div className="text-lg sm:text-2xl font-bold text-red-500">{unpaidByBu["2부"].unpaid.length}</div>
-            <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">2부 미납</div>
+            <div className="text-[length:var(--role-meta,10px)] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">2부 미납</div>
           </div>
           <div className="card p-2 sm:p-3 text-center">
             <div className="text-lg sm:text-2xl font-bold text-slate-600">
               {unpaidByBu["1부"].unpaid.length + unpaidByBu["2부"].unpaid.length}
             </div>
-            <div className="text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">합계</div>
+            <div className="text-[length:var(--role-meta,10px)] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">합계</div>
           </div>
         </div>
 
@@ -291,11 +291,11 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
             <table className="w-full text-xs sm:text-sm">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
-                  <th className="px-2 sm:px-3 py-2 text-left text-[10px] sm:text-xs font-semibold text-slate-500 w-6 sm:w-8">#</th>
-                  <th className="px-2 sm:px-3 py-2 text-left text-[10px] sm:text-xs font-semibold text-slate-500">이름</th>
-                  <th className="px-2 sm:px-3 py-2 text-left text-[10px] sm:text-xs font-semibold text-slate-500">학년/반</th>
-                  {isDesktop && <th className="px-2 sm:px-3 py-2 text-left text-[10px] sm:text-xs font-semibold text-slate-500">연락처</th>}
-                  <th className="px-2 sm:px-3 py-2 text-left text-[10px] sm:text-xs font-semibold text-slate-500">상태</th>
+                  <th className="px-2 sm:px-3 py-2 text-left text-[length:var(--role-meta,10px)] sm:text-xs font-semibold text-slate-500 w-6 sm:w-8">#</th>
+                  <th className="px-2 sm:px-3 py-2 text-left text-[length:var(--role-meta,10px)] sm:text-xs font-semibold text-slate-500">이름</th>
+                  <th className="px-2 sm:px-3 py-2 text-left text-[length:var(--role-meta,10px)] sm:text-xs font-semibold text-slate-500">학년/반</th>
+                  {isDesktop && <th className="px-2 sm:px-3 py-2 text-left text-[length:var(--role-meta,10px)] sm:text-xs font-semibold text-slate-500">연락처</th>}
+                  <th className="px-2 sm:px-3 py-2 text-left text-[length:var(--role-meta,10px)] sm:text-xs font-semibold text-slate-500">상태</th>
                 </tr>
               </thead>
               <tbody>
@@ -317,7 +317,7 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
                       </td>
                       {isDesktop && <td className="px-2 sm:px-3 py-2 text-slate-500 text-xs">{p.phone || "-"}</td>}
                       <td className="px-2 sm:px-3 py-2">
-                        <span className="text-[10px] sm:text-xs bg-slate-100 text-slate-500 px-1.5 sm:px-2 py-0.5 rounded-full border border-slate-200">
+                        <span className="text-[length:var(--role-meta,10px)] sm:text-xs bg-slate-100 text-slate-500 px-1.5 sm:px-2 py-0.5 rounded-full border border-slate-200">
                           미처리
                         </span>
                       </td>
@@ -346,15 +346,15 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
                     {isDesktop && <td className="px-2 sm:px-3 py-2 text-slate-400 text-xs">{p.phone || "-"}</td>}
                     <td className="px-2 sm:px-3 py-2">
                       {status === "blue" ? (
-                        <span className="text-[10px] sm:text-xs bg-blue-100 text-blue-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-blue-200">
+                        <span className="text-[length:var(--role-meta,10px)] sm:text-xs bg-blue-100 text-blue-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-blue-200">
                           입금완료
                         </span>
                       ) : status === "orange" ? (
-                        <span className="text-[10px] sm:text-xs bg-orange-100 text-orange-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-orange-200">
+                        <span className="text-[length:var(--role-meta,10px)] sm:text-xs bg-orange-100 text-orange-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-orange-200">
                           부분참
                         </span>
                       ) : (
-                        <span className="text-[10px] sm:text-xs bg-red-100 text-red-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-red-200">
+                        <span className="text-[length:var(--role-meta,10px)] sm:text-xs bg-red-100 text-red-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-red-200">
                           신청취소
                         </span>
                       )}

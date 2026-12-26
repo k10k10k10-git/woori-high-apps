@@ -772,7 +772,7 @@ export default function RoomsTab({ retreat }: Props) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
         <div className="text-sm text-slate-500 flex items-center gap-2">
           총 {rooms.length}개 방 · 미배정 {allUnassigned.length}명
-          <span className="text-[10px] text-green-500 flex items-center gap-0.5">
+          <span className="text-[length:var(--role-meta,10px)] text-green-500 flex items-center gap-0.5">
             <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span>실시간
           </span>
         </div>

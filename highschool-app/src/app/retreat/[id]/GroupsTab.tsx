@@ -742,7 +742,7 @@ export default function GroupsTab({ retreat }: Props) {
           <span>총 {groups.length}조</span>
           <span>·</span>
           <span>미배정 {allUnassigned.length}명</span>
-          <span className="text-[10px] text-green-500 flex items-center gap-0.5">
+          <span className="text-[length:var(--role-meta,10px)] text-green-500 flex items-center gap-0.5">
             <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span>실시간
           </span>
           <span className={`text-xs font-medium px-2 sm:hidden ${saving ? "text-blue-500" : isDirty ? "text-amber-500" : "text-green-500"}`}>
@@ -867,7 +867,7 @@ export default function GroupsTab({ retreat }: Props) {
                 <span className="font-semibold text-slate-700 text-sm">미배정</span>
                 <span className="tag tag-yellow">{allUnassigned.length}명</span>
                 {lateRegistrantIds.length > 0 && (
-                  <span className="tag tag-blue text-[10px]">현장 {allUnassigned.filter(id => lateRegistrantIds.includes(id)).length}명</span>
+                  <span className="tag tag-blue text-[length:var(--role-meta,10px)]">현장 {allUnassigned.filter(id => lateRegistrantIds.includes(id)).length}명</span>
                 )}
                 {unassignedTeachers.length > 0 && (
                   <span className="tag tag-purple">교사 {unassignedTeachers.length}명</span>
