@@ -114,7 +114,7 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
             <h3 className="font-semibold text-slate-800">자료 보관</h3>
             <p className="mt-0.5 text-xs text-slate-400">파일을 직접 올리거나 기존 드라이브·문서 링크를 연결합니다.</p>
           </div>
-          <div className="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+          <div className="flex shrink-0 whitespace-nowrap rounded-xl bg-slate-100 p-1 text-xs font-semibold">
             <button disabled={uploading} onClick={() => { setMode("file"); saveFeedback.reset("add"); }} className={`rounded-lg px-3 py-1.5 ${mode === "file" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500"}`}>파일 업로드</button>
             <button disabled={uploading} onClick={() => { setMode("link"); saveFeedback.reset("add"); }} className={`rounded-lg px-3 py-1.5 ${mode === "link" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500"}`}>링크 연결</button>
           </div>

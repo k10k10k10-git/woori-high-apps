@@ -10,7 +10,7 @@ function cssFiles(dir: string): string[] {
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 
 describe("화면 위계 스위치", () => {
-  it.each(["/", "/teams", "/teams/praise/terms/2026-2/roster", "/sunday-ministry/admin"])("%s 는 켠다", (path) => {
+  it.each(["/", "/teams", "/teams/praise/terms/2026-2/roster", "/sunday-ministry/admin", "/semester/2026-2", "/operations/accounts", "/training"])("%s 는 켠다", (path) => {
     expect(usesRoleScale(path)).toBe(true);
   });
 
