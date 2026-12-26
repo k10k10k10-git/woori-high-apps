@@ -33,12 +33,15 @@ it("담당자의 확인 후에만 암호문을 받고 브라우저에서만 보�
   const fetch = vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ allowed: true }))
     .mockResolvedValueOnce(Response.json({
-      rows: [{ id: "response-id", name: "가상 학생", encrypted: { ciphertext: "synthetic-ciphertext" } }],
+      rows: [
+        { id: "response-id", name: "가상 학생", encrypted: { ciphertext: "synthetic-ciphertext" } },
+        { id: "failed-response-id", name: "다른 가상 학생", encrypted: { ciphertext: "invalid-ciphertext" } },
+      ],
     }));
-  mock.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  mock.confirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true).mockResolvedValueOnce(true);
   mock.key.mockResolvedValue({ type: "private" });
-  mock.decrypt.mockResolvedValue("000000-0000000");
-  const { container } = render(<RetreatInsuranceExport retreatId="retreat" formId="form" count={1} />);
+  mock.decrypt.mockResolvedValueOnce("000000-0000000").mockRejectedValueOnce(new Error("invalid ciphertext"));
+  const { container } = render(<RetreatInsuranceExport retreatId="retreat" formId="form" count={2} />);
   const button = await screen.findByRole("button", { name: "개인키 선택 후 보험사 제출 파일 받기" });
   const input = container.querySelector('input[type="file"]')!;
   const file = new File(["synthetic-private-key"], "church.pem");
@@ -54,6 +57,8 @@ it("담당자의 확인 후에만 암호문을 받고 브라우저에서만 보�
   expect(mock.key).toHaveBeenCalledWith("synthetic-private-key");
   expect(fetch.mock.calls[1][1]?.body).toBe(JSON.stringify({ retreatId: "retreat", formId: "form" }));
   expect(mock.decrypt).toHaveBeenCalledWith({ type: "private" }, "synthetic-ciphertext", { id: "response-id", retreatId: "retreat", formId: "form" });
+  expect(mock.confirm).toHaveBeenLastCalledWith("보험 번호 1건을 확인할 수 없습니다. 정상 1건만 제출 파일에 담을까요?");
   expect(mock.sheet).toHaveBeenCalledWith([["이름", "주민등록번호"], ["가상 학생", "000000-0000000"]]);
+  expect(screen.getByRole("alert")).toHaveTextContent("1건은 제출 파일에서 빠졌습니다");
   expect(screen.queryByText("000000-0000000")).not.toBeInTheDocument();
 });

@@ -73,17 +73,24 @@ export default function RetreatInsuranceExport({ retreatId, formId, count }: {
       if (!result.rows?.length) throw new InsuranceExportError("동의한 암호화 보험 응답이 없습니다.");
       const xlsx = await loadXlsx();
       const cells = [["이름", "주민등록번호"]];
+      let failedCount = 0;
       for (const row of result.rows) {
         try {
           cells.push([row.name, await decryptInsuranceNumber(key, row.encrypted.ciphertext, { retreatId, formId, id: row.id })]);
         } catch {
-          throw new InsuranceExportError("보험 번호를 복호화하지 못했습니다. 이 신청서에 사용한 교회 개인키를 확인해 주세요.");
+          failedCount += 1;
         }
       }
+      assertSameAccount();
+      if (cells.length === 1) {
+        throw new InsuranceExportError("보험 번호를 복호화하지 못했습니다. 이 신청서에 사용한 교회 개인키를 확인해 주세요.");
+      }
+      if (failedCount && !await uiConfirm(`보험 번호 ${failedCount}건을 확인할 수 없습니다. 정상 ${cells.length - 1}건만 제출 파일에 담을까요?`)) return;
       const workbook = xlsx.utils.book_new();
       xlsx.utils.book_append_sheet(workbook, xlsx.utils.aoa_to_sheet(cells), "여행자보험");
       assertSameAccount();
       xlsx.writeFile(workbook, `여행자보험-제출-${formId.slice(0, 8)}.xlsx`);
+      if (failedCount) setMessage(`번호를 확인하지 못한 ${failedCount}건은 제출 파일에서 빠졌습니다.`);
     } catch (error) {
       setMessage(error instanceof InsuranceExportError
         ? error.message : "보험 제출 파일을 만들지 못했습니다. 교회 개인키와 연결 상태를 확인해 주세요.");
