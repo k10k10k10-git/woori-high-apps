@@ -4,6 +4,7 @@
 // 사이트 제목·계정·로그아웃은 전역 헤더가 담당한다(중복 제목 줄을 두지 않는다).
 
 import { useEffect, useState } from "react";
+import { ArrowRight } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { useUI } from "@/context/UIContext";
@@ -98,8 +99,8 @@ function SemestersWorkspace() {
       <main className="page-container">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-[-0.025em] text-slate-900">{centralAccess ? "훈련·사역팀" : "사역팀 학기 조회"}</h1>
-            <p className="mt-1 text-sm text-slate-500">{centralAccess ? "훈련과 사역팀의 신청부터 수료까지 한 흐름으로 관리합니다." : "학기를 선택해 사역팀 전체 명단과 출석·수료를 확인하세요."}</p>
+            <h1 className="page-title">{centralAccess ? "훈련·사역팀" : "사역팀 학기 조회"}</h1>
+            <p className="page-description">{centralAccess ? "훈련과 사역팀의 신청부터 수료까지 한 흐름으로 관리합니다." : "학기를 선택해 사역팀 전체 명단과 출석·수료를 확인하세요."}</p>
           </div>
           {!canEdit && (
             <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">조회 전용</span>
@@ -127,7 +128,7 @@ function SemestersWorkspace() {
                   >
                     {s.id}
                   </span>
-                  <span className="text-slate-300">→</span>
+                  <ArrowRight size={18} className="row-arrow" aria-hidden="true" />
                 </div>
                 <div className="font-semibold text-slate-800">{s.meta.title}</div>
                 {s.meta.startDate && s.meta.endDate && (
@@ -148,7 +149,7 @@ function SemestersWorkspace() {
 
         {canEdit && (
           <section className="card card-body">
-            <h2 className="font-semibold text-slate-800">새 학기 만들기</h2>
+            <h2 className="text-lg font-semibold">새 학기 만들기</h2>
             <div className="flex flex-col items-end gap-2 sm:flex-row">
               <label className="w-full flex-1 text-xs font-semibold text-slate-500">
                 학기 ID

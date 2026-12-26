@@ -12,7 +12,8 @@ for (const theme of ["light", "dark"]) {
     await expect(unlinked.getByText(/담당 팀 연결이 필요합니다/)).toBeVisible();
     await expect(unlinked.getByRole("combobox", { name: "합성 미연결 스탭 학기 역할" })).toHaveValue("barnabas");
     await expect(unlinked.getByRole("combobox", { name: "합성 미연결 스탭 바나바팀 담당" })).toHaveValue("");
-    expect((await unlinked.getByRole("combobox", { name: "합성 미연결 스탭 바나바팀 담당" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // 조작 칸 높이 기준: PC 36px, 태블릿·휴대폰 44px (DESIGN.md)
+    expect((await unlinked.getByRole("combobox", { name: "합성 미연결 스탭 바나바팀 담당" }).boundingBox())!.height).toBeGreaterThanOrEqual(page.viewportSize()!.width > 900 ? 36 : 44);
     await expect(page.getByText("바나바팀 · 조회 (지정 학기)", { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath(`accounts-${theme}.png`), fullPage: true });
     await page.getByRole("button", { name: "인물 통합검색 열기" }).click();

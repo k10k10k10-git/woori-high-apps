@@ -292,7 +292,6 @@ function NewFriendEditor({
     >
         <div className="overlay-panel-header flex items-start justify-between gap-3">
           <div>
-            <p className="section-kicker">새친구</p>
             <h3 className="text-lg font-bold text-slate-900">{friend ? `${friend.name} 기록 수정` : "새친구 접수"}</h3>
           </div>
           <button type="button" onClick={onClose} className="compact-icon-control rounded-lg text-slate-400 hover:bg-slate-100" aria-label="닫기"><X aria-hidden="true" size={17} weight="bold" /></button>

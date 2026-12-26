@@ -58,7 +58,6 @@
 /* 홈 도메인 칩·화살표와 사역 바로가기의 다크는 --domain-* 토큰 재정의로 따라온다
    (globals.css). 예전에는 화면의 임의값 유틸리티를 이겨야 해서 !important 5개가
    여기 있었다 — 2026-09-02에 임의값을 걷어내면서 함께 제거했다. */
-[data-theme="dark"] .ministry-guide-page { background: linear-gradient(180deg, #102018 0, var(--color-bg) 330px); }
 [data-theme="dark"] .mypage-connection.is-online { border-color: var(--tone-accent-line); background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
 [data-theme="dark"] .mypage-connection.is-offline { border-color: var(--tone-danger-line); background: var(--tone-danger-soft); color: var(--tone-danger-ink); }
 [data-theme="dark"] .mypage-day--today,
@@ -78,27 +77,6 @@
 [data-theme="dark"] .brainstorm-note :where(.text-slate-400) { color: #64748b !important; }
 
 /* 사역 가이드 */
-[data-theme="dark"] .guide-privacy-note,
-[data-theme="dark"] .guide-card-caution,
-[data-theme="dark"] .guide-review-principles { background: var(--tone-warn-soft); color: var(--tone-warn-ink); }
-[data-theme="dark"] .guide-month-tabs button,
-[data-theme="dark"] .guide-category-tabs button,
-[data-theme="dark"] .guide-form-grid input,
-[data-theme="dark"] .guide-question-list li { background: var(--color-surface-strong); }
-[data-theme="dark"] .guide-month-tabs button:hover { background: #2b3832; }
-[data-theme="dark"] .guide-month-tabs button[aria-selected="true"] { background: var(--color-selected-bg); color: var(--color-selected-text); }
-[data-theme="dark"] .guide-year-heading button { background: var(--color-surface-strong); }
-[data-theme="dark"] .guide-year-heading button:hover { background: #2b3832; }
-[data-theme="dark"] .guide-month-brief,
-[data-theme="dark"] .guide-edit-panel { background: var(--tone-accent-soft); }
-[data-theme="dark"] .guide-chip-list span,
-[data-theme="dark"] .guide-search,
-[data-theme="dark"] .guide-card { background: var(--color-surface); }
-[data-theme="dark"] .guide-category-tabs button[data-active="true"] { background: #e7f1ec; color: #111815; }
-[data-theme="dark"] .guide-card-checklist { background: color-mix(in srgb, var(--guide-tone) 12%, var(--color-surface)); }
-[data-theme="dark"] .guide-card-topline span:first-child { background: color-mix(in srgb, var(--guide-tone) 15%, var(--color-surface)); color: color-mix(in srgb, var(--guide-tone) 70%, white); }
-[data-theme="dark"] .guide-form-grid input:focus { background: var(--color-surface-strong); }
-[data-theme="dark"] .guide-review-principles :where(h3, ul) { color: var(--tone-warn-ink); }
 [data-theme="dark"] .sunday-attendance-error { border-color: var(--tone-danger-line); background: var(--tone-danger-soft); color: var(--tone-danger-ink); }
 [data-theme="dark"] .sunday-attendance-table td.mark-o,
 [data-theme="dark"] .sunday-attendance-legend .mark-o { background: #15352a; color: #7fe0b8; }

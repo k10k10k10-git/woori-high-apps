@@ -123,7 +123,7 @@ Tailwind 색 이름(`bg-emerald-50` 등)은 `palette.css`가 같은 다섯 갈�
 
 | 클래스 | 용도 |
 |---|---|
-| `.panel` / `.panel-head` / `.row-list` / `.row-item` / `.metric-strip` / `.panel-details` / `.segment` | 흰 면·목록 줄·요약 숫자·접는 면·고르기(`panels.css`). 새 화면은 이걸 먼저 쓴다 |
+| `.panel` / `.panel-head` / `.row-list` / `.row-item` / `.metric-strip` / `.panel-details` / `.segment` / `.line-list` | 흰 면·목록 줄·요약 숫자·접는 면·고르기·명단 줄(`panels.css`). 새 화면은 이걸 먼저 쓴다 |
 | `.card` / `.card-body` | 카드. body는 `flex column` + `gap: 12px` |
 | `.btn-primary` / `.btn-secondary` / `.btn-danger` / `.btn-sm` | 버튼. PC 36px · 터치 44px, 선 없음 |
 | `.input` / `.form-control` | 입력. PC 36px · 터치 44px |

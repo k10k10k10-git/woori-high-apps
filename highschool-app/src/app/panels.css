@@ -75,3 +75,13 @@ li + li > .row-item::before { position: absolute; inset: 0 8px auto; border-top:
 @media (max-width: 900px) { .panel-cols { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 767px) { .panel-details > summary { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .row-item, .segment button { transition: none; } }
+
+/* 면을 새로 만들지 않고 얇은 선으로만 나누는 목록 */
+.panel-rows { margin-top: 0; }
+.panel-rows h2 { font-size: var(--role-body); font-weight: var(--role-strong); }
+.panel-rows p { color: var(--color-text-secondary); font-size: var(--role-sub); }
+.line-list > * + * { border-top: 1px solid var(--color-border); }
+.line-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+.line-grid > li { min-width: 0; border-bottom: 1px solid var(--color-border); }
+.line-grid > li > .row-item::before { display: none; }
+@media (max-width: 767px) { .line-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -146,12 +146,12 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
           미배정 <span className="text-sm text-slate-400">{unassigned.length}명</span>
         </h3>
         {unassigned.length === 0 && <p className="text-sm text-slate-400">모두 배치되었습니다 🎉</p>}
-        <ul className="grid gap-1.5">
+        <ul className="line-list">
           {[...unassigned].sort(byApplicant).map((a) => {
             const c1 = a.choice1 ? teamById.get(a.choice1) : undefined;
             const c2 = a.choice2 ? teamById.get(a.choice2) : undefined;
             return (
-              <li key={a.id} className="rounded-lg border px-3 py-2" style={{ borderColor: "var(--color-border)" }}>
+              <li key={a.id} className="py-2.5">
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="min-w-0">
                     {a.name}
@@ -224,7 +224,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                       aria-expanded={staffOpen}
                       aria-controls={`team-staff-${t.id}`}
                       onClick={() => setStaffOpenTeamId(staffOpen ? null : t.id)}
-                      className="rounded-lg bg-white/80 px-2 py-1 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-white"
+                      className="btn-secondary btn-sm"
                     >
                       스탭 {staff.length}명 <span className="font-normal text-slate-500">{staffOpen ? "▲" : "▼"}</span>
                     </button>
@@ -236,7 +236,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                       // 학생이 없는 팀은 접을 이유가 없다 — 접어 두면 모달이 빈 채로 열린다.
                       setDetailStaffOpen(students.length === 0);
                     }}
-                    className="rounded-lg bg-white/80 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm hover:bg-white"
+                    className="btn-secondary btn-sm"
                   >
                     명단 상세
                   </button>
@@ -286,10 +286,9 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
               반 미정 <span className="text-sm text-slate-400">{trainingUnassigned.length}명</span>
             </h4>
             {trainingUnassigned.length === 0 && <p className="text-sm text-slate-400">모두 배정되었습니다 🎉</p>}
-            <ul className="grid gap-1.5">
+            <ul className="line-list">
               {[...trainingUnassigned].sort(byApplicant).map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
-                  style={{ borderColor: "var(--color-border)" }}>
+                <li key={a.id} className="flex items-center justify-between gap-2 py-2.5 text-sm">
                   <span className="min-w-0">
                     {a.name}
                     <span className="ml-1.5 text-xs text-slate-400">{describeApplicant(a)}</span>
@@ -331,7 +330,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                         setDetailTrainingClassId(c.id);
                         setExpandedApplicantId(null);
                       }}
-                      className="shrink-0 rounded-lg bg-white/80 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm hover:bg-white"
+                      className="shrink-0 btn-secondary btn-sm"
                     >
                       명단 상세
                     </button>
@@ -371,7 +370,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
               </div>
               {/* 여기서 전원을 해제하면 명단이 빈다 — 빈 화면 대신 상태를 알린다. */}
               {members.length === 0 && (
-                <p className="rounded-2xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-400">
+                <p className="py-3 text-sm text-slate-500">
                   배치된 인원이 없습니다.
                 </p>
               )}
@@ -396,7 +395,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                   ) : (
                     <p className="mb-1.5 text-xs font-semibold text-slate-500">{section.label}</p>
                   )}
-                  <ul className="grid gap-2" id={collapsible ? "detail-staff-list" : undefined} hidden={!sectionOpen}>
+                  <ul className="line-list" id={collapsible ? "detail-staff-list" : undefined} hidden={!sectionOpen}>
                     {section.rows.map((application) => {
                       const detail = canEdit ? privateMap[application.id] : undefined;
                       const contact = resolvedContact(detail, rosterContactMap[application.id]);
@@ -424,7 +423,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                         </>
                       );
                       return (
-                        <li key={application.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                        <li key={application.id} className="overflow-hidden">
                           <div className="flex items-center">
                             {canExpand ? (
                               <button
@@ -484,15 +483,15 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                 <button onClick={() => setDetailTrainingClassId(null)} aria-label="닫기" className="compact-icon-control rounded-lg text-slate-400 hover:bg-slate-100"><X aria-hidden="true" size={17} weight="bold" /></button>
               </div>
               {members.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-400">배정된 인원이 없습니다.</p>
+                <p className="py-3 text-sm text-slate-500">배정된 인원이 없습니다.</p>
               ) : (
-                <ul className="grid gap-2">
+                <ul className="line-list">
                   {members.map((application) => {
                     const detail = canEdit ? privateMap[application.id] : undefined;
                     const contact = resolvedContact(detail, rosterContactMap[application.id]);
                     const expanded = expandedApplicantId === application.id;
                     return (
-                      <li key={application.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                      <li key={application.id} className="overflow-hidden">
                         <div className="flex items-center">
                           <button
                             onClick={() => setExpandedApplicantId(expanded ? null : application.id)}
