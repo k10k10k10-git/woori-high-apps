@@ -1,7 +1,7 @@
 export const eventFields = [
   { key: "title", label: "제목", max: 100 },
   { key: "scripture", label: "성구", max: 400 },
-  { key: "dates", label: "일정", max: 160 },
+  { key: "dates", label: "일정", max: 4000 },
   { key: "venue", label: "장소", max: 120 },
   { key: "address", label: "주소", max: 240 },
 ] as const;

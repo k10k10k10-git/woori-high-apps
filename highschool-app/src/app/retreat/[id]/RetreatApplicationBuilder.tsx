@@ -6,6 +6,7 @@ import { db } from "@/lib/firebase";
 import { onValue, ref } from "@/lib/rtdb";
 import { changeRetreatApplicationForm, saveRetreatApplicationForm } from "@/lib/db";
 import { useUI } from "@/context/UIContext";
+import RetreatApplicationDatePicker from "./RetreatApplicationDatePicker";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
   formFields, formLink, isApplicationId, legacyFields, readFormDetails, readPublishedFormDetails, retreatFormsPath,
@@ -19,6 +20,7 @@ function ApplicationFields({ details, retreatName }: { details?: PublishedRetrea
   const fields = details && "paymentSchedule" in details ? legacyFields : formFields;
   const defaults: Partial<Record<(typeof fields)[number]["key"], string>> = details ?? { title: retreatName };
   return fields.map(({ key, label, max }) => {
+    if (key === "dates") return <RetreatApplicationDatePicker key={key} initialValue={defaults[key]} max={max} />;
     const rows = key === "scripture" || key === "paymentSchedule" ? 3
       : key === "firstRegistrationPeriod" || key === "secondRegistrationPeriod" ? 2 : 0;
     return <label key={key} className="block space-y-2">
@@ -40,6 +42,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   const selectedForm = forms.find(form => form.id === selectedId);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [retry, setRetry] = useState(0);
+  const [createVersion, setCreateVersion] = useState(0);
   const [operation, setOperation] = useState<"create" | "save" | "close" | "delete">();
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -67,10 +70,10 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (running.current || status !== "ready") return;
-    const element = event.currentTarget;
-    const details = readFormDetails(Object.fromEntries(new FormData(element)));
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const details = readFormDetails(values);
     if (!details) {
-      setError("신청서의 모든 항목을 제한 길이 안에서 작성해 주세요.");
+      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정 날짜를 한 개 이상 선택해 주세요.");
       return;
     }
     const id = pendingId.current ??= crypto.randomUUID();
@@ -82,7 +85,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
       // 저장 확인을 받지 못했더라도 같은 ID로 재시도한다.
       await saveRetreatApplicationForm(retreatId, id, details);
       pendingId.current = null;
-      element.reset();
+      setCreateVersion(version => version + 1);
       setMessage("신청서를 만들었습니다. 링크를 참가자에게 공유할 수 있습니다.");
     } catch {
       setError("신청서를 만들지 못했습니다. 입력 내용을 그대로 두고 다시 시도해 주세요.");
@@ -110,7 +113,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const details = "paymentSchedule" in editing.original ? readPublishedFormDetails(values) : readFormDetails(values);
     if (!details) {
-      setError("신청서의 모든 항목을 제한 길이 안에서 작성해 주세요.");
+      setError(values.dates ? "신청서의 모든 항목을 제한 길이 안에서 작성해 주세요." : "달력에서 일정 날짜를 한 개 이상 선택해 주세요.");
       return;
     }
     running.current = true;
@@ -194,7 +197,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
       </details>}
       {selectedForm && status === "ready" && <RetreatApplicationResponses key={selectedForm.id}
         retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />}
-      <form onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
+      <form key={createVersion} onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
         <fieldset disabled={busy || status !== "ready"} className="space-y-4">
           <ApplicationFields retreatName={retreatName} />
           <button type="submit" className="btn-primary">{operation === "create" ? "생성 중…" : "생성"}</button>

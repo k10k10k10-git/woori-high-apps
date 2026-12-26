@@ -9,6 +9,7 @@ import {
   type ApplicationDraft, type ApplicationErrors, type ApplicationField,
 } from "@/features/retreatApplication/application";
 import { registrationPeriodFields, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
+import { formatApplicationDates } from "@/features/retreatApplication/dates";
 import {
   encryptInsuranceNumber, formatResidentNumber, type InsuranceCiphertext, type InsurancePublicKey,
 } from "@/features/retreatApplication/insuranceCrypto";
@@ -332,7 +333,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
             <dl className={styles.facts}>
               <div>
                 <dt><CalendarBlank {...iconProps} /> 일정</dt>
-                <dd>{event.dates}{!details && <small>2박 3일</small>}</dd>
+                <dd>{formatApplicationDates(event.dates)}{!details && <small>2박 3일</small>}</dd>
               </div>
               <div>
                 <dt><MapPin {...iconProps} /> 장소</dt>

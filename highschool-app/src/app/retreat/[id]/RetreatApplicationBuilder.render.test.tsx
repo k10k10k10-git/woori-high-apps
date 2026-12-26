@@ -6,10 +6,10 @@ import { formFields, formResponsesPath, retreatFormsPath, retreatFormPath } from
 import RetreatApplicationBuilder from "./RetreatApplicationBuilder";
 
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
-const mock = vi.hoisted(() => ({ listen: vi.fn(), transaction: vi.fn() }));
+const mock = vi.hoisted(() => ({ listen: vi.fn(), transaction: vi.fn(), update: vi.fn() }));
 vi.mock("@/lib/firebase", () => ({ db: {} }));
 vi.mock("@/lib/rtdb", () => ({ onValue: mock.listen, ref: (_db: unknown, path: string) => path }));
-vi.mock("@/features/activityLog/write", () => ({ auditedRunTransaction: mock.transaction }));
+vi.mock("@/features/activityLog/write", () => ({ auditedRunTransaction: mock.transaction, auditedUpdate: mock.update }));
 
 const initialForm = {
   ...Object.fromEntries(formFields.map(field => [field.key, `예시 ${field.label}`])),
@@ -34,7 +34,10 @@ beforeEach(() => {
     return { committed: true };
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 function renderBuilder() {
   render(<UIProvider><RetreatApplicationBuilder retreatId="sample" retreatName="예시 수련회" /></UIProvider>);
@@ -46,6 +49,58 @@ function editTitle(title: string) {
   fireEvent.change(within(form).getByRole("textbox", { name: "제목" }), { target: { value: title } });
   fireEvent.submit(form);
 }
+
+it("생성할 때 두 달에 걸쳐 날짜를 선택하고, 해제한 날짜는 저장하지 않는다", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2027, 0, 15, 12));
+  renderBuilder();
+  const form = screen.getByRole("form", { name: "신청서 만들기" });
+  const create = within(form);
+  fireEvent.submit(form);
+  expect(screen.getByRole("alert")).toHaveTextContent("달력에서 일정 날짜를 한 개 이상");
+  for (const { key, label } of formFields) {
+    if (key !== "dates") fireEvent.change(create.getByLabelText(label), { target: { value: `예시 ${label}` } });
+  }
+  fireEvent.click(create.getByRole("button", { name: "일정 날짜 선택" }));
+  const calendar = within(create.getByRole("region", { name: "일정 달력" }));
+  fireEvent.click(calendar.getByRole("button", { name: "2027년 1월 30일" }));
+  fireEvent.click(calendar.getByRole("button", { name: "다음 달" }));
+  fireEvent.click(calendar.getByRole("button", { name: "2027년 2월 2일" }));
+  fireEvent.click(calendar.getByRole("button", { name: "2027년 2월 1일" }));
+  expect(calendar.getByRole("button", { name: "2027년 2월 2일" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(calendar.getByRole("button", { name: "2027년 2월 2일 선택 해제" }));
+  expect(calendar.getByRole("button", { name: "2027년 2월 2일" })).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(calendar.getByRole("button", { name: "완료" }));
+  fireEvent.submit(form);
+
+  await waitFor(() => expect(mock.update).toHaveBeenCalledWith(
+    expect.stringMatching(/^retreatsPrivate\/sample\/applicationForms\//),
+    expect.objectContaining({ dates: "2027-01-30,2027-02-01" }),
+  ));
+  await waitFor(() => expect(screen.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent(/^날짜 선택$/));
+});
+
+it("레거시 일정 텍스트를 확인하고 선택한 날짜로 수정한 뒤 다시 열면 표시한다", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2027, 0, 15, 12));
+  renderBuilder();
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  const edit = screen.getByRole("form", { name: "신청서 수정" });
+  expect(within(edit).getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("예시 일정");
+  fireEvent.click(within(edit).getByRole("button", { name: "일정 날짜 선택" }));
+  const calendar = within(edit).getByRole("region", { name: "일정 달력" });
+  fireEvent.click(within(calendar).getByRole("button", { name: "2027년 1월 28일" }));
+  fireEvent.click(within(calendar).getByRole("button", { name: "2027년 1월 26일" }));
+  fireEvent.submit(edit);
+  await waitFor(() => expect(stored.dates).toBe("2027-01-26,2027-01-28"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "수정" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  const reopened = within(screen.getByRole("form", { name: "신청서 수정" }));
+  fireEvent.click(reopened.getByRole("button", { name: "일정 날짜 선택" }));
+  expect(reopened.getByRole("button", { name: "2027년 1월 26일" })).toHaveAttribute("aria-pressed", "true");
+  expect(reopened.getByRole("button", { name: "2027년 1월 27일" })).toHaveAttribute("aria-pressed", "false");
+  expect(reopened.getByRole("button", { name: "2027년 1월 28일" })).toHaveAttribute("aria-pressed", "true");
+});
 
 it("기존 내용을 채워 수정하고 공유 링크와 접수 상태를 유지한다", async () => {
   renderBuilder();
