@@ -249,13 +249,13 @@ function IguardWorkspace({ id }: { id: string }) {
     <div className="iguard-scope min-h-screen overflow-x-clip pb-8 sm:pb-12">
       <header ref={headerRef} className="workspace-sticky-header workspace-header iguard-workspace-header">
         <div className={`${shellWidth} mx-auto px-3 sm:px-4`}>
-          <div className="field-title-row pt-2.5 pb-2 flex items-center gap-2 sm:gap-3">
+          <div className="field-title-row pt-2.5 pb-2 flex flex-wrap md:flex-nowrap items-center gap-2 sm:gap-3">
             <button onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)} className="field-header-back min-h-10 shrink-0 rounded-lg px-2 text-xs text-slate-300 transition hover:bg-white/10 hover:text-white" aria-label="수련회 업무 선택으로 돌아가기">
               <ArrowLeft aria-hidden="true" size={17} weight="bold" /><span>업무 선택</span>
             </button>
             <span className="hidden text-slate-600 sm:inline">|</span>
             <span className="hidden px-2 py-0.5 rounded-full text-xs font-semibold shrink-0 sm:inline-flex" style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>{retreat.year}년</span>
-            <h1 className="min-w-0 truncate text-sm font-bold text-white sm:text-base">{retreat.name}</h1>
+            <h1 className="min-w-0 max-md:flex-1 truncate text-sm font-bold text-white sm:text-base">{retreat.name}</h1>
             <RetreatAreaNav retreatId={id} current="field" adminAllowed={canAccessArea("retreat-admin", roles)} fieldAllowed onNavigate={(href) => router.push(href)} />
             <button
               onClick={() => setSearchOpen(true)}

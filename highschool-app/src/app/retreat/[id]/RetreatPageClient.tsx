@@ -243,7 +243,7 @@ function RetreatPageContent() {
           <div className="max-w-6xl mx-auto px-4">
 
             {/* 타이틀 */}
-            <div className="pt-2 sm:pt-3 pb-1.5 sm:pb-2 flex items-center gap-1.5 sm:gap-3 min-w-0">
+            <div className="pt-2 sm:pt-3 pb-1.5 sm:pb-2 flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0 md:flex-nowrap">
               <button
                 onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)}
                 className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta,11px)] text-slate-400 transition hover:bg-white/10 hover:text-white sm:text-xs"
@@ -255,7 +255,7 @@ function RetreatPageContent() {
                 style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>
                 {retreat.year}년
               </span>
-              <h1 className="font-bold text-white text-xs sm:text-base truncate min-w-0">{retreat.name}</h1>
+              <h1 className="font-bold text-white text-xs sm:text-base truncate min-w-0 max-md:flex-1">{retreat.name}</h1>
               <RetreatAreaNav retreatId={id} current="admin" adminAllowed fieldAllowed={canAccessArea("retreat-field", roles)} />
                {!showApplication && <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
                  <button

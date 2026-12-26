@@ -15,13 +15,20 @@ export const ROLE_SCALE_SECTIONS: readonly string[] = [
   "ministry-guide",
   "suggestions",
   "help",
+  // 4단계: 수련회 선택·행정(현장·프로그램·신청서는 아래 예외)
+  "events",
+  "retreat",
 ];
+
+/** 위 묶음 안에서 아직 확인하지 않은 화면: 이가드 현장·프로그램 준비·수련회 신청서 */
+export const ROLE_SCALE_EXCEPT = /^\/(?:events|retreat)\/[^/]+\/(?:field|programs)(?:\/|$)|^\/retreat\/apply(?:\/|$)/;
 
 /** 이 주소 하나만 */
 export const ROLE_SCALE_EXACT: readonly string[] = ["/"];
 
 export function usesRoleScale(pathname: string): boolean {
   if (ROLE_SCALE_EXACT.includes(pathname)) return true;
+  if (ROLE_SCALE_EXCEPT.test(pathname)) return false;
   return ROLE_SCALE_SECTIONS.includes(pathname.split("/")[1] ?? "");
 }
 
@@ -31,4 +38,4 @@ export function applyTypeScale(root: HTMLElement, pathname: string): void {
 }
 
 /** 첫 그림 전에 실행할 인라인 스크립트. 정적 목록만 들어가고 사용자 입력은 없다. */
-export const TYPE_SCALE_BOOT_SCRIPT = `(function(){var p=location.pathname;if(${JSON.stringify(ROLE_SCALE_EXACT)}.indexOf(p)>=0||${JSON.stringify(ROLE_SCALE_SECTIONS)}.indexOf(p.split("/")[1]||"")>=0)document.documentElement.dataset.typeScale="roles";})();`;
+export const TYPE_SCALE_BOOT_SCRIPT = `(function(){var p=location.pathname;if(${JSON.stringify(ROLE_SCALE_EXACT)}.indexOf(p)>=0||(!${ROLE_SCALE_EXCEPT}.test(p)&&${JSON.stringify(ROLE_SCALE_SECTIONS)}.indexOf(p.split("/")[1]||"")>=0))document.documentElement.dataset.typeScale="roles";})();`;

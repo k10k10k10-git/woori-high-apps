@@ -345,12 +345,12 @@ export default function ParticipantsTab({ retreat }: Props) {
         <div className="flex min-w-0 flex-1 gap-2">
           <input className="input flex-1" style={{minWidth: 120}} placeholder="이름 검색..." value={search}
             onChange={e => setSearch(e.target.value)} />
-          <select className="input" style={{width: 80}} value={buFilter} onChange={e => setBuFilter(e.target.value)}>
+          <select className="input" style={{width: 92}} value={buFilter} onChange={e => setBuFilter(e.target.value)}>
             <option>전체</option>
             <option>1부</option>
             <option>2부</option>
           </select>
-          <select className="input" style={{width: 90}} value={gradeFilter} onChange={e => setGradeFilter(e.target.value)}>
+          <select className="input" style={{width: 104}} value={gradeFilter} onChange={e => setGradeFilter(e.target.value)}>
             <option>전체</option>
             <option value="1">1학년</option>
             <option value="2">2학년</option>

@@ -72,6 +72,8 @@ html[data-type-scale="roles"] {
 
 /* 브라우저 기본값이 <small>을 13px 밑으로, 겹친 <strong>을 900으로, 제목을 보통 굵기로 만들지 않게 한다. */
 @layer base {
+  /* 한글을 낱말 가운데서 끊지 않는다("1학년 1/반", "1/부"). 아주 긴 주소만 칸 안에서 꺾는다. */
+  html[data-type-scale="roles"] body { word-break: keep-all; overflow-wrap: break-word; }
   html[data-type-scale="roles"] small { font-size: var(--role-meta); }
   html[data-type-scale="roles"] :is(h1, h2, h3, h4, strong, b) { font-weight: var(--role-strong); }
 }

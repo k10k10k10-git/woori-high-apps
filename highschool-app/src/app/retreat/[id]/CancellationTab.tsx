@@ -274,7 +274,7 @@ export default function CancellationTab({ retreat }: Props) {
                       ? <span className="text-blue-600">{r.paymentAmount.toLocaleString()}원</span>
                       : <span className="text-slate-300">-</span>}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-slate-500 max-w-[180px] truncate">{r.account || "-"}</td>
+                  <td className="px-4 py-2.5 text-xs text-slate-500 max-w-[240px] truncate">{r.account || "-"}</td>
                   <td className="px-4 py-2.5 text-xs text-slate-400">{r.note || "-"}</td>
                   <td className="px-4 py-2.5">
                     <div className="flex gap-2">
