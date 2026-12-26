@@ -1,6 +1,6 @@
 .page { padding-block: 36px 64px; color: var(--color-text-primary); }
 .heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 30px; }
-.heading h1 { margin: 0; font-size: clamp(27px, 4vw, 36px); font-weight: var(--role-strong, 800); letter-spacing: -.025em; line-height: 1.25; }
+.heading h1 { margin: 0; font-size: var(--role-page, clamp(27px, 4vw, 36px)); font-weight: var(--role-strong, 800); letter-spacing: -.025em; line-height: 1.25; }
 .heading p { margin: 10px 0 0; font-size: var(--role-body, 15px); color: var(--color-text-secondary); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .error { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 24px; padding: 16px; border-radius: var(--role-radius-box, 12px); background: var(--color-danger-bg); color: var(--color-danger, #b42318); }
@@ -29,7 +29,7 @@
 .deleteButton:hover { color: var(--color-danger, #b42318); background: var(--color-danger-bg); }
 .selected { min-width: 0; border: 1px solid var(--color-border); border-radius: var(--role-radius-box, 16px); background: var(--color-surface); overflow: hidden; }
 .selectedHeader { padding: 28px; border-bottom: 1px solid var(--color-border); }
-.selectedHeader h2 { font-size: clamp(22px, 3vw, 28px); font-weight: var(--role-strong, 800); letter-spacing: -.025em; line-height: 1.4; overflow-wrap: anywhere; }
+.selectedHeader h2 { font-size: var(--role-section, clamp(22px, 3vw, 28px)); font-weight: var(--role-strong, 800); letter-spacing: -.025em; line-height: 1.4; overflow-wrap: anywhere; }
 .selectedHeader p { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: var(--role-sub, 14px); color: var(--color-text-secondary); line-height: 1.7; font-variant-numeric: tabular-nums; }
 .selectedHeader svg { flex: none; }
 .pin { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--color-text-secondary); font-size: var(--role-meta, 12px); }

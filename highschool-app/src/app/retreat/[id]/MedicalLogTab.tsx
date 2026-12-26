@@ -359,8 +359,8 @@ export default function MedicalLogTab({ retreat }: Props) {
       )}
 
       {/* 상단 집계 + 버튼 */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-sm text-slate-600">총 <strong>{stats.total}</strong>건</span>
           {stats.hospital > 0 && (
             <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 font-semibold">

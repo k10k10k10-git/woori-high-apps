@@ -464,7 +464,7 @@ export default function MealCountTab({ retreat }: Props) {
                               <option value="후발">후발</option>
                               <option value="선복귀">선복귀</option>
                             </select>
-                            <select className="input text-xs py-0.5 w-[150px]" value={a.mealId ?? ""} aria-label={`${p.name} 기준 끼니`}
+                            <select className="input text-xs py-0.5 w-[170px]" value={a.mealId ?? ""} aria-label={`${p.name} 기준 끼니`}
                               disabled={a.skip}
                               onChange={e => updateAssignment(p, { mealId: e.target.value || undefined })}>
                               <option value="">{a.kind === "후발" ? "첫 식사 선택…" : "마지막 식사 선택…"}</option>

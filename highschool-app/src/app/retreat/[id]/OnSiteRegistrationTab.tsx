@@ -338,10 +338,10 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
       )}
 
       {/* ─── 메인 레이아웃 ─── */}
-      <div className="flex gap-5 items-start">
+      <div className="flex flex-col gap-5 md:flex-row md:items-start">
 
         {/* 왼쪽: 검색 + 현장추가 */}
-        <div className="w-64 flex-shrink-0 flex flex-col gap-3">
+        <div className="flex w-full flex-col gap-3 md:w-64 md:shrink-0">
           <input
             ref={searchRef}
             className="input"
@@ -351,7 +351,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
             autoFocus
           />
 
-          <div className="card overflow-hidden" style={{ minHeight: 280, maxHeight: 500, overflowY: "auto" }}>
+          <div className="card overflow-hidden" style={{ maxHeight: 500, overflowY: "auto" }}>
             {search.trim() === "" ? (
               <div className="p-6 text-center text-slate-400 text-sm">
                 <div className="text-3xl mb-2">🔍</div>
@@ -451,7 +451,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
                   {grade === -1 ? "교사" : grade > 0 ? `${grade}학년` : "미매칭"}
                   <span className="font-normal text-slate-400">{gradeReg} / {gradeTotal}명 등록</span>
                 </h3>
-                <div className="grid grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
                   {gradeCls.map(cls => {
                     const regCount = cls.members.filter(m => m.registered).length;
                     const total = cls.members.length;

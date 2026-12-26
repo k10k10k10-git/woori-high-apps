@@ -10,8 +10,12 @@ function cssFiles(dir: string): string[] {
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 
 describe("화면 위계 스위치", () => {
-  it.each(["/", "/teams", "/teams/praise/terms/2026-2/roster", "/sunday-ministry/admin", "/semester/2026-2", "/operations/accounts", "/training"])("%s 는 켠다", (path) => {
+  it.each(["/", "/teams", "/teams/praise/terms/2026-2/roster", "/sunday-ministry/admin", "/semester/2026-2", "/operations/accounts", "/training", "/events", "/events/a1/administration", "/retreat/a1"])("%s 는 켠다", (path) => {
     expect(usesRoleScale(path)).toBe(true);
+  });
+
+  it.each(["/events/a1/field", "/events/a1/programs", "/retreat/a1/field", "/retreat/a1/programs/x", "/retreat/apply", "/retreat/apply/a/b"])("%s 는 아직 켜지 않는다", (path) => {
+    expect(usesRoleScale(path)).toBe(false);
   });
 
   it("비슷한 이름의 다른 경로는 켜지 않는다", () => {
@@ -19,7 +23,7 @@ describe("화면 위계 스위치", () => {
   });
 
   it("첫 그림 스크립트가 같은 판정을 한다", () => {
-    for (const path of ["/", "/teams", "/teams/praise", "/teamsheet", "/unknown", "/retreat/apply/a/b"]) {
+    for (const path of ["/", "/teams", "/teams/praise", "/teamsheet", "/unknown", "/events", "/retreat/a1", "/events/a1/field", "/retreat/a1/programs/x", "/retreat/apply/a/b"]) {
       const dataset: Record<string, string> = {};
       new Function("location", "document", TYPE_SCALE_BOOT_SCRIPT)({ pathname: path }, { documentElement: { dataset } });
       expect(dataset.typeScale === "roles", path).toBe(usesRoleScale(path));

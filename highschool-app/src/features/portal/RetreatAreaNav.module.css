@@ -34,7 +34,9 @@
 .surface .permissionLabel { color: var(--color-text-primary); }
 
 @media (max-width: 767px) {
-  .nav { flex-wrap: wrap; overflow: visible; }
+  /* 휴대폰에서는 제목 옆에 끼우지 않고 아래 한 줄을 통째로 쓴다. */
+  .nav { width: 100%; order: 1; flex-wrap: wrap; overflow: visible; }
+  .nav.surface { order: 0; }
   .link { padding-inline: 8px; font-size: var(--role-meta, 11px); }
 }
 

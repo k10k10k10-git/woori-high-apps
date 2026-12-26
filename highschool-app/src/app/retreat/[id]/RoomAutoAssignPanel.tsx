@@ -157,7 +157,7 @@ export default function RoomAutoAssignPanel({
                 </span>
               </span>
             </label>
-            <div className="grid grid-cols-[1fr_5rem_7rem] gap-2 items-center">
+            <div className="grid grid-cols-[1fr_5rem_8.5rem] gap-2 items-center">
               <label className="text-sm font-medium text-slate-700">외부 음향 총원</label>
               <input className="input text-sm" type="number" min={0} value={settings.audioCount}
                 onChange={event => setSettings(prev => ({ ...prev, audioCount: Math.max(0, Number(event.target.value) || 0) }))} />
@@ -165,7 +165,7 @@ export default function RoomAutoAssignPanel({
                 onChange={audioGender => setSettings(prev => ({ ...prev, audioGender }))} />
             </div>
             <p className="text-[length:var(--role-meta,11px)] text-slate-400 -mt-2">명단에서 {detectedAudioCount}명 감지 · 추가 외부인원 {missingAudio}명</p>
-            <div className="grid grid-cols-[1fr_5rem_7rem] gap-2 items-center">
+            <div className="grid grid-cols-[1fr_5rem_8.5rem] gap-2 items-center">
               <label className="text-sm font-medium text-slate-700">외부 의료 총원</label>
               <input className="input text-sm" type="number" min={0} value={settings.medicalCount}
                 onChange={event => setSettings(prev => ({ ...prev, medicalCount: Math.max(0, Number(event.target.value) || 0) }))} />
