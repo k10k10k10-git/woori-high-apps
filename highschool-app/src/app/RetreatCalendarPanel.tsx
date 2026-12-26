@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
 import { Retreat, Milestone } from "@/lib/types";
-import { toYMD } from "@/lib/dateFormat";
+import { DAYS_OF_WEEK, getCalendarCells, toYMD } from "@/lib/dateFormat";
 import {
   subscribeToMilestones, saveMilestone, updateMilestone, deleteMilestone,
   subscribeToAllRetreatPeriods, saveRetreatPeriod, updateRetreatPeriod, deleteRetreatPeriod,
@@ -10,8 +10,6 @@ import {
 import { useUI } from "@/context/UIContext";
 
 /* ── 유틸 ── */
-const WEEK_DAYS = ["일", "월", "화", "수", "목", "금", "토"];
-
 function parseYMD(value: string): Date {
   const [yyyy, mm, dd] = value.split("-").map(Number);
   return new Date(yyyy, (mm || 1) - 1, dd || 1);
@@ -24,14 +22,6 @@ function diffDays(targetDate: string): number {
 function calcDuration(start: string, end: string): string {
   const nights = Math.round((parseYMD(end).getTime() - parseYMD(start).getTime()) / 86400000);
   return nights > 0 ? `${nights}박${nights + 1}일` : "당일";
-}
-function getCalendarCells(year: number, month: number): (number | null)[] {
-  const firstDow = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const cells: (number | null)[] = Array(firstDow).fill(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
-  while (cells.length % 7 !== 0) cells.push(null);
-  return cells;
 }
 function getMilestoneColor(m: Milestone): { bg: string; text: string; border: string; dot: string } {
   if (m.done) {
@@ -417,7 +407,7 @@ export default function RetreatCalendarPanel({
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(250px,0.75fr)]">
           <div className="calendar-grid overflow-hidden rounded-2xl">
             <div className="grid grid-cols-7 bg-slate-50 text-center text-[10px] font-semibold text-slate-400">
-              {WEEK_DAYS.map((d, i) => <div key={d} className={`py-2 ${i === 0 ? "text-red-400" : i === 6 ? "text-blue-500" : ""}`}>{d}</div>)}
+              {DAYS_OF_WEEK.map((d, i) => <div key={d} className={`py-2 ${i === 0 ? "text-red-400" : i === 6 ? "text-blue-500" : ""}`}>{d}</div>)}
             </div>
             <div className="grid grid-cols-7">
               {cells.map((day, i) => {
