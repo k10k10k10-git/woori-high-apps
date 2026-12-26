@@ -20,8 +20,8 @@ export const ROLE_SCALE_SECTIONS: readonly string[] = [
   "retreat",
 ];
 
-/** 위 묶음 안에서 아직 확인하지 않은 화면: 이가드 현장·프로그램 준비·수련회 신청서 */
-export const ROLE_SCALE_EXCEPT = /^\/(?:events|retreat)\/[^/]+\/(?:field|programs)(?:\/|$)|^\/retreat\/apply(?:\/|$)/;
+/** 위 묶음 안에서 아직 확인하지 않은 화면: 프로그램 준비·수련회 신청서 */
+export const ROLE_SCALE_EXCEPT = /^\/(?:events|retreat)\/[^/]+\/programs(?:\/|$)|^\/retreat\/apply(?:\/|$)/;
 
 /** 이 주소 하나만 */
 export const ROLE_SCALE_EXACT: readonly string[] = ["/"];

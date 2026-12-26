@@ -10,11 +10,11 @@ function cssFiles(dir: string): string[] {
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 
 describe("화면 위계 스위치", () => {
-  it.each(["/", "/teams", "/teams/praise/terms/2026-2/roster", "/sunday-ministry/admin", "/semester/2026-2", "/operations/accounts", "/training", "/events", "/events/a1/administration", "/retreat/a1"])("%s 는 켠다", (path) => {
+  it.each(["/", "/teams", "/teams/praise/terms/2026-2/roster", "/sunday-ministry/admin", "/semester/2026-2", "/operations/accounts", "/training", "/events", "/events/a1/administration", "/retreat/a1", "/events/a1/field"])("%s 는 켠다", (path) => {
     expect(usesRoleScale(path)).toBe(true);
   });
 
-  it.each(["/events/a1/field", "/events/a1/programs", "/retreat/a1/field", "/retreat/a1/programs/x", "/retreat/apply", "/retreat/apply/a/b"])("%s 는 아직 켜지 않는다", (path) => {
+  it.each(["/events/a1/programs", "/retreat/a1/programs/x", "/retreat/apply", "/retreat/apply/a/b"])("%s 는 아직 켜지 않는다", (path) => {
     expect(usesRoleScale(path)).toBe(false);
   });
 

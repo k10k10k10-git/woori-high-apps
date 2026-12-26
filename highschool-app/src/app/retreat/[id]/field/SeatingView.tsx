@@ -202,11 +202,11 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                         <button
                           type="button"
                           onClick={() => toggleZoneEditor(s.id, zi)}
-                          className="min-h-10 rounded-md border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-700"
+                          className="min-h-10 shrink-0 whitespace-nowrap rounded-md border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-700"
                         >
                           {editingZones.has(`${s.id}:${zi}`) ? "수정 완료" : "조 수정"}
                         </button>
-                        <button onClick={() => delZone(s, zi)} className="min-h-10 rounded-md px-2 text-xs text-slate-400 hover:bg-red-50 hover:text-red-500">구역 삭제</button>
+                        <button onClick={() => delZone(s, zi)} className="min-h-10 shrink-0 whitespace-nowrap rounded-md px-2 text-xs text-slate-400 hover:bg-red-50 hover:text-red-500">구역 삭제</button>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-1.5">

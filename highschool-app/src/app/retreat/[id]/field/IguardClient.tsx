@@ -334,7 +334,7 @@ function IguardWorkspace({ id }: { id: string }) {
               <button key={v.key} onClick={() => selectView(v.key)}
                 role="tab"
                 aria-selected={activeView === v.key}
-                className="workspace-tab"
+                className="workspace-tab shrink-0"
               >
                 {v.label}{!viewAllowed ? " · 권한 필요" : ""}
               </button>
