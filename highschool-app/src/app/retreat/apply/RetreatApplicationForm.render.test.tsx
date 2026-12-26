@@ -68,25 +68,41 @@ it("기존 신청서에서 저장된 입금 일정 안내도 계속 표시한다
   expect(fees.queryByText("1차 등록기간")).not.toBeInTheDocument();
 });
 
-it("공유 신청서에서 일정과 입금 마감일을 연도 없이 요일과 함께 보여준다", () => {
+it("공유 신청서에서 강조색을 함께 쓰고 일정과 입금 마감일에 요일을 보여준다", () => {
   render(<RetreatApplicationForm details={{
     retreatName: "2027 고등부 겨울수련회", title: "Do you love me?", titleAccent: "love me?", titleAccentColor: "#2856ba",
     scripture: "가상 성구", dates: "2026-12-30~2027-01-02", venue: "가상 장소",
     address: "가상 주소", firstRegistrationDeadline: "2026-12-20", firstRegistrationFee: "75000",
     secondRegistrationDeadline: "2026-12-26", secondRegistrationFee: "80000", paymentAccount: "가상 계좌",
-  }} intake={null} />);
+  }} intake={{ retreatId: "example", formId: "example" }} />);
   const title = screen.getByRole("heading", { level: 1, name: "Do you love me?" });
   expect(title).toBeVisible();
   expect(title.previousElementSibling).toHaveTextContent("2027 고등부 겨울수련회");
   expect(title.firstChild?.textContent).toBe("Do you ");
   expect(title.querySelector("strong")).toHaveTextContent(/^love me\?$/);
-  expect(title.querySelector("strong")).toHaveStyle({ color: "#2856ba" });
+  const accent = title.querySelector("strong");
+  const theme = title.closest<HTMLElement>("[data-custom-accent]");
+  expect(theme?.style.getPropertyValue("--accent")).toBe("#2856ba");
+  expect(accent).not.toHaveAttribute("style");
+  expect(theme).toContainElement(accent);
+  expect(theme).toContainElement(screen.getByText("2027 고등부 겨울수련회"));
+  expect(theme).toContainElement(screen.getByRole("button", { name: "신청서 작성하기" }));
   expect(screen.getByText("12월 30일(수) ~ 1월 2일(토)")).toBeVisible();
   const fees = within(screen.getByRole("region", { name: "입금 및 회비" }));
   expect(fees.getAllByRole("term").map(term => term.textContent)).toEqual([
     "1차 등록 12월 20일(주일) 마감", "2차 등록 12월 26일(토) 마감",
   ]);
   expect(fees.getAllByRole("definition").map(definition => definition.textContent)).toEqual(["75,000원", "80,000원"]);
+});
+
+it("밝은 선택색도 공유 신청서에서 읽을 수 있는 같은 계열의 색으로 표시한다", () => {
+  render(<RetreatApplicationForm details={{
+    title: "가상 신청서", titleAccentColor: "#ffffff", titleAccent: "신청서", scripture: "가상 성구",
+    dates: "1월 31일", venue: "가상 장소", address: "가상 주소",
+    paymentSchedule: "1월 30일까지 입금", paymentAccount: "가상 납부 계좌",
+  }} intake={null} />);
+  const title = screen.getByRole("heading", { name: "가상 신청서" });
+  expect(title.closest<HTMLElement>("[data-custom-accent]")?.style.getPropertyValue("--accent")).toBe("#616161");
 });
 
 it("모바일 미리보기에서는 390px 너비로 실제 신청서 화면을 연다", async () => {

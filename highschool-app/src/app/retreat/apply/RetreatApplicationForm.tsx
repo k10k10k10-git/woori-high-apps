@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "@phosphor-icons/react";
 import {
@@ -8,7 +8,7 @@ import {
   formatApplicationMobileInput, normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
   type ApplicationDraft, type ApplicationErrors, type ApplicationField,
 } from "@/features/retreatApplication/application";
-import { registrationPeriodFields, registrationRounds, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
+import { defaultTitleAccentColor, registrationPeriodFields, registrationRounds, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
 import { formatApplicationDates } from "@/features/retreatApplication/dates";
 import {
   encryptInsuranceNumber, formatResidentNumber, type InsuranceCiphertext, type InsurancePublicKey,
@@ -24,6 +24,23 @@ const insuranceChoices = ["신청합니다", "신청하지 않습니다"];
 const wonFormat = new Intl.NumberFormat("ko-KR");
 const exampleResidentNumber = "000000-0000000";
 const iconProps = { "aria-hidden": true, size: 19 } as const;
+
+function linearChannel(channel: number) {
+  const value = channel / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+// 배경에 강조색을 8% 섞은 영역에서도 작은 글자의 대비를 4.5:1 이상 유지한다.
+const accentLuminanceLimit = (linearChannel(231) + 0.05) / 4.5 - 0.05;
+
+function applicationAccent(color?: string) {
+  if (!color || color === defaultTitleAccentColor) return undefined;
+  const weights = [0.2126, 0.7152, 0.0722];
+  let channels = [1, 3, 5].map(index => Number.parseInt(color.slice(index, index + 2), 16));
+  const luminance = () => channels.reduce((total, channel, i) => total + weights[i] * linearChannel(channel), 0);
+  while (luminance() > accentLuminanceLimit) channels = channels.map(channel => Math.floor(channel * 0.9));
+  return "#" + channels.map(channel => channel.toString(16).padStart(2, "0")).join("");
+}
 
 function Required() {
   return <span className={styles.required} aria-hidden="true"> *</span>;
@@ -159,6 +176,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   const title = details?.title ?? "Do you love me?";
   const accent = details ? details.titleAccent ?? "" : "love me?";
   const accentStart = accent ? title.indexOf(accent) : -1;
+  const accentColor = applicationAccent(details?.titleAccentColor);
   const account = details?.paymentAccount ?? paymentAccount;
   const [screen, setScreen] = useState<Screen>("intro");
   const isReview = screen === applicationSteps.length - 1;
@@ -319,7 +337,8 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   const depositName = `${draft.part}${draft.grade}${draft.classNo}${draft.name}`;
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-custom-accent={accentColor ? "" : undefined}
+      style={accentColor ? { "--accent": accentColor } as CSSProperties : undefined}>
       <div className={styles.column} data-screen={typeof screen === "number" ? "form" : screen}>
         <header className={styles.masthead}>
           <span>분당우리교회 고등부</span>
@@ -336,7 +355,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
               <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}>
                 {accentStart < 0 ? title : <>
                   {title.slice(0, accentStart)}
-                  <strong style={{ color: details?.titleAccentColor }}>{accent}</strong>
+                  <strong>{accent}</strong>
                   {title.slice(accentStart + accent.length)}
                 </>}
               </h1>
