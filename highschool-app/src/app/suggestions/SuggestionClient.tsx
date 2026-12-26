@@ -137,7 +137,7 @@ export default function SuggestionClient() {
               <Field label="중요도"><select value={draft.urgency} onChange={(event) => update("urgency", event.target.value)} className="form-control"><option>낮음</option><option>보통</option><option>높음</option><option>긴급 · 사역 진행 불가</option></select></Field>
               <Field label="재현 방법" wide><textarea value={draft.reproduction} maxLength={SITE_REQUEST_MAX.reproduction} onChange={(event) => update("reproduction", event.target.value)} className="form-control min-h-24" placeholder="1. 어느 메뉴를 누르고  2. 무엇을 입력하면…" /></Field>
               <Field label="원하는 결과" wide><textarea value={draft.expected} maxLength={SITE_REQUEST_MAX.expected} onChange={(event) => update("expected", event.target.value)} className="form-control min-h-24" placeholder="정상적이라면 어떻게 보여야 하는지 적어 주세요." /></Field>
-              <Field label="스크린샷 첨부" wide><input key={fileInputKey} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { setAttachment(event.target.files?.[0] ?? null); setMessage(""); }} className="form-control file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold" /><p className="mt-1.5 text-[11px] text-slate-500">JPG·PNG·WEBP, 원본 12MB 이하. 전송할 때 최대 1600px·1.2MB로 줄여 요청 본문과 분리된 파일 저장소에 보관합니다.</p></Field>
+              <Field label="스크린샷 첨부" wide><input key={fileInputKey} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { setAttachment(event.target.files?.[0] ?? null); setMessage(""); }} className="form-control file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold" /><p className="mt-1.5 text-[length:var(--role-meta,11px)] text-slate-500">JPG·PNG·WEBP, 원본 12MB 이하. 전송할 때 최대 1600px·1.2MB로 줄여 요청 본문과 분리된 파일 저장소에 보관합니다.</p></Field>
             </div>
             <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-slate-50 px-4 text-sm text-slate-700"><input type="checkbox" checked={draft.anonymous} onChange={(event) => update("anonymous", event.target.checked)} className="h-4 w-4" />작성자 이름을 익명으로 표시</label>
           </section>
@@ -145,10 +145,10 @@ export default function SuggestionClient() {
           <aside className="surface-panel self-start p-5 sm:p-6 xl:sticky xl:top-24">
             <p className="section-kicker">PREVIEW</p>
             <h2 className="mt-1 text-lg font-bold">전송할 내용</h2>
-            <pre className="mt-4 max-h-[480px] whitespace-pre-wrap overflow-y-auto rounded-xl bg-slate-950 p-4 text-[11px] leading-5 text-slate-200">{report}</pre>
+            <pre className="mt-4 max-h-[480px] whitespace-pre-wrap overflow-y-auto rounded-xl bg-slate-950 p-4 text-[length:var(--role-meta,11px)] leading-5 text-slate-200">{report}</pre>
             <button type="button" disabled={!canPrepare || sending} onClick={() => void sendReport()} className="btn-primary mt-4 w-full justify-center disabled:opacity-40">{sending ? "전송 중…" : "전송"}</button>
             {message && <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-xs ${messageType === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{message}</p>}
-            <p className="mt-4 text-[11px] leading-5 text-slate-500">전송한 내용은 통합관리자 마이페이지의 요청사항에 쌓입니다. 해결되면 다음 로그인 때 알림을 받습니다.</p>
+            <p className="mt-4 text-[length:var(--role-meta,11px)] leading-5 text-slate-500">전송한 내용은 통합관리자 마이페이지의 요청사항에 쌓입니다. 해결되면 다음 로그인 때 알림을 받습니다.</p>
           </aside>
         </div>
       </main>

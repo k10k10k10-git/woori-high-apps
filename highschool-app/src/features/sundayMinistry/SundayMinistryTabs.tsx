@@ -39,7 +39,7 @@ export function RegistrationStatusTab({ friends }: Pick<Props, "friends">) {
           <article key={`mobile:${recordKey(friend)}`} className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex items-start justify-between gap-3">
               <strong className="text-slate-900">{friend.name}</strong>
-              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">신규 등록</span>
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[length:var(--role-meta,11px)] font-semibold text-blue-700">신규 등록</span>
             </div>
             <dl className="mt-4 grid gap-3 text-xs">
               <div><dt className="text-slate-400">반영 위치</dt><dd className="mt-1 font-medium text-slate-700">{formatClassLabel(friend.rosterSync?.classKey)}</dd></div>
@@ -77,11 +77,11 @@ export function PendingTab({ friends, privateValueFor, showPrivate, onOpenNewFri
           return <article key={recordKey(friend)} className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex items-start justify-between gap-3">
               <strong className="text-slate-900">{friend.name}</strong>
-              <span className="rounded-full bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-700">{stage}</span>
+              <span className="rounded-full bg-amber-50 px-2 py-1 text-[length:var(--role-meta,11px)] font-bold text-amber-700">{stage}</span>
             </div>
             <p className="mt-2 text-xs text-slate-500">{friend.part} · {formatNewFriendGrade(friend.grade)} · 담당 {friend.owner || "미배정"}</p>
             {showPrivate && <p className="mt-2 text-xs text-slate-500">연락처 {priv?.phone || "-"}</p>}
-            <p className="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-400">다음 확인: {nextAction(friend)}</p>
+            <p className="mt-3 border-t border-slate-100 pt-3 text-[length:var(--role-meta,11px)] text-slate-400">다음 확인: {nextAction(friend)}</p>
           </article>;
         })}
         {pending.length === 0 && <div className="col-span-full rounded-xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-400">처리 대기 중인 새친구가 없습니다.</div>}
@@ -103,7 +103,7 @@ function ChangeSummary({ action, summary }: { action: string; summary: string })
   const parts = summary.split(" · ");
   return (
     <>
-      <span className="mr-2 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{action}</span>
+      <span className="mr-2 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[length:var(--role-meta,10px)] font-semibold text-slate-600">{action}</span>
       {!long || !open ? <span>{long ? `${summary.slice(0, SUMMARY_CAP)}…` : summary}</span> : null}
       {long && open && (
         <ul className="mt-1.5 grid gap-1">
@@ -120,7 +120,7 @@ function ChangeSummary({ action, summary }: { action: string; summary: string })
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}
-          className={`rounded px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 ${open ? "mt-1.5" : "ml-1"}`}
+          className={`rounded px-1.5 py-0.5 text-[length:var(--role-meta,11px)] font-semibold text-emerald-700 transition hover:bg-emerald-50 ${open ? "mt-1.5" : "ml-1"}`}
         >
           {open ? "접기" : `자세히 (${parts.length}건)`}
         </button>
@@ -188,7 +188,7 @@ function AdminChangesYear({ changes, year }: { changes: SundayAdminChange[]; yea
       <div className="mt-4 hidden max-h-[68vh] overflow-auto rounded-xl border border-slate-200 sm:block">
         <table className="w-full min-w-[1040px] border-collapse text-left text-xs">
           <caption className="sr-only">출석부 관리자 수정 날짜, 반, 담당 교사, 학생, 변경 내용과 반영 결과</caption>
-          <thead className="sticky top-0 z-10 bg-slate-50 text-[11px] font-semibold text-slate-500 shadow-[0_1px_0_#e2e8f0]">
+          <thead className="sticky top-0 z-10 bg-slate-50 text-[length:var(--role-meta,11px)] font-semibold text-slate-500 shadow-[0_1px_0_#e2e8f0]">
             <tr><th className="min-w-36 px-3 py-3">수정 날짜</th><th className="min-w-32 px-3 py-3">반</th><th className="min-w-28 px-3 py-3">반담당 교사</th><th className="min-w-28 px-3 py-3">학생</th><th className="min-w-72 px-3 py-3">변경내용</th><th className="min-w-36 px-3 py-3">반영결과 / 담당</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100 bg-white">
@@ -199,7 +199,7 @@ function AdminChangesYear({ changes, year }: { changes: SundayAdminChange[]; yea
                 <td className="px-3 py-3 text-slate-600">{change.teacher}</td>
                 <td className="px-3 py-3 font-semibold text-slate-800">{change.studentName}</td>
                 <td className="px-3 py-3 align-top leading-5 text-slate-700"><ChangeSummary action={change.action} summary={change.changeSummary} /></td>
-                <td className="px-3 py-3"><span className="font-semibold text-emerald-700">{change.result}</span><span className="mt-1 block text-[11px] text-slate-400">{change.actor}</span></td>
+                <td className="px-3 py-3"><span className="font-semibold text-emerald-700">{change.result}</span><span className="mt-1 block text-[length:var(--role-meta,11px)] text-slate-400">{change.actor}</span></td>
               </tr>
             ))}
             {filteredChanges.length === 0 && <tr><td colSpan={6} className={styles.empty}>{emptyText}</td></tr>}

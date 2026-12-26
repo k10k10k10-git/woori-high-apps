@@ -282,12 +282,12 @@ export default function CustomLodgingMap({
                   event.stopPropagation();
                   onSelect(summary, event.currentTarget);
                 }}
-                className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-md border px-2 py-1 text-center text-[10px] font-bold leading-tight shadow-md hover:scale-105 ${
+                className={`absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-md border px-2 py-1 text-center text-[length:var(--role-meta,10px)] font-bold leading-tight shadow-md hover:scale-105 ${
                   female ? "border-rose-400 bg-rose-50/95 text-rose-700" : "border-sky-400 bg-sky-50/95 text-sky-700"
                 }`}
                 style={{ left: `${hotspot.left}%`, top: `${hotspot.top}%` }}
               >
-                <span className="block text-[9px] font-medium opacity-70">{room.roomNumber}</span>
+                <span className="block text-[length:var(--role-meta,9px)] font-medium opacity-70">{room.roomNumber}</span>
                 <span>{summary.shortClassLabels.join("·") || "교사"}</span>
                 {summary.groupLabels.length > 0 && <span className="mt-0.5 block border-t border-current/20 pt-0.5">{summary.groupLabels.join("·")}</span>}
               </button>

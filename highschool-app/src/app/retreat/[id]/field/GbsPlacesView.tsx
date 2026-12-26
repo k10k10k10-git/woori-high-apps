@@ -103,7 +103,7 @@ export default function GbsPlacesView({ retreatId, groups, gbs }: Props) {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-800">{groupDisplayName(group, groups)}</span>
-                  <span className={`text-[11px] ${gbs[group.id]?.place ? "text-emerald-600" : "text-slate-400"}`}>
+                  <span className={`text-[length:var(--role-meta,11px)] ${gbs[group.id]?.place ? "text-emerald-600" : "text-slate-400"}`}>
                     {gbs[group.id]?.place ? "이가드" : group.gbs ? "행정 폴백" : "미지정"}
                   </span>
                 </div>

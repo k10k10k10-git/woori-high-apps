@@ -52,7 +52,7 @@ export function StudentChip({ id, name, tag, bu, color, onDragStart }: {
     >
       <span className="font-medium text-slate-700">{name}</span>
       {tag && <span className="text-slate-400">{tag}</span>}
-      {bu && <span className={`tag ${bu.includes("1") ? "tag-green" : "tag-purple"} text-[10px] px-1`}>{bu}</span>}
+      {bu && <span className={`tag ${bu.includes("1") ? "tag-green" : "tag-purple"} text-[length:var(--role-meta,10px)] px-1`}>{bu}</span>}
     </div>
   );
 }
@@ -77,7 +77,7 @@ export function TeacherChip({ teacher, onDragStart, onRemove }: {
       className={`drag-handle border rounded-lg px-2 py-1 text-xs flex items-center gap-1 hover:shadow-sm transition-[border-color,box-shadow,background-color,color] select-none cursor-grab ${statusCls}`}
     >
       <span className="inline-flex items-center gap-1 font-medium"><ChalkboardTeacher aria-hidden="true" size={13} weight="bold" />{teacher.name}</span>
-      {teacher.status !== "전참" && <span className="text-[10px] opacity-75">({teacher.status})</span>}
+      {teacher.status !== "전참" && <span className="text-[length:var(--role-meta,10px)] opacity-75">({teacher.status})</span>}
       {onRemove && (
         <button onClick={e => { e.stopPropagation(); onRemove(); }}
           className="compact-icon-control -m-2 ml-0 opacity-60 hover:opacity-100" aria-label={`${teacher.name} 제거`}><X aria-hidden="true" size={12} weight="bold" /></button>
@@ -144,12 +144,12 @@ export function UnassignedBySection({ unassigned, students, cellColors, unassign
     <div className="space-y-2">
       {sections.map(sec => (
         <div key={`${sec.bu}-${sec.grade}-${sec.cls}`}>
-          <div className="text-[10px] font-semibold text-slate-400 mb-1 flex items-center gap-1">
+          <div className="text-[length:var(--role-meta,10px)] font-semibold text-slate-400 mb-1 flex items-center gap-1">
             {sec.isStaff ? (
-              <span className="tag tag-blue text-[10px] px-1 py-0">스탭</span>
+              <span className="tag tag-blue text-[length:var(--role-meta,10px)] px-1 py-0">스탭</span>
             ) : (
               <>
-                <span className={`tag ${sec.bu === "1부" ? "tag-green" : sec.bu === "2부" ? "tag-purple" : "tag-yellow"} text-[10px] px-1 py-0`}>{sec.bu}</span>
+                <span className={`tag ${sec.bu === "1부" ? "tag-green" : sec.bu === "2부" ? "tag-purple" : "tag-yellow"} text-[length:var(--role-meta,10px)] px-1 py-0`}>{sec.bu}</span>
                 {sec.grade > 0 && <span>{sec.grade}학년</span>}
                 {sec.cls > 0 && <span>{sec.cls}반</span>}
               </>
@@ -248,7 +248,7 @@ export function GroupCard({ group, displayName, students, teacherStatusMap, allT
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5">
           <span className="font-bold text-slate-800">{displayName}</span>
-          <span className={`tag ${group.bu === "1부" ? "tag-green" : "tag-purple"} text-[10px]`}>{group.bu}</span>
+          <span className={`tag ${group.bu === "1부" ? "tag-green" : "tag-purple"} text-[length:var(--role-meta,10px)]`}>{group.bu}</span>
         </div>
         {/* 윈도우 창 컨트롤 느낌 — 평소엔 납작한 아이콘, 호버 시에만 강조(삭제는 빨강 채움) */}
         <div className="flex items-center -mr-1 -mt-0.5">
@@ -311,8 +311,8 @@ export function GroupCard({ group, displayName, students, teacherStatusMap, allT
                 className={`drag-handle border rounded px-1.5 py-0.5 text-xs flex items-center gap-1 group cursor-grab ${cls}`}
               >
                 <span>{t}</span>
-                {status === "부분참" && <span className="text-[10px] opacity-75">(부분참)</span>}
-                {status === "불참" && <span className="text-[10px] opacity-75">(불참)</span>}
+                {status === "부분참" && <span className="text-[length:var(--role-meta,10px)] opacity-75">(부분참)</span>}
+                {status === "불참" && <span className="text-[length:var(--role-meta,10px)] opacity-75">(불참)</span>}
                 <button onClick={() => onRemoveTeacher(t)}
                   className="compact-icon-control -m-2 ml-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" aria-label={`${t} 제거`}><X aria-hidden="true" size={11} weight="bold" /></button>
               </div>
@@ -443,7 +443,7 @@ export function GroupCard({ group, displayName, students, teacherStatusMap, allT
                   return (
                     <div key={classKey} className="min-w-0">
                       <div className="mb-1">
-                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${isEven ? "bg-pink-50 text-pink-600" : "bg-blue-50 text-blue-600"}`}>
+                        <span className={`text-[length:var(--role-meta,10px)] font-semibold px-1.5 py-0.5 rounded ${isEven ? "bg-pink-50 text-pink-600" : "bg-blue-50 text-blue-600"}`}>
                           {gradeStr}학년 {classNumStr}반
                         </span>
                       </div>

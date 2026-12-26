@@ -319,7 +319,7 @@ export default function BusesView({ retreatId, buses, groups, students, particip
               <div>
                 <label className="text-xs text-slate-500 block mb-1">탑승 조 선택 (학생+교사 {headcount(groupIds)}명)</label>
                 {editing?.assignmentMode === "gender" && (
-                  <p className="mb-2 rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-700">이 화면에서 조를 수동 수정해 저장하면 해당 호차는 혼합 방식으로 전환됩니다.</p>
+                  <p className="mb-2 rounded bg-amber-50 px-2 py-1 text-[length:var(--role-meta,11px)] text-amber-700">이 화면에서 조를 수동 수정해 저장하면 해당 호차는 혼합 방식으로 전환됩니다.</p>
                 )}
                 <div className="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-1">
                   {sortedGroups.map(g => (
@@ -358,7 +358,7 @@ export default function BusesView({ retreatId, buses, groups, students, particip
             return (
               <div key={b.id} className={`card p-4 ${remain < 0 ? "border-red-300" : count > cap - RESERVED_STAFF_SEATS ? "border-amber-300" : ""}`}>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-bold text-slate-800">{b.busNo}호차 <span className="text-xs font-normal text-slate-400">{cap}인승</span> {busGender && <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${busGender === "남" ? "bg-blue-100 text-blue-700" : "bg-pink-100 text-pink-700"}`}>{busGender}</span>} <span className="text-sm font-normal text-emerald-700">· {count + totalStaff}명</span></h3>
+                  <h3 className="font-bold text-slate-800">{b.busNo}호차 <span className="text-xs font-normal text-slate-400">{cap}인승</span> {busGender && <span className={`rounded px-1.5 py-0.5 text-[length:var(--role-meta,11px)] font-semibold ${busGender === "남" ? "bg-blue-100 text-blue-700" : "bg-pink-100 text-pink-700"}`}>{busGender}</span>} <span className="text-sm font-normal text-emerald-700">· {count + totalStaff}명</span></h3>
                   <div className="flex gap-2"><button onClick={() => openEdit(b)} className="text-xs text-slate-400 hover:text-emerald-600">수정</button>
                     <button onClick={() => del(b)} className="text-xs text-slate-300 hover:text-red-400">삭제</button></div>
                 </div>
@@ -382,7 +382,7 @@ export default function BusesView({ retreatId, buses, groups, students, particip
                   </div>
                 )}
                 {(busFieldParse.suspicious || mergedStaff.length > 8) && (
-                  <div className="mt-1.5 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] leading-relaxed text-amber-700">
+                  <div className="mt-1.5 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[length:var(--role-meta,11px)] leading-relaxed text-amber-700">
                     ⚠ 선탑/동승에 이름이 아닌 문장 조각이 섞인 것 같아요.
                     {rejectedTokens.length > 0 && <> 제외됨: {rejectedTokens.slice(0, 8).join(", ")}{rejectedTokens.length > 8 ? "…" : ""}</>}
                     {" "}큐싯 시트의 이 호차 <strong>선탑/동승 칸</strong>에 안내 문장이 들어갔는지 확인하고, 이름만 남긴 뒤 다시 가져오기 하세요.

@@ -384,7 +384,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
                         <div className={`font-semibold text-sm ${isReg ? (isGreen ? "text-green-800" : "text-purple-800") : "text-slate-800"}`}>
                           {rp.name}
                           {rp.status && (
-                            <span className={`ml-1.5 inline-flex rounded-full px-1.5 py-0.5 align-middle text-[10px] font-bold ${
+                            <span className={`ml-1.5 inline-flex rounded-full px-1.5 py-0.5 align-middle text-[length:var(--role-meta,10px)] font-bold ${
                               rp.status.tone === "cancelled" || rp.status.tone === "absent"
                                 ? "bg-red-100 text-red-700"
                                 : "bg-orange-100 text-orange-700"
@@ -399,7 +399,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
                           )}
                           {rp.gender ? ` · ${rp.gender}` : ""}
                           {rp.source === "student" && groupMap.get(rp.onSiteKey) && (
-                            <span className="inline-flex items-center px-1.5 py-0 rounded-full text-[10px] font-semibold"
+                            <span className="inline-flex items-center px-1.5 py-0 rounded-full text-[length:var(--role-meta,10px)] font-semibold"
                               style={{ background: "var(--color-primary-glow)", color: "var(--color-primary)", border: "1px solid var(--color-primary-ring)" }}>
                               {groupMap.get(rp.onSiteKey)}
                             </span>
@@ -496,10 +496,10 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
                                   }`}>
                                   {isPending ? "…" : m.name}
                                   {groupName && (
-                                    <span className="text-[10px] font-semibold opacity-70">{groupName}</span>
+                                    <span className="text-[length:var(--role-meta,10px)] font-semibold opacity-70">{groupName}</span>
                                   )}
                                   {m.status && (
-                                    <span className={`shrink-0 rounded-full px-1.5 py-px text-[9px] leading-4 font-bold ${
+                                    <span className={`shrink-0 rounded-full px-1.5 py-px text-[length:var(--role-meta,9px)] leading-4 font-bold ${
                                       m.status.tone === "cancelled" || m.status.tone === "absent"
                                         ? "bg-red-100 text-red-700"
                                         : "bg-orange-100 text-orange-700"
@@ -511,7 +511,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
                                 {m.isOnSite && (
                                   <button
                                     onClick={() => handleRemoveWalkIn(m.onSiteKey)}
-                                    className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-slate-400 text-white text-[9px] leading-none hidden group-hover:flex items-center justify-center hover:bg-red-400 transition-colors"
+                                    className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-slate-400 text-white text-[length:var(--role-meta,9px)] leading-none hidden group-hover:flex items-center justify-center hover:bg-red-400 transition-colors"
                                     title="삭제">
                                     ×
                                   </button>

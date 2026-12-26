@@ -23,8 +23,8 @@
 .team-term-heading h1 {
   margin-top: 5px;
   color: var(--color-text-primary);
-  font-size: clamp(1.6rem, 3vw, 2rem);
-  font-weight: 760;
+  font-size: var(--role-page, clamp(1.6rem, 3vw, 2rem));
+  font-weight: var(--role-strong, 760);
   letter-spacing: -0.04em;
 }
 
@@ -33,7 +33,7 @@
 .team-term-heading p:last-child {
   margin-top: 7px;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--role-sub, 0.875rem);
   line-height: 1.65;
 }
 
@@ -45,8 +45,8 @@
   background: var(--color-surface);
   color: var(--color-text-muted);
   padding: 7px 11px;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: var(--role-meta, 0.75rem);
+  font-weight: var(--role-strong, 700);
 }
 
 .team-directory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
@@ -64,7 +64,7 @@
   min-height: 210px;
   flex-direction: column;
   justify-content: space-between;
-  border-radius: 16px;
+  border-radius: var(--role-radius-box, 16px);
   padding: 24px;
   transition: border-color 150ms ease, transform 150ms ease;
 }
@@ -80,36 +80,36 @@
 .team-roster-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .team-workspace-heading > div { justify-content: flex-start; }
 
-.team-directory-mark { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 11px; background: var(--color-primary); color: var(--color-primary-contrast); font-weight: 800; }
-.team-directory-status { border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary); padding: 5px 8px; font-size: 0.75rem; font-weight: 750; }
+.team-directory-mark { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: var(--role-radius-control, 11px); background: var(--color-primary); color: var(--color-primary-contrast); font-weight: var(--role-strong, 800); }
+.team-directory-status { border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary); padding: 5px 8px; font-size: var(--role-meta, 0.75rem); font-weight: var(--role-strong, 750); }
 .team-directory-status.is-planned { background: var(--color-surface-hover); color: var(--color-text-muted); }
 .team-directory-card h2,
 .operations-card h2,
-.team-action-card h2 { color: var(--color-text-primary); font-size: 1rem; font-weight: 740; letter-spacing: -0.02em; }
+.team-action-card h2 { color: var(--color-text-primary); font-size: var(--role-card, 1rem); font-weight: var(--role-strong, 740); letter-spacing: -0.02em; }
 .team-directory-card p,
 .operations-card p,
-.team-action-card p { margin-top: 5px; color: var(--color-text-muted); font-size: 0.875rem; line-height: 1.65; }
-.team-directory-card footer { border-top: 1px solid var(--color-border); padding-top: 12px; color: var(--color-text-muted); font-size: 0.75rem; font-weight: 650; }
+.team-action-card p { margin-top: 5px; color: var(--color-text-muted); font-size: var(--role-sub, 0.875rem); line-height: 1.65; }
+.team-directory-card footer { border-top: 1px solid var(--color-border); padding-top: 12px; color: var(--color-text-muted); font-size: var(--role-meta, 0.75rem); font-weight: var(--role-strong, 650); }
 
 .team-first-state,
 .team-first-empty { display: grid; min-height: 52vh; place-items: center; align-content: center; gap: 10px; padding: 28px; text-align: center; color: var(--color-text-muted); }
-.team-first-empty { min-height: 250px; border: 1px dashed var(--color-border); border-radius: 16px; background: var(--color-surface); }
+.team-first-empty { min-height: 250px; border: 1px dashed var(--color-border); border-radius: var(--role-radius-box, 16px); background: var(--color-surface); }
 .team-first-empty.is-compact { min-height: 110px; }
 .team-first-state strong,
-.team-first-empty h2 { color: var(--color-text-primary); font-size: 1rem; }
+.team-first-empty h2 { color: var(--color-text-primary); font-size: var(--role-card, 1rem); }
 .team-first-state p,
-.team-first-empty p { max-width: 520px; font-size: 0.84rem; line-height: 1.6; }
-.team-first-alert { margin-bottom: 16px; border: 1px solid #fecaca; border-radius: 12px; background: #fef2f2; padding: 12px 14px; color: #b91c1c; font-size: 0.82rem; }
+.team-first-empty p { max-width: 520px; font-size: var(--role-sub, 0.84rem); line-height: 1.6; }
+.team-first-alert { margin-bottom: 16px; border: 1px solid #fecaca; border-radius: var(--role-radius-box, 12px); background: #fef2f2; padding: 12px 14px; color: #b91c1c; font-size: var(--role-meta, 0.82rem); }
 
-.team-workspace-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 18px; color: var(--color-text-muted); font-size: 0.875rem; font-weight: 650; overflow-wrap: anywhere; }
-.team-workspace-title a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; }
+.team-workspace-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 18px; color: var(--color-text-muted); font-size: var(--role-sub, 0.875rem); font-weight: var(--role-strong, 650); overflow-wrap: anywhere; }
+.team-workspace-title a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; padding: 8px; border-radius: var(--role-radius-control, 8px); }
 .team-workspace-title a:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 .team-workspace-title a:hover { color: var(--color-primary); }
 .team-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.team-action-card { display: flex; min-height: 148px; align-items: flex-end; justify-content: space-between; gap: 18px; border-radius: 16px; padding: 20px; }
+.team-action-card { display: flex; min-height: 148px; align-items: flex-end; justify-content: space-between; gap: 18px; border-radius: var(--role-radius-box, 16px); padding: 20px; }
 .team-action-card > div > span,
 .team-stat-card > span,
-.team-goal-card > span { color: var(--color-text-muted); font-size: 0.69rem; font-weight: 750; letter-spacing: 0.05em; text-transform: uppercase; }
+.team-goal-card > span { color: var(--color-text-muted); font-size: var(--role-meta, 0.69rem); font-weight: var(--role-strong, 750); letter-spacing: 0.05em; text-transform: uppercase; }
 .team-action-card.is-primary { border-color: transparent; background: var(--color-primary); }
 .team-action-card.is-primary h2,
 .team-action-card.is-primary p,
@@ -119,51 +119,51 @@
 
 .team-term-section { margin-top: 28px; }
 .team-section-heading { margin-bottom: 10px; color: var(--color-text-muted); }
-.team-section-heading h2 { color: var(--color-text-primary); font-size: 1rem; font-weight: 740; }
-.team-section-heading p { margin-top: 3px; font-size: 0.75rem; }
-.team-term-list { overflow: hidden; border: 1px solid var(--color-border); border-radius: 14px; }
+.team-section-heading h2 { color: var(--color-text-primary); font-size: var(--role-section, 1rem); font-weight: var(--role-strong, 740); }
+.team-section-heading p { margin-top: 3px; font-size: var(--role-sub, 0.75rem); }
+.team-term-list { overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--role-radius-box, 14px); }
 .team-term-row { display: flex; min-height: 66px; align-items: center; gap: 12px; border: 0; border-bottom: 1px solid var(--color-border); padding: 12px 15px; }
 .team-term-row:last-child { border-bottom: 0; }
 .team-term-row:hover { background: var(--color-surface-hover); }
 .team-term-row > span { min-width: 0; flex: 1; }
-.team-term-row strong { display: block; color: var(--color-text-primary); font-size: 0.85rem; }
-.team-term-row small { display: block; margin-top: 3px; color: var(--color-text-muted); font-size: 0.72rem; }
+.team-term-row strong { display: block; color: var(--color-text-primary); font-size: var(--role-body, 0.85rem); }
+.team-term-row small { display: block; margin-top: 3px; color: var(--color-text-muted); font-size: var(--role-meta, 0.72rem); }
 
 .team-term-page { padding-top: 24px; }
 .team-term-header { border-bottom: 1px solid var(--color-border); }
 .team-term-heading { padding-bottom: 20px; }
 .team-term-tabs { display: flex; gap: 2px; overflow-x: auto; }
-.team-term-tabs a { min-height: 44px; flex: none; border-bottom: 2px solid transparent; padding: 12px 13px 10px; color: var(--color-text-muted); font-size: 0.78rem; font-weight: 680; }
-.team-term-tabs a[aria-current="page"] { border-color: var(--color-primary); border-radius: 8px 8px 0 0; background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: 750; }
+.team-term-tabs a { min-height: 44px; flex: none; border-bottom: 2px solid transparent; padding: 12px 13px 10px; color: var(--color-text-muted); font-size: var(--role-meta, 0.78rem); font-weight: var(--role-strong, 680); }
+.team-term-tabs a[aria-current="page"] { border-color: var(--color-primary); border-radius: 8px 8px 0 0; background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: var(--role-strong, 750); }
 .team-term-content { min-height: 420px; }
 
 .team-overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .team-stat-card,
-.team-goal-card { border-radius: 14px; padding: 18px; }
-.team-stat-card strong { display: block; margin-top: 14px; color: var(--color-text-primary); font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.team-goal-card { border-radius: var(--role-radius-box, 14px); padding: 18px; }
+.team-stat-card strong { display: block; margin-top: 14px; color: var(--color-text-primary); font-size: var(--role-metric, 1.8rem); font-variant-numeric: tabular-nums; }
 .team-stat-card p,
-.team-goal-card p { margin-top: 5px; color: var(--color-text-muted); font-size: 0.8rem; line-height: 1.6; }
+.team-goal-card p { margin-top: 5px; color: var(--color-text-muted); font-size: var(--role-meta, 0.8rem); line-height: 1.6; }
 .team-goal-card { grid-column: 1 / -1; min-height: 130px; }
-.team-goal-card p { margin-top: 16px; white-space: pre-wrap; color: var(--color-text-primary); }
-.team-context-note { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-hover); padding: 12px 14px; font-size: 0.78rem; }
+.team-goal-card p { margin-top: 16px; white-space: pre-wrap; font-size: var(--role-body, 0.8rem); color: var(--color-text-primary); }
+.team-context-note { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; border: 1px solid var(--color-border); border-radius: var(--role-radius-box, 12px); background: var(--color-surface-hover); padding: 12px 14px; font-size: var(--role-meta, 0.78rem); }
 .team-context-note span { color: var(--color-text-muted); }
 
-.team-roster-panel { overflow: hidden; border-radius: 14px; }
+.team-roster-panel { overflow: hidden; border-radius: var(--role-radius-box, 14px); }
 .team-roster-panel > header { padding: 16px 18px; border-bottom: 1px solid var(--color-border); }
-.team-roster-panel h2 { color: var(--color-text-primary); font-size: 1rem; font-weight: 740; }
-.team-roster-panel header p { margin-top: 3px; color: var(--color-text-muted); font-size: 0.75rem; }
-.team-roster-panel header > span { border-radius: 999px; background: var(--color-surface-hover); padding: 5px 9px; color: var(--color-text-muted); font-size: 0.72rem; font-weight: 720; }
+.team-roster-panel h2 { color: var(--color-text-primary); font-size: var(--role-card, 1rem); font-weight: var(--role-strong, 740); }
+.team-roster-panel header p { margin-top: 3px; color: var(--color-text-muted); font-size: var(--role-meta, 0.75rem); }
+.team-roster-panel header > span { border-radius: 999px; background: var(--color-surface-hover); padding: 5px 9px; color: var(--color-text-muted); font-size: var(--role-meta, 0.72rem); font-weight: var(--role-strong, 720); }
 .team-roster-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .team-roster-list > div { display: flex; min-height: 56px; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--color-border); padding: 10px 18px; }
 .team-roster-list > div:nth-child(odd) { border-right: 1px solid var(--color-border); }
-.team-roster-list strong { color: var(--color-text-primary); font-size: 0.82rem; }
-.team-roster-list span { color: var(--color-text-muted); font-size: 0.72rem; }
+.team-roster-list strong { color: var(--color-text-primary); font-size: var(--role-body, 0.82rem); }
+.team-roster-list span { color: var(--color-text-muted); font-size: var(--role-meta, 0.72rem); }
 .team-roster-person > span:first-child { min-width: 0; }
 .team-roster-person > span:first-child small { display: block; margin-top: 3px; color: var(--color-text-muted); }
-.team-contact-list { display: grid; flex: none; justify-items: end; gap: 2px; font-size: 0.72rem; font-style: normal; text-align: right; }
-.team-contact-list a { color: var(--color-primary); font-weight: 700; }
+.team-contact-list { display: grid; flex: none; justify-items: end; gap: 2px; font-size: var(--role-meta, 0.72rem); font-style: normal; text-align: right; }
+.team-contact-list a { color: var(--color-primary); font-weight: var(--role-strong, 700); }
 .team-contact-list em { color: var(--color-text-muted); font-style: normal; }
-.team-contact-list small { color: var(--color-text-muted); font-size: 0.68rem; }
+.team-contact-list small { color: var(--color-text-muted); font-size: var(--role-meta, 0.68rem); }
 
 .training-current-card { grid-template-columns: minmax(0, 1fr); max-width: 590px; }
 .training-roster-table { overflow-x: auto; }
@@ -171,28 +171,28 @@
 .training-roster-row { display: grid; grid-template-columns: minmax(140px, 1.2fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) minmax(150px, 1fr); gap: 14px; align-items: center; min-width: 660px; padding: 11px 18px; }
 .training-roster-head.is-public,
 .training-roster-row.is-public { grid-template-columns: minmax(140px, 1.2fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr); min-width: 480px; }
-.training-roster-head { border-bottom: 1px solid var(--color-border); background: var(--color-surface-hover); color: var(--color-text-muted); font-size: 0.69rem; font-weight: 730; }
-.training-roster-row { min-height: 58px; border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: 0.75rem; }
+.training-roster-head { border-bottom: 1px solid var(--color-border); background: var(--color-surface-hover); color: var(--color-text-muted); font-size: var(--role-meta, 0.69rem); font-weight: var(--role-strong, 730); }
+.training-roster-row { min-height: 58px; border-bottom: 1px solid var(--color-border); color: var(--color-text-muted); font-size: var(--role-meta, 0.75rem); }
 .training-roster-row:last-child { border-bottom: 0; }
-.training-roster-row strong { display: block; color: var(--color-text-primary); font-size: 0.82rem; }
-.training-roster-row > span:first-child small { display: block; margin-top: 3px; font-size: 0.7rem; }
+.training-roster-row strong { display: block; color: var(--color-text-primary); font-size: var(--role-meta, 0.82rem); }
+.training-roster-row > span:first-child small { display: block; margin-top: 3px; font-size: var(--role-meta, 0.7rem); }
 .training-roster-row .team-contact-list { justify-items: start; text-align: left; }
 .training-roster-cards { display: none; }
 .team-roster-filters { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--color-border); }
-.team-roster-filters label { display: grid; flex: 1 1 180px; min-width: 0; gap: 6px; color: var(--color-text-muted); font-size: 0.75rem; }
+.team-roster-filters label { display: grid; flex: 1 1 180px; min-width: 0; gap: 6px; color: var(--color-text-muted); font-size: var(--role-meta, 0.75rem); }
 .team-roster-filters .input { min-height: 44px; }
 .team-first-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .team-context-note a { flex: none; min-height: 44px; }
 .overlay-shell__panel.group-add-dialog { width: min(100%, 384px); overflow-y: auto; }
 
 .operations-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.operations-card { display: grid; min-height: 112px; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; border-radius: 14px; padding: 17px; }
+.operations-card { display: grid; min-height: 112px; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; border-radius: var(--role-radius-box, 14px); padding: 17px; }
 .operations-card:hover { border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border)); background: var(--color-surface-hover); }
 .operations-card > svg:first-child { color: var(--color-primary); }
 
-.team-membership-choice { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; border: 1px solid var(--color-border); border-radius: 9px; padding: 6px 9px; color: var(--color-text-muted); font-size: 0.72rem; }
-.team-membership-editor { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--color-border); border-radius: 10px; padding: 6px 8px 6px 10px; color: var(--color-text-primary); font-size: 0.72rem; font-weight: 650; }
-.team-membership-editor select { min-height: 32px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-surface); padding: 4px 6px; color: var(--color-text-primary); font-size: 0.7rem; }
+.team-membership-choice { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; border: 1px solid var(--color-border); border-radius: var(--role-radius-control, 9px); padding: 6px 9px; color: var(--color-text-muted); font-size: var(--role-meta, 0.72rem); }
+.team-membership-editor { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid var(--color-border); border-radius: var(--role-radius-control, 10px); padding: 6px 8px 6px 10px; color: var(--color-text-primary); font-size: var(--role-meta, 0.72rem); font-weight: var(--role-strong, 650); }
+.team-membership-editor select { min-height: 32px; border: 1px solid var(--color-border); border-radius: var(--role-radius-control, 7px); background: var(--color-surface); padding: 4px 6px; color: var(--color-text-primary); font-size: var(--role-meta, 0.7rem); }
 .portal-mobile-bottom-nav { display: none; }
 
 @media (max-width: 767px) {
@@ -219,18 +219,18 @@
   .training-roster-card { min-width: 0; padding: 16px 18px; border-bottom: 1px solid var(--color-border); }
   .training-roster-card:last-child { border-bottom: 0; }
   .training-roster-card-person { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 10px; }
-  .training-roster-card-person strong { color: var(--color-text-primary); font-size: 0.94rem; }
-  .training-roster-card-person span { color: var(--color-text-muted); font-size: 0.8rem; }
+  .training-roster-card-person strong { color: var(--color-text-primary); font-size: var(--role-body, 0.94rem); }
+  .training-roster-card-person span { color: var(--color-text-muted); font-size: var(--role-meta, 0.8rem); }
   .training-roster-card dl { display: grid; gap: 7px; }
   .training-roster-card dl > div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: center; }
-  .training-roster-card dt { color: var(--color-text-muted); font-size: 0.78rem; }
-  .training-roster-card dd { min-width: 0; overflow-wrap: anywhere; color: var(--color-text-primary); font-size: 0.84rem; font-weight: 650; }
+  .training-roster-card dt { color: var(--color-text-muted); font-size: var(--role-meta, 0.78rem); }
+  .training-roster-card dd { min-width: 0; overflow-wrap: anywhere; color: var(--color-text-primary); font-size: var(--role-sub, 0.84rem); font-weight: var(--role-strong, 650); }
   .training-roster-card dd a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-primary); }
-  .training-roster-card dd small { display: block; color: var(--color-text-muted); font-size: 0.78rem; font-weight: 400; }
+  .training-roster-card dd small { display: block; color: var(--color-text-muted); font-size: var(--role-meta, 0.78rem); font-weight: 400; }
   .team-context-note { align-items: flex-start; flex-direction: column; }
   .portal-mobile-bottom-nav { position: fixed; z-index: 58; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); min-height: calc(58px + env(safe-area-inset-bottom)); align-items: start; border-top: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-surface) 94%, transparent); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); backdrop-filter: blur(18px); }
-  .portal-mobile-bottom-nav a { display: grid; min-width: 0; min-height: 44px; place-items: center; border-radius: 10px; color: var(--color-text-muted); font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
-  .portal-mobile-bottom-nav a[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: 750; }
+  .portal-mobile-bottom-nav a { display: grid; min-width: 0; min-height: 44px; place-items: center; border-radius: var(--role-radius-control, 10px); color: var(--color-text-muted); font-size: var(--role-meta, 0.75rem); font-weight: var(--role-strong, 700); white-space: nowrap; }
+  .portal-mobile-bottom-nav a[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); font-weight: var(--role-strong, 750); }
 }
 
 @media (min-width: 768px) and (max-width: 980px) { .team-directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -239,13 +239,13 @@
 
 /* 권한 안내·오류 회복은 상세 화면의 크기와 테마가 달라도 같은 기준으로 읽힌다. */
 .workspace-access-state { overflow-wrap: anywhere; }
-.workspace-access-state p { font-size: 1rem; line-height: 1.7; }
-.workspace-access-state .page-title { max-width: 28ch; color: var(--color-text-primary); font-size: clamp(1.3rem, 2.8vw, 1.8rem); line-height: 1.4; word-break: keep-all; }
+.workspace-access-state p { font-size: var(--role-body, 1rem); line-height: 1.7; }
+.workspace-access-state .page-title { max-width: 28ch; color: var(--color-text-primary); font-size: var(--role-page, clamp(1.3rem, 2.8vw, 1.8rem)); line-height: 1.4; word-break: keep-all; }
 .workspace-access-state.is-embedded { min-height: 280px; padding: 24px 16px; }
 .workspace-access-state .btn-primary,
 .workspace-access-state .btn-secondary,
 .workspace-load-failure .btn-secondary { min-height: 44px; }
-.workspace-load-failure { font-size: 1rem; line-height: 1.6; }
+.workspace-load-failure { font-size: var(--role-body, 1rem); line-height: 1.6; }
 .workspace-load-failure > div { flex: 1 1 280px; min-width: 0; }
 .workspace-load-failure p { margin-top: 6px; }
 [data-theme="dark"] .workspace-load-failure { background: #351c1c; border-color: #7f3939; color: #fecaca; }

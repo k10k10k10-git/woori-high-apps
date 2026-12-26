@@ -76,7 +76,7 @@ export default function WorshipDocsTab({ canEdit }: { canEdit: boolean }) {
                 <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={open}
                   onClick={() => { setOpenId(open ? null : doc.id); if (open) setDraft(null); }}>
                   <strong className="text-sm text-slate-800">{doc.title}</strong>
-                  <span className="ml-2 text-[11px] text-slate-400">{open ? "접기" : "펼치기"}</span>
+                  <span className="ml-2 text-[length:var(--role-meta,11px)] text-slate-400">{open ? "접기" : "펼치기"}</span>
                 </button>
                 <button type="button" className="btn-secondary text-xs" onClick={() => void copy(doc)}>본문 복사</button>
                 <button type="button" className="btn-secondary text-xs" onClick={() => print(doc)}>PDF 인쇄</button>
@@ -101,7 +101,7 @@ export default function WorshipDocsTab({ canEdit }: { canEdit: boolean }) {
                     {/* .input은 @layer 밖이라 높이·글꼴 유틸리티를 이긴다. 인라인 style로만 눌린다. */}
                     <textarea id={`doc-body-${doc.id}`} className="input" style={BODY_TEXTAREA} value={draft.body}
                       onChange={(event) => setDraft({ ...draft, body: event.target.value })} />
-                    <p className="mt-1 text-[11px] text-slate-400">{draft.body.length}자</p>
+                    <p className="mt-1 text-[length:var(--role-meta,11px)] text-slate-400">{draft.body.length}자</p>
                   </div>
                   <div className="flex gap-2">
                     <button type="button" className="btn-primary" onClick={() => void save()} disabled={saving}>

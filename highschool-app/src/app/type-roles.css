@@ -1,0 +1,77 @@
+/* ════════════════════════════════════════════════════
+   화면 위계 기준 — 우리틴즈 디자인 위계(2026-12-27 도입)
+   글자 역할 7단계 · 굵기 2단계 · 모서리 3단계.
+
+   각 화면 CSS는 `var(--role-body, 15px)`처럼 옛 값을 대체값으로 들고 있다.
+   스위치(html[data-type-scale="roles"])가 켜진 경로에서만 아래 값이 적용되고,
+   꺼진 경로는 옛 값 그대로 보인다. 켜는 경로는 src/lib/typeScale.ts 한 곳에서 정한다.
+════════════════════════════════════════════════════ */
+html[data-type-scale="roles"] {
+  /* 글자 역할: 크기가 아니라 "무슨 글자인가"로 고른다. 13px 미만은 쓰지 않는다. */
+  --role-metric:  2rem;      /* 핵심 숫자 32 (휴대폰 28) */
+  --role-page:    1.75rem;   /* 페이지 제목 28 (휴대폰 24) */
+  --role-section: 1.375rem;  /* 구역 제목 22 (휴대폰 20) */
+  --role-card:    1.125rem;  /* 카드·창 제목 18 */
+  --role-body:    1rem;      /* 본문·이름·버튼·입력값 16 */
+  --role-sub:     .875rem;   /* 보조 설명·표 칸 14 */
+  --role-meta:    .8125rem;  /* 날짜·배지·이름표 13 — 하한 */
+
+  /* 굵기는 보통과 굵게 둘뿐이다. 위계는 크기·색·여백이 함께 만든다. */
+  --role-regular: 400;
+  --role-strong:  600;
+
+  /* 모서리: 표 칸 6 · 누르는 것 8 · 담는 것 12. 알약(999px)은 배지·칩만. */
+  --role-radius-cell:    6px;
+  --role-radius-control: 8px;
+  --role-radius-box:     12px;
+
+  /* 누르는 것은 선 없이 옅은 면, 글을 적는 칸만 또렷한 선. */
+  --role-fill:         color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  --role-fill-hover:   color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+  --role-fill-pressed: color-mix(in srgb, var(--color-text-primary) 18%, transparent);
+  --role-button-line:  transparent;
+
+
+  /* 기존 공통 토큰을 역할 값에 연결한다(Tailwind text-*·font-*·rounded-* 포함). */
+  --text-xs:   var(--role-meta);
+  --text-sm:   var(--role-sub);
+  --text-base: var(--role-body);
+  --text-md:   var(--role-body);
+  --text-lg:   var(--role-card);
+  --text-xl:   var(--role-section);
+  --text-2xl:  var(--role-page);
+  --weight-medium: var(--role-strong);
+  --font-weight-medium:    var(--role-strong);
+  --font-weight-bold:      var(--role-strong);
+  --font-weight-extrabold: var(--role-strong);
+  --font-weight-black:     var(--role-strong);
+  --radius-sm:  var(--role-radius-cell);
+  --radius-md:  var(--role-radius-control);
+  --radius-lg:  var(--role-radius-box);
+  --radius-xl:  var(--role-radius-box);
+  --radius-2xl: var(--role-radius-box);
+
+  /* 가만히 있는 카드는 1px 선으로만 나눈다. 떠 있는 창(--shadow-lg)만 그림자를 쓴다. */
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-primary: 0 0 #0000;
+
+  /* 카드 안쪽 16 · 표 줄 약 40 */
+  --card-pad: var(--space-4);
+  --table-cell-y: 10px;
+}
+
+@media (max-width: 760px) {
+  html[data-type-scale="roles"] {
+    --role-metric:  1.75rem;
+    --role-page:    1.5rem;
+    --role-section: 1.25rem;
+  }
+}
+
+/* 브라우저 기본값이 <small>을 13px 밑으로, 겹친 <strong>을 900으로 만들지 않게 한다. */
+@layer base {
+  html[data-type-scale="roles"] small { font-size: var(--role-meta); }
+  html[data-type-scale="roles"] :is(strong, b) { font-weight: var(--role-strong); }
+}

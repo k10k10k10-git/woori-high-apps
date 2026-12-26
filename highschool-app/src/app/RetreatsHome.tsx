@@ -172,7 +172,7 @@ function RetreatsWorkspace() {
         {user.email && (
           <p className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
             로그인한 계정 <strong className="text-slate-700">{user.email}</strong>
-            <span className="mt-1 block text-[11px]">이 주소를 통합관리자에게 알려주시면 배정이 빠릅니다.</span>
+            <span className="mt-1 block text-[length:var(--role-meta,11px)]">이 주소를 통합관리자에게 알려주시면 배정이 빠릅니다.</span>
           </p>
         )}
         <div className="mt-5 grid gap-2">

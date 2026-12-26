@@ -298,7 +298,7 @@ export default function RetreatCalendarPanel({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         {ownerName && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/70 text-slate-500 border border-slate-200">{ownerName}</span>
+                          <span className="text-[length:var(--role-meta,10px)] px-1.5 py-0.5 rounded bg-white/70 text-slate-500 border border-slate-200">{ownerName}</span>
                         )}
                         {p.label && (
                           <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${c.dot} text-white`}>{p.label}</span>
@@ -395,7 +395,7 @@ export default function RetreatCalendarPanel({
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-bold text-slate-800">공유 준비 캘린더</h3>
-            <p className="mt-0.5 text-[11px] text-slate-400">날짜를 선택해 수련회 기간과 준비 일정을 함께 확인합니다.</p>
+            <p className="mt-0.5 text-[length:var(--role-meta,11px)] text-slate-400">날짜를 선택해 수련회 기간과 준비 일정을 함께 확인합니다.</p>
           </div>
           <div className="flex items-center gap-1">
             <button onClick={prevMonth} aria-label="이전 달" className="rounded-lg px-2 py-1.5 text-sm text-slate-500 hover:bg-slate-100">‹</button>
@@ -406,7 +406,7 @@ export default function RetreatCalendarPanel({
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1.65fr)_minmax(250px,0.75fr)]">
           <div className="calendar-grid overflow-hidden rounded-2xl">
-            <div className="grid grid-cols-7 bg-slate-50 text-center text-[10px] font-semibold text-slate-400">
+            <div className="grid grid-cols-7 bg-slate-50 text-center text-[length:var(--role-meta,10px)] font-semibold text-slate-400">
               {DAYS_OF_WEEK.map((d, i) => <div key={d} className={`py-2 ${i === 0 ? "text-red-400" : i === 6 ? "text-blue-500" : ""}`}>{d}</div>)}
             </div>
             <div className="grid grid-cols-7">
@@ -428,13 +428,13 @@ export default function RetreatCalendarPanel({
                       {dayPeriods.filter(dp => dp.isStart).slice(0, 1).map(dp => {
                         const c = periodColor(dp.idx);
                         const title = dp.period.theme || retreats.find(r => r.id === dp.period.retreatId)?.name || "수련회 기간";
-                        return <span key={`period-${dp.period.retreatId}-${dp.period.id}`} className={`truncate rounded px-1.5 py-1 text-[9px] font-medium ${c.bg} ${c.text}`}>📌 {title}</span>;
+                        return <span key={`period-${dp.period.retreatId}-${dp.period.id}`} className={`truncate rounded px-1.5 py-1 text-[length:var(--role-meta,9px)] font-medium ${c.bg} ${c.text}`}>📌 {title}</span>;
                       })}
                       {dayMilestones.slice(0, dayPeriods.some(dp => dp.isStart) ? 1 : 2).map(m => {
                         const c = getMilestoneColor(m);
-                        return <span key={m.id} className={`truncate rounded px-1.5 py-1 text-[9px] font-medium ${c.bg} ${c.text}`}>● {m.title}</span>;
+                        return <span key={m.id} className={`truncate rounded px-1.5 py-1 text-[length:var(--role-meta,9px)] font-medium ${c.bg} ${c.text}`}>● {m.title}</span>;
                       })}
-                      {dayMilestones.length + dayPeriods.filter(dp => dp.isStart).length > 2 && <span className="px-1 text-[9px] text-slate-400">+{dayMilestones.length + dayPeriods.filter(dp => dp.isStart).length - 2}개</span>}
+                      {dayMilestones.length + dayPeriods.filter(dp => dp.isStart).length > 2 && <span className="px-1 text-[length:var(--role-meta,9px)] text-slate-400">+{dayMilestones.length + dayPeriods.filter(dp => dp.isStart).length - 2}개</span>}
                     </span>
                   </button>
                 );
@@ -444,7 +444,7 @@ export default function RetreatCalendarPanel({
 
           <aside className="calendar-detail-panel rounded-2xl p-4 text-white lg:min-h-full sm:p-5">
             <div>
-              <p className="text-[11px] font-semibold tracking-wide text-[var(--color-on-dark-accent)]">{selectedDate.replaceAll("-", ".")}</p>
+              <p className="text-[length:var(--role-meta,11px)] font-semibold tracking-wide text-[var(--color-on-dark-accent)]">{selectedDate.replaceAll("-", ".")}</p>
               <h3 className="mt-1 text-sm font-bold">전체 일정</h3>
             </div>
 
@@ -453,13 +453,13 @@ export default function RetreatCalendarPanel({
                 const ownerName = retreats.find(r => r.id === period.retreatId)?.name ?? "수련회";
                 return (
                   <div key={`selected-period-${period.retreatId}-${period.id}`} className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <span className="text-[9px] font-bold text-violet-300">수련회 기간</span>
+                    <span className="text-[length:var(--role-meta,9px)] font-bold text-violet-300">수련회 기간</span>
                     <p className="mt-1 text-xs font-semibold leading-snug">{ownerName}{period.label ? ` · ${period.label}` : ""}</p>
-                    {period.theme && <p className="mt-1 text-[10px] text-slate-400">📌 {period.theme}</p>}
+                    {period.theme && <p className="mt-1 text-[length:var(--role-meta,10px)] text-slate-400">📌 {period.theme}</p>}
                     {canEditPeriods && (
                       <div className="mt-2 flex gap-2">
-                        <button onClick={() => openEditPeriod(period)} className="text-[10px] text-sky-200 hover:underline">수정</button>
-                        <button onClick={() => handleDeletePeriod(period.retreatId, period.id)} className="text-[10px] text-red-300 hover:underline">삭제</button>
+                        <button onClick={() => openEditPeriod(period)} className="text-[length:var(--role-meta,10px)] text-sky-200 hover:underline">수정</button>
+                        <button onClick={() => handleDeletePeriod(period.retreatId, period.id)} className="text-[length:var(--role-meta,10px)] text-red-300 hover:underline">삭제</button>
                       </div>
                     )}
                   </div>
@@ -476,31 +476,31 @@ export default function RetreatCalendarPanel({
                         <input className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white" value={editTitle} onChange={e => setEditTitle(e.target.value)} />
                         <input type="date" className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white" value={editDate} onChange={e => setEditDate(e.target.value)} />
                         <input className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white" placeholder="메모" value={editNote} onChange={e => setEditNote(e.target.value)} />
-                        <div className="flex gap-2"><button onClick={saveEdit} disabled={editSaving} className="rounded-lg bg-sky-500 px-2.5 py-1.5 text-[10px] font-semibold">{editSaving ? "..." : "저장"}</button><button onClick={() => setEditingId(null)} className="text-[10px] text-slate-300">취소</button></div>
+                        <div className="flex gap-2"><button onClick={saveEdit} disabled={editSaving} className="rounded-lg bg-sky-500 px-2.5 py-1.5 text-[length:var(--role-meta,10px)] font-semibold">{editSaving ? "..." : "저장"}</button><button onClick={() => setEditingId(null)} className="text-[length:var(--role-meta,10px)] text-slate-300">취소</button></div>
                       </div>
                     ) : (
                       <>
                         <button onClick={() => toggleDone(m)} aria-label={`${m.title} 완료 상태 변경`} className="flex w-full items-start gap-2 text-left">
-                          <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border ${m.done ? `${c.dot} border-transparent` : "border-white/40"}`}>{m.done && <span className="text-[8px]">✓</span>}</span>
-                          <span><span className="text-[9px] font-bold text-sky-300">준비 일정</span><span className={`mt-1 block text-xs font-semibold ${m.done ? "text-slate-400 line-through" : ""}`}>{m.title}</span>{m.note && <span className="mt-1 block text-[10px] text-slate-400">{m.note}</span>}</span>
+                          <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border ${m.done ? `${c.dot} border-transparent` : "border-white/40"}`}>{m.done && <span className="text-[length:var(--role-meta,8px)]">✓</span>}</span>
+                          <span><span className="text-[length:var(--role-meta,9px)] font-bold text-sky-300">준비 일정</span><span className={`mt-1 block text-xs font-semibold ${m.done ? "text-slate-400 line-through" : ""}`}>{m.title}</span>{m.note && <span className="mt-1 block text-[length:var(--role-meta,10px)] text-slate-400">{m.note}</span>}</span>
                         </button>
-                        <div className="mt-2 flex gap-2"><button onClick={() => { setEditingId(m.id); setEditTitle(m.title); setEditDate(m.targetDate); setEditNote(m.note ?? ""); }} className="text-[10px] text-sky-200 hover:underline">수정</button><button onClick={() => handleDeleteMilestone(m.id)} className="text-[10px] text-red-300 hover:underline">삭제</button></div>
+                        <div className="mt-2 flex gap-2"><button onClick={() => { setEditingId(m.id); setEditTitle(m.title); setEditDate(m.targetDate); setEditNote(m.note ?? ""); }} className="text-[length:var(--role-meta,10px)] text-sky-200 hover:underline">수정</button><button onClick={() => handleDeleteMilestone(m.id)} className="text-[length:var(--role-meta,10px)] text-red-300 hover:underline">삭제</button></div>
                       </>
                     )}
                   </div>
                 );
               })}
 
-              {selectedPeriods.length === 0 && selectedMilestones.length === 0 && <p className="rounded-xl border border-dashed border-white/15 px-3 py-7 text-center text-[10px] text-slate-400">등록된 일정이 없습니다.</p>}
+              {selectedPeriods.length === 0 && selectedMilestones.length === 0 && <p className="rounded-xl border border-dashed border-white/15 px-3 py-7 text-center text-[length:var(--role-meta,10px)] text-slate-400">등록된 일정이 없습니다.</p>}
             </div>
 
             <div className="mt-4 border-t border-white/10 pt-4">
-              <p className="mb-2 text-[10px] font-semibold text-slate-300">준비 일정 추가</p>
+              <p className="mb-2 text-[length:var(--role-meta,10px)] font-semibold text-slate-300">준비 일정 추가</p>
               <div className="mb-2 flex flex-wrap gap-1">
-                {PRESET_MILESTONES.filter(t => !selectedMilestones.some(m => m.title === t)).slice(0, 5).map(t => <button key={t} onClick={() => setFormTitle(t)} className={`rounded-full border px-2 py-1 text-[9px] ${formTitle === t ? "border-sky-300 bg-sky-400/20 text-sky-200" : "border-white/10 text-slate-400"}`}>{t}</button>)}
+                {PRESET_MILESTONES.filter(t => !selectedMilestones.some(m => m.title === t)).slice(0, 5).map(t => <button key={t} onClick={() => setFormTitle(t)} className={`rounded-full border px-2 py-1 text-[length:var(--role-meta,9px)] ${formTitle === t ? "border-sky-300 bg-sky-400/20 text-sky-200" : "border-white/10 text-slate-400"}`}>{t}</button>)}
               </div>
               <input className="w-full rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white placeholder:text-slate-500" placeholder="일정 이름" value={formTitle} onChange={e => setFormTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAdd()} />
-              <div className="mt-2 flex gap-2"><input className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white placeholder:text-slate-500" placeholder="메모 (선택)" value={formNote} onChange={e => setFormNote(e.target.value)} /><button onClick={handleAdd} disabled={!formTitle.trim() || saving} className="rounded-lg bg-sky-500 px-3 py-2 text-[10px] font-semibold text-white disabled:opacity-40">{saving ? "..." : "추가"}</button></div>
+              <div className="mt-2 flex gap-2"><input className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white placeholder:text-slate-500" placeholder="메모 (선택)" value={formNote} onChange={e => setFormNote(e.target.value)} /><button onClick={handleAdd} disabled={!formTitle.trim() || saving} className="rounded-lg bg-sky-500 px-3 py-2 text-[length:var(--role-meta,10px)] font-semibold text-white disabled:opacity-40">{saving ? "..." : "추가"}</button></div>
             </div>
           </aside>
         </div>

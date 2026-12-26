@@ -246,12 +246,12 @@ function RetreatPageContent() {
             <div className="pt-2 sm:pt-3 pb-1.5 sm:pb-2 flex items-center gap-1.5 sm:gap-3 min-w-0">
               <button
                 onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)}
-                className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] text-slate-400 transition hover:bg-white/10 hover:text-white sm:text-xs"
+                className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta,11px)] text-slate-400 transition hover:bg-white/10 hover:text-white sm:text-xs"
                 aria-label="수련회 업무 선택으로 돌아가기"
               >
                 <ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={14} /> 업무 선택
               </button>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold shrink-0"
+              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[length:var(--role-meta,10px)] sm:text-xs font-semibold shrink-0"
                 style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>
                 {retreat.year}년
               </span>

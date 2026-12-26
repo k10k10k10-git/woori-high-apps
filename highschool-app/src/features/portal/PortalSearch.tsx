@@ -157,7 +157,7 @@ function PortalSearchContent() {
       <button type="button" onClick={beginOpen} className="portal-search-trigger" aria-label="인물 통합검색 열기">
         <MagnifyingGlass aria-hidden="true" size={15} weight="regular" />
         <span className="portal-search-label">인물 통합검색</span>
-        <kbd className="hidden rounded bg-[var(--color-bg)] px-1.5 py-0.5 text-[10px] font-normal text-[var(--color-text-muted)] xl:inline">⌘K</kbd>
+        <kbd className="hidden rounded bg-[var(--color-bg)] px-1.5 py-0.5 text-[length:var(--role-meta,10px)] font-normal text-[var(--color-text-muted)] xl:inline">⌘K</kbd>
       </button>
       {open && (
         <OverlayShell
@@ -210,8 +210,8 @@ function PortalSearchContent() {
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <strong className="text-[15px] text-slate-900">{profile.name}</strong>
-                            {profile.kinds.map((kind) => <span key={kind} className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">{PERSON_KIND_LABEL[kind]}</span>)}
-                            {!partial && profile.ambiguous && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700">동일인 확인 필요</span>}
+                            {profile.kinds.map((kind) => <span key={kind} className="rounded-full bg-slate-100 px-2 py-0.5 text-[length:var(--role-meta,10px)] font-bold text-slate-600">{PERSON_KIND_LABEL[kind]}</span>)}
+                            {!partial && profile.ambiguous && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[length:var(--role-meta,10px)] font-bold text-amber-700">동일인 확인 필요</span>}
                           </span>
                           <span className="mt-1 block text-xs text-slate-500">
                             {profile.latestClass ?? "학적 기록 없음"}
@@ -256,8 +256,8 @@ function PersonDetail({ profile, onBack, onClose, pending }: { profile: PersonPr
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">{profile.name}</h2>
-            {profile.kinds.map((kind) => <span key={kind} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600">{PERSON_KIND_LABEL[kind]}</span>)}
-            {!pending && profile.ambiguous && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700">동일인 확인 필요</span>}
+            {profile.kinds.map((kind) => <span key={kind} className="rounded-full bg-slate-100 px-2.5 py-1 text-[length:var(--role-meta,10px)] font-bold text-slate-600">{PERSON_KIND_LABEL[kind]}</span>)}
+            {!pending && profile.ambiguous && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[length:var(--role-meta,10px)] font-bold text-amber-700">동일인 확인 필요</span>}
           </div>
           <p className="mt-1 text-xs text-slate-500">{profile.latestClass ?? "학적 기록 없음"}{!pending && ` · 연결된 기록 ${profile.records.length}건`}</p>
         </div>
@@ -283,7 +283,7 @@ function PersonDetail({ profile, onBack, onClose, pending }: { profile: PersonPr
                     className={`rounded-lg px-5 py-2.5 text-sm font-extrabold transition ${group.year === activeGroup.year ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
                   >
                     {group.label}
-                    <span className={`ml-1.5 text-[10px] ${group.year === activeGroup.year ? "text-slate-300" : "text-slate-400"}`}>{group.records.length}건</span>
+                    <span className={`ml-1.5 text-[length:var(--role-meta,10px)] ${group.year === activeGroup.year ? "text-slate-300" : "text-slate-400"}`}>{group.records.length}건</span>
                   </button>
                 ))}
               </div>
@@ -291,7 +291,7 @@ function PersonDetail({ profile, onBack, onClose, pending }: { profile: PersonPr
             <section role="tabpanel" aria-label={`${activeGroup.label} 기록`} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <header className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-4 sm:px-5">
                 <div>
-                  <p className="text-[11px] font-bold text-emerald-700">연도별 통합 기록</p>
+                  <p className="text-[length:var(--role-meta,11px)] font-bold text-emerald-700">연도별 통합 기록</p>
                   <h3 className="mt-0.5 text-lg font-extrabold text-slate-950">{activeGroup.label}</h3>
                 </div>
                 <p className="text-xs font-semibold text-slate-500">{activeGroup.records.length}건의 연결된 정보</p>
@@ -313,18 +313,18 @@ function RecordCard({ record }: { record: PersonRecord }) {
   return (
     <article className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       <header className="flex items-start gap-3 border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-        <span className={`mt-0.5 rounded-md px-2 py-1 text-[10px] font-extrabold ${CATEGORY_STYLE[record.category]}`}>{record.category}</span>
+        <span className={`mt-0.5 rounded-md px-2 py-1 text-[length:var(--role-meta,10px)] font-extrabold ${CATEGORY_STYLE[record.category]}`}>{record.category}</span>
         <span className="min-w-0 flex-1">
           <strong className="block text-sm text-slate-900">{record.title}</strong>
-          <span className="mt-0.5 block text-[11px] text-slate-500">{record.period}</span>
+          <span className="mt-0.5 block text-[length:var(--role-meta,11px)] text-slate-500">{record.period}</span>
         </span>
-        {record.private && <span className="text-[10px] font-semibold text-rose-500">민감정보 포함</span>}
+        {record.private && <span className="text-[length:var(--role-meta,10px)] font-semibold text-rose-500">민감정보 포함</span>}
       </header>
       {record.fields.length > 0 ? (
         <dl className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-3">
           {record.fields.map((item, index) => (
             <div key={`${item.label}-${index}`} className={item.value.length > 34 ? "sm:col-span-2 lg:col-span-3" : ""}>
-              <dt className="text-[10px] font-bold text-slate-400">{item.label}</dt>
+              <dt className="text-[length:var(--role-meta,10px)] font-bold text-slate-400">{item.label}</dt>
               <dd className={`mt-0.5 whitespace-pre-wrap break-words text-xs leading-5 ${item.sensitive ? "text-slate-700" : "text-slate-800"}`}>{item.value}</dd>
             </div>
           ))}

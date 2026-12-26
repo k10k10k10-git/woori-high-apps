@@ -312,7 +312,7 @@ export default function ChecklistView({ retreatId, groups, students, participant
                   <h3 className={`min-w-0 font-semibold text-slate-700 ${mode === "호차별" ? "text-sm sm:text-base" : ""}`}>{u.title}</h3>
                   <div className={`flex shrink-0 items-center ${mode === "호차별" ? "gap-1 sm:gap-2" : "gap-2"}`}>
                     {c > 0 && (
-                      <button onClick={() => resetUnit(u)} className={`${mode === "호차별" ? "text-[11px] sm:text-xs" : "text-xs"} min-h-10 rounded px-2 text-slate-500 underline hover:bg-slate-100 hover:text-slate-700`} aria-label={`${u.title} 체크 초기화`}>
+                      <button onClick={() => resetUnit(u)} className={`${mode === "호차별" ? "text-[length:var(--role-meta,11px)] sm:text-xs" : "text-xs"} min-h-10 rounded px-2 text-slate-500 underline hover:bg-slate-100 hover:text-slate-700`} aria-label={`${u.title} 체크 초기화`}>
                         {mode === "호차별" ? <><ArrowCounterClockwise aria-hidden="true" size={15} /><span className="hidden sm:inline">초기화</span></> : "초기화"}
                       </button>
                     )}
@@ -321,8 +321,8 @@ export default function ChecklistView({ retreatId, groups, students, participant
                 </div>
                 {(u.summary || u.sub) && (
                   <div className={`space-y-1 border-b border-slate-50 py-2 ${mode === "호차별" ? "px-2.5 sm:px-4" : "px-4"}`}>
-                    {u.summary && <div className={`${mode === "호차별" ? "text-[11px] leading-snug sm:text-xs" : "text-xs"} font-semibold text-slate-600`}>{u.summary}</div>}
-                    {u.sub && <div className={`${mode === "호차별" ? "break-words text-[11px] leading-snug sm:text-xs" : "text-xs"} text-slate-500`}>{u.sub}</div>}
+                    {u.summary && <div className={`${mode === "호차별" ? "text-[length:var(--role-meta,11px)] leading-snug sm:text-xs" : "text-xs"} font-semibold text-slate-600`}>{u.summary}</div>}
+                    {u.sub && <div className={`${mode === "호차별" ? "break-words text-[length:var(--role-meta,11px)] leading-snug sm:text-xs" : "text-xs"} text-slate-500`}>{u.sub}</div>}
                   </div>
                 )}
                 {u.warning && (
@@ -343,19 +343,19 @@ export default function ChecklistView({ retreatId, groups, students, participant
                               <>
                                 <span className="min-w-0 sm:hidden">
                                   <span className={`block break-words text-sm font-medium leading-tight ${on ? "text-slate-400 line-through" : "text-slate-800"}`}>{nameNode}</span>
-                                  <span className="mt-1 block break-words text-[11px] leading-snug text-slate-500">{i + 1}. {m.meta}</span>
-                                  {by && <span className="mt-1 block break-words text-[10px] leading-snug text-emerald-500" title={`${by} 체크`}>✓{by}</span>}
+                                  <span className="mt-1 block break-words text-[length:var(--role-meta,11px)] leading-snug text-slate-500">{i + 1}. {m.meta}</span>
+                                  {by && <span className="mt-1 block break-words text-[length:var(--role-meta,10px)] leading-snug text-emerald-500" title={`${by} 체크`}>✓{by}</span>}
                                 </span>
                                 <span className="hidden w-5 text-xs text-slate-400 sm:inline-block">{i + 1}</span>
                                 <span className={`hidden font-medium sm:inline ${on ? "text-slate-400 line-through" : "text-slate-800"}`}>{nameNode}</span>
-                                {by && <span className="hidden shrink-0 text-[10px] text-emerald-400 sm:inline" title={`${by} 체크`}>✓{by}</span>}
+                                {by && <span className="hidden shrink-0 text-[length:var(--role-meta,10px)] text-emerald-400 sm:inline" title={`${by} 체크`}>✓{by}</span>}
                                 <span className="ml-auto hidden text-xs text-slate-400 sm:inline">{m.meta}</span>
                               </>
                             ) : (
                               <>
                                 <span className="w-5 text-xs text-slate-400">{i + 1}</span>
                                 <span className={`font-medium ${on ? "text-slate-400 line-through" : "text-slate-800"}`}>{nameNode}</span>
-                                {by && <span className="shrink-0 text-[10px] text-emerald-400" title={`${by} 체크`}>✓{by}</span>}
+                                {by && <span className="shrink-0 text-[length:var(--role-meta,10px)] text-emerald-400" title={`${by} 체크`}>✓{by}</span>}
                                 <span className="ml-auto text-xs text-slate-400">{m.meta}</span>
                               </>
                             )}
