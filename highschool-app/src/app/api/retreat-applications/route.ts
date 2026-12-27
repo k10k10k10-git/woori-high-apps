@@ -26,7 +26,10 @@ export async function POST(request: Request) {
     const form = await getPublishedForm(retreatId, formId);
     if (!form?.open) return praiseResponse({ error: "현재 신청을 받고 있지 않습니다." }, 403);
 
-    const settings = insuranceSettings(retreatId, formId);
+    const settings = insuranceSettings(retreatId, formId, form.insuranceRetainedUntil);
+    if (answers.insurance === "yes" && form.insuranceRetainedUntil !== undefined && !settings) {
+      return praiseResponse({ error: "현재 여행자보험 번호 제출을 받을 수 없습니다. 신청서를 새로 열어 주세요." }, 403);
+    }
     const sealed = settings && answers.insurance === "yes" ? validInsuranceForKey(insurance, settings) : null;
     if (settings && answers.insurance === "yes" ? !sealed : insurance !== undefined) {
       return praiseResponse({ error: "보험 동의와 암호화된 번호를 확인해 주세요. 신청서를 새로 열어 다시 시도할 수 있습니다." }, 400);

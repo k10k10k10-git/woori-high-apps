@@ -1,4 +1,4 @@
-import { readApplicationDates } from "./dates";
+import { readApplicationDateRange, readApplicationDates } from "./dates";
 
 export const retreatNameField = { key: "retreatName", label: "수련회 이름", max: 100 } as const;
 export const titleAccentField = { key: "titleAccent", label: "강조 문구", max: 100 } as const;
@@ -100,6 +100,20 @@ export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDe
   } : null;
 }
 
+export function readPublishedApplication(value: unknown) {
+  const details = readPublishedFormDetails(value);
+  const form = value as { open?: unknown; deleted?: unknown; insuranceNumberEnabled?: unknown } | null;
+  if (!details || form?.deleted === true) return null;
+  if (form?.insuranceNumberEnabled !== true) return { details, open: form?.open === true };
+  const end = readApplicationDateRange(details.dates)?.[1] ?? readApplicationDates(details.dates)?.at(-1);
+  return {
+    details,
+    open: form.open === true,
+    insuranceRetainedUntil: end ? new Date(`${end}T23:59:59.999+09:00`).toISOString() : null,
+  };
+}
+
+export const retreatInsuranceNumberPath = (retreatId: string) => `retreatsPrivate/${retreatId}/insuranceNumberEnabled`;
 export const retreatFormsPath = (retreatId: string) => `retreatsPrivate/${retreatId}/applicationForms`;
 export const retreatFormPath = (retreatId: string, formId: string) => `${retreatFormsPath(retreatId)}/${formId}`;
 export const formResponsesPath = (retreatId: string, formId: string) => `retreatsPrivate/${retreatId}/applicationResponses/${formId}`;

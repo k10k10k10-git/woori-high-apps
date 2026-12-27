@@ -6,17 +6,25 @@ import {
   type InsuranceCiphertext, type InsurancePublicKey, type InsuranceRecordScope,
 } from "./insuranceCrypto";
 
-export function insuranceSettings(retreatId: string, formId: string) {
-  if (process.env.RETREAT_INSURANCE_ENABLED !== "true") return null;
+type InsuranceApproval = { retainedUntil: string; insurer?: string; spki?: unknown };
+
+function legacyInsuranceApproval(retreatId: string, formId: string): InsuranceApproval | null {
+  const config = JSON.parse(process.env.RETREAT_INSURANCE_APPROVED_FORM ?? "null");
+  const insurer = config?.insurer;
+  if (config?.retreatId !== retreatId || config?.formId !== formId
+    || (insurer !== undefined && (typeof insurer !== "string" || !insurer.trim() || insurer.length > 100))
+    || typeof config.retainedUntil !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+09:00)$/.test(config.retainedUntil)) return null;
+  return { retainedUntil: config.retainedUntil, insurer: insurer?.trim(), spki: config.spki };
+}
+
+export function insuranceSettings(retreatId: string, formId: string, automaticUntil?: string | null) {
+  if (process.env.RETREAT_INSURANCE_ENABLED !== "true" || !isRetreatId(retreatId) || !isApplicationId(formId)) return null;
   try {
-    const config = JSON.parse(process.env.RETREAT_INSURANCE_APPROVED_FORM ?? "null");
-    const insurer = config?.insurer;
+    const config: InsuranceApproval | null = automaticUntil === undefined
+      ? legacyInsuranceApproval(retreatId, formId)
+      : automaticUntil ? { retainedUntil: automaticUntil } : null;
     const pem = process.env.RETREAT_INSURANCE_PRIVATE_KEY?.trim();
-    if (!config || !isRetreatId(config.retreatId) || !isApplicationId(config.formId)
-      || config.retreatId !== retreatId || config.formId !== formId
-      || (insurer !== undefined && (typeof insurer !== "string" || !insurer.trim() || insurer.length > 100))
-      || typeof config.retainedUntil !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|\+09:00)$/.test(config.retainedUntil)
-      || !(Date.parse(config.retainedUntil) > Date.now())
+    if (!config || !(Date.parse(config.retainedUntil) > Date.now())
       || !pem || pem.length > 4096
       || !pem.startsWith("-----BEGIN PRIVATE KEY-----") || !pem.endsWith("-----END PRIVATE KEY-----")) return null;
     const privateKey = createPrivateKey(pem);
@@ -28,7 +36,7 @@ export function insuranceSettings(retreatId: string, formId: string) {
     const publicKey: InsurancePublicKey = {
       spki,
       keyId: createHash("sha256").update(publicDer).digest("hex"),
-      ...(insurer === undefined ? {} : { insurer: insurer.trim() }),
+      ...(config.insurer === undefined ? {} : { insurer: config.insurer }),
       retainedUntil: new Date(config.retainedUntil).toISOString(),
     };
     return { publicKey, privateKey, bytes: bits / 8 };

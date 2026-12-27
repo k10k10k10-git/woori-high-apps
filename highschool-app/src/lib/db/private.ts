@@ -4,10 +4,16 @@ import { db } from "../firebase";
 import { Cancellation, UnmatchedPayment, MedicalLog } from "../types";
 import { paths } from "../paths";
 import { snapToList, stripUndefined } from "./core";
-import { readPublishedFormDetails, retreatFormPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
+import { readPublishedFormDetails, retreatFormPath, retreatInsuranceNumberPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
 
 export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
-  await update(ref(db, retreatFormPath(retreatId, formId)), { ...details, createdAt: Date.now(), open: true });
+  const settings = await get(ref(db, retreatInsuranceNumberPath(retreatId)));
+  await update(ref(db, retreatFormPath(retreatId, formId)), {
+    ...details,
+    createdAt: Date.now(),
+    open: true,
+    ...(settings.val() === true ? { insuranceNumberEnabled: true } : {}),
+  });
 }
 
 export async function changeRetreatApplicationForm(
