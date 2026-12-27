@@ -20,5 +20,5 @@ export default async function PublishedRetreatApplication({ params }: {
   const intake = form.open ? { retreatId, formId } : null;
   const insuranceKey = intake ? insuranceSettings(retreatId, formId, form.insuranceRetainedUntil)?.publicKey : undefined;
   return <RetreatApplicationForm details={form.details} intake={intake} contact={applicationContact()} insuranceKey={insuranceKey}
-    insuranceUnavailable={!!intake && form.insuranceRetainedUntil !== undefined && !insuranceKey} />;
+    insuranceUnavailable={!!intake && !insuranceKey} />;
 }

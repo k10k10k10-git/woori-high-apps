@@ -6,6 +6,7 @@ import { getPraiseAdmin, PraiseRequestError } from "@/features/praise/server/sup
 import { PraiseDomainError } from "@/features/praise/server/validation";
 import { formResponsesPath, isApplicationId, isRetreatId, readPublishedApplication, retreatFormPath } from "@/features/retreatApplication/forms";
 import { decryptStoredInsuranceNumber, insuranceSettings, validInsuranceForKey } from "@/features/retreatApplication/insuranceSettings";
+import { getPublishedForm } from "@/features/retreatApplication/settings";
 import type { InsuranceRow } from "@/features/retreatApplication/insuranceCrypto";
 
 export const runtime = "nodejs";
@@ -20,12 +21,10 @@ function exportError(error: unknown) {
 async function insuranceAccess(request: Request, retreatId: string, formId: string) {
   const actor = await authenticatePraiseRequest(request);
   if (!canViewRetreatInsuranceNumbers(actor.roles)) return null;
-  const db = getPraiseAdmin().database;
-  const path = retreatFormPath(retreatId, formId);
-  const form = readPublishedApplication(await db.get(path));
+  const form = await getPublishedForm(retreatId, formId);
   if (!form) return null;
   const settings = insuranceSettings(retreatId, formId, form.insuranceRetainedUntil);
-  return settings ? { settings, actor, db, path, automaticUntil: form.insuranceRetainedUntil } : null;
+  return settings ? { settings, actor, dates: form.details.dates } : null;
 }
 
 export async function GET(request: Request) {
@@ -50,7 +49,9 @@ export async function POST(request: Request) {
     }
     const access = await insuranceAccess(request, retreatId, formId);
     if (!access) return praiseResponse({ error: "수련회 행정팀만 보험 자료를 볼 수 있습니다." }, 403);
-    const { settings, actor, db, path } = access;
+    const { settings, actor, dates } = access;
+    const db = getPraiseAdmin().database;
+    const path = retreatFormPath(retreatId, formId);
     const responsePath = formResponsesPath(retreatId, formId);
     const records: [string, unknown][] = id
       ? [[id, await db.get(`${responsePath}/${id}`)]]
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
     const auditField = id ? "insuranceViews" : "insuranceExports";
     const audit = await db.transaction(path, current => {
       const latest = readPublishedApplication(current);
-      if (!latest || latest.insuranceRetainedUntil !== access.automaticUntil || Date.now() >= retainedUntil) return undefined;
+      if (!latest || latest.details.dates !== dates || Date.now() >= retainedUntil) return undefined;
       const form = current as Partial<Record<"insuranceViews" | "insuranceExports", Record<string, unknown>>>;
       return {
         ...form,
