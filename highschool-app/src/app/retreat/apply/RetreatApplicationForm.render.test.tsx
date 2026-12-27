@@ -65,7 +65,6 @@ it("포스터를 안내보다 위에 표시하고 안내 끝에서만 신청 버
   const title = screen.getByRole("heading", { level: 1, name: "마스터 플랜" });
   expect(poster).toHaveAttribute("src", "/test-poster.png");
   expect(poster.nextElementSibling).toContainElement(title);
-  expect(title).toHaveAttribute("data-korean-title");
   expect(title.querySelector("strong")).toHaveTextContent("플랜");
   expect(screen.getByText(/출발 4일 전\(월요일\)까지 100% 환불/)).toBeVisible();
   expect(screen.getByText(/양현서 목사/)).toBeVisible();

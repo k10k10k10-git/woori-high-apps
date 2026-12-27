@@ -1,11 +1,3 @@
-@font-face {
-  font-family: "NanumSquareRound";
-  src: url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2") format("woff2");
-  font-weight: 800;
-  font-display: swap;
-  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7FF;
-}
-
 .page {
   --paper: #ffffff;
   --ink: #1d2e27;
@@ -130,13 +122,6 @@
 }
 
 .heroTitle strong { color: var(--accent); font-weight: inherit; }
-
-.heroTitle[data-korean-title] {
-  font-family: "NanumSquareRound", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.12;
-}
 
 .verse {
   margin: 23px 0 0;

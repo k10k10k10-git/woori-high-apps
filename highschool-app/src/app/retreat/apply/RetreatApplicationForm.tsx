@@ -381,8 +381,7 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
             )}
             <section className={styles.hero} aria-labelledby="retreat-title">
               {eventName && <p className={styles.eventName}>{eventName}</p>}
-              <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}
-                data-korean-title={/\p{Script=Hangul}/u.test(title) ? "" : undefined}>
+              <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}>
                 {accentStart < 0 ? title : <>
                   {title.slice(0, accentStart)}
                   <strong>{accent}</strong>
