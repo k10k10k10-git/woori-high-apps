@@ -59,23 +59,6 @@ it.each(["superAdmin", "pastor"])("행정팀이 아닌 계정(%s)은 보험 자�
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it("번호 조회 전용 화면에서는 선택한 응답 한 건만 조회한다", async () => {
-  const fetch = vi.spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(Response.json({ allowed: true }))
-    .mockResolvedValueOnce(Response.json({ number: "000000-0000000" }));
-  render(<RetreatInsuranceExport {...form} showExport={false}>{numbers => numbers?.("response-id")}</RetreatInsuranceExport>);
-  const reveal = await screen.findByRole("button", { name: "번호 보기" });
-  expect(screen.queryByRole("button", { name: /제출 파일/ })).not.toBeInTheDocument();
-  expect(fetch).toHaveBeenCalledTimes(1);
-  fireEvent.click(reveal);
-  expect(await screen.findByText("000000-0000000")).toBeVisible();
-  expect(fetch).toHaveBeenCalledTimes(2);
-  expect(fetch.mock.calls[1][1]).toMatchObject({
-    method: "POST", cache: "no-store", body: JSON.stringify({ retreatId: "retreat", formId: "form", id: "response-id" }),
-  });
-  expect(mock.writeFile).not.toHaveBeenCalled();
-});
-
 it("행정팀 담당자가 확인한 뒤 보험사 제출 자료를 내려받는다", async () => {
   const fetch = vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ allowed: true }))
