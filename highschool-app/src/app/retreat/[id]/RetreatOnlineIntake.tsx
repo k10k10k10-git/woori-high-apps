@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { applicationResponsesPath, retreatFormsPath } from "@/features/retreatApplication/forms";
 import { linkRetreatIntake, saveRetreatIntakeIdentity } from "@/lib/db/retreatIntake";
 import { db } from "@/lib/firebase";
-import { matchRetreatIntake, normalizeRetreatIntakeIdentity, readRetreatIntakeRows, type RetreatIntakeIdentity, type RetreatIntakeRow } from "@/lib/retreatIntake";
+import {
+  matchRetreatIntake, normalizeRetreatIntakeGuardianPhone, normalizeRetreatIntakeIdentity,
+  readRetreatIntakeRows, retreatIntakeDifferences, type RetreatIntakeIdentity, type RetreatIntakeRow,
+} from "@/lib/retreatIntake";
 import { onValue, ref } from "@/lib/rtdb";
 import type { Participant, Student } from "@/lib/types";
+import RetreatInsuranceExport from "./RetreatInsuranceExport";
 
 const timeFormat = new Intl.DateTimeFormat("ko-KR", {
   dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul",
@@ -18,6 +22,19 @@ const identityFields = [
   { key: "grade", label: "학년", placeholder: "1~3", max: 1 },
   { key: "classNo", label: "반", placeholder: "반 번호", max: 2 },
 ] as const;
+
+type IntakeComparison = {
+  id: string;
+  row: RetreatIntakeRow;
+  match: ReturnType<typeof matchRetreatIntake>;
+  pinnedStudent?: Student;
+  linked: boolean;
+  differences: string[];
+};
+
+function affiliation({ part, grade, classNo }: RetreatIntakeIdentity) {
+  return part && grade && classNo ? `${part}부 ${grade}학년 ${classNo}반` : "미기입";
+}
 
 export default function RetreatOnlineIntake({ retreatId, students, participants, rosterLoading, onFormsChange }: {
   retreatId: string;
@@ -61,6 +78,26 @@ export default function RetreatOnlineIntake({ retreatId, students, participants,
     };
   }, [retreatId, onFormsChange, retry]);
 
+  const { review, groups } = useMemo(() => {
+    const review: IntakeComparison[] = [];
+    const groups = new Map<string, IntakeComparison[]>();
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const match = matchRetreatIntake(row.identity, students);
+      const pinnedStudent = row.studentId ? students[row.studentId] : undefined;
+      const comparison = row.studentId ? pinnedStudent : match.comparison;
+      const entry = {
+        id: `intake-${row.formId}-${row.responseId}`, row, match, pinnedStudent,
+        linked: !row.linkPending && !!row.participantId && !!row.studentId && participants[row.participantId]?.studentId === row.studentId,
+        differences: !rosterLoading && comparison ? retreatIntakeDifferences(row.identity, comparison) : [],
+      };
+      if (entry.differences.length) review.push(entry);
+      const group = groups.get(row.formId);
+      if (group) group.push(entry);
+      else groups.set(row.formId, [entry]);
+    }
+    return { review, groups };
+  }, [rows, students, participants, rosterLoading]);
+
   return (
     <section className="card mb-4 space-y-3 p-4 sm:p-5" aria-labelledby="retreat-online-intake-heading">
       <div className="flex flex-wrap items-baseline justify-between gap-1">
@@ -75,36 +112,80 @@ export default function RetreatOnlineIntake({ retreatId, students, participants,
         </div>
       )}
       {Array.isArray(rows) && (rows.length ? (
-        <ul className="divide-y divide-slate-100">
-          {rows.map(row => <IntakeEntry key={row.formId + "/" + row.responseId} retreatId={retreatId} row={row}
-            students={students} rosterLoading={rosterLoading}
-            linked={!row.linkPending && !!row.participantId && !!row.studentId && participants[row.participantId]?.studentId === row.studentId} />)}
-        </ul>
+        <>
+          <section aria-labelledby="retreat-intake-review-heading" className="rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-4">
+            <h3 id="retreat-intake-review-heading" className="font-semibold text-slate-800">출석부 대조</h3>
+            {rosterLoading ? <p className="mt-1 text-sm text-slate-600">출석부를 불러오는 중입니다.</p> : review.length ? (
+              <ul className="mt-2 divide-y divide-slate-200">
+                {review.map(({ id, row, differences }) => (
+                  <li key={id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <strong className="text-slate-800">{row.identity.name}</strong>
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">확인 필요</span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600">{row.formTitle} · {differences.join(", ")}</p>
+                    </div>
+                    <a href={`#${id}`} className="btn-secondary text-xs">신청 정보 보기</a>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="mt-1 text-sm text-slate-600">확인할 차이 0건</p>}
+          </section>
+          <section aria-labelledby="retreat-intake-responses-heading" className="space-y-4 pt-2">
+            <h3 id="retreat-intake-responses-heading" className="font-semibold text-slate-800">신청 정보</h3>
+            {[...groups].map(([formId, entries]) => {
+              const sealed = entries.filter(({ row }) => row.insuranceSealed).map(({ row }) => row.responseId).sort();
+              const renderEntries = (renderNumber?: (id: string) => ReactNode) => (
+                <ul className="divide-y divide-slate-100">
+                  {entries.map(entry => <IntakeEntry key={entry.id} retreatId={retreatId} entry={entry} rosterLoading={rosterLoading}
+                    insuranceNumber={entry.row.insuranceSealed ? renderNumber?.(entry.row.responseId) : undefined} />)}
+                </ul>
+              );
+              return <div key={formId} className="space-y-2 border-t border-slate-200 pt-3">
+                <div className="flex flex-wrap items-baseline gap-x-2">
+                  <h4 className="font-medium text-slate-800">{entries[0].row.formTitle}</h4>
+                  <span className="text-sm text-slate-500">{entries.length}건</span>
+                </div>
+                {sealed.length ? (
+                  <RetreatInsuranceExport key={sealed.join("/")} retreatId={retreatId} formId={formId} count={sealed.length} showExport={false}>
+                    {renderEntries}
+                  </RetreatInsuranceExport>
+                ) : renderEntries()}
+              </div>;
+            })}
+          </section>
+        </>
       ) : <p className="text-sm text-slate-500">이 수련회의 공유 신청서에 접수된 응답이 없습니다.</p>)}
     </section>
   );
 }
 
-function IntakeEntry({ retreatId, row, students, rosterLoading, linked }: {
+function IntakeEntry({ retreatId, entry, rosterLoading, insuranceNumber }: {
   retreatId: string;
-  row: RetreatIntakeRow;
-  students: Record<string, Student>;
+  entry: IntakeComparison;
   rosterLoading: boolean;
-  linked: boolean;
+  insuranceNumber?: ReactNode;
 }) {
-  const [editor, setEditor] = useState<{ base: RetreatIntakeRow; draft: RetreatIntakeIdentity } | null>(null);
+  const { row, match: { student, candidates }, id, linked, pinnedStudent, differences } = entry;
+  const [editor, setEditor] = useState<{
+    base: RetreatIntakeRow;
+    draft: RetreatIntakeIdentity & { guardianPhone: string };
+  } | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState<"saved" | "linked" | null>(null);
-  const { student, candidates } = useMemo(() => matchRetreatIntake(row.identity, students), [row.identity, students]);
-  const pinnedStudent = row.studentId ? students[row.studentId] : undefined;
   const reviewCandidates = row.studentId ? (pinnedStudent ? [pinnedStudent] : []) : candidates;
   const selected = row.studentId ? pinnedStudent : student ?? candidates.find(candidate => candidate.id === selectedId);
-  const dirty = !!editor && identityFields.some(({ key }) => editor.draft[key] !== editor.base.identity[key]);
-  const staleEdit = !!editor && identityFields.some(({ key }) => row.identity[key] !== editor.base.identity[key]);
-  const status = linked ? "연동 완료" : rosterLoading ? "출석부 불러오는 중" : row.studentId ? "연동 대기"
-    : student ? "일치" : candidates.length ? "확인 필요" : "대조 후보 없음";
+  const dirty = !!editor && (editor.draft.guardianPhone !== editor.base.guardianPhone
+    || identityFields.some(({ key }) => editor.draft[key] !== editor.base.identity[key]));
+  const staleEdit = !!editor && (row.guardianPhone !== editor.base.guardianPhone
+    || identityFields.some(({ key }) => row.identity[key] !== editor.base.identity[key]));
+  const status = linked ? "연동 완료" : rosterLoading ? "" : row.studentId ? "연동 대기"
+    : student ? "일치" : differences.length ? "" : candidates.length ? "자동 대조 보류" : "대조 후보 없음";
+  const corrected = identityFields.some(({ key }) => row.identity[key] !== row.originalIdentity[key]);
+  const guardianChanged = row.guardianPhone !== row.originalGuardianPhone;
 
   async function saveIdentity() {
     if (!editor || staleEdit) return;
@@ -113,11 +194,16 @@ function IntakeEntry({ retreatId, row, students, rosterLoading, linked }: {
       setError("이름, 학생 본인 전화번호, 부서·학년·반을 확인해 주세요.");
       return;
     }
+    const guardianPhone = normalizeRetreatIntakeGuardianPhone(editor.draft.guardianPhone);
+    if (guardianPhone === null) {
+      setError("보호자 연락처를 010-0000-0000 형식으로 입력해 주세요.");
+      return;
+    }
     setBusy(true);
     setError("");
     setFeedback(null);
     try {
-      await saveRetreatIntakeIdentity(retreatId, editor.base, identity);
+      await saveRetreatIntakeIdentity(retreatId, editor.base, identity, guardianPhone);
       setEditor(null);
       setSelectedId("");
       setFeedback("saved");
@@ -145,23 +231,38 @@ function IntakeEntry({ retreatId, row, students, rosterLoading, linked }: {
   }
 
   return (
-    <li className="space-y-3 py-3">
+    <li id={id} tabIndex={-1} className="scroll-mt-24 space-y-3 rounded-md py-3 target:bg-amber-50/60">
       <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="break-words font-semibold text-slate-800">{row.identity.name}</h3>
-            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${linked || student ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>{status}</span>
+            <h5 className="break-words font-semibold text-slate-800">{row.identity.name}</h5>
+            {status && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${linked || student ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>{status}</span>}
           </div>
           <p className="mt-1 break-words text-xs text-slate-500">
-            {row.formTitle} · {timeFormat.format(row.submittedAt)}
+            {timeFormat.format(row.submittedAt)}
           </p>
           <dl className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700">
             <div className="flex gap-1.5"><dt className="text-slate-500">학생 전화</dt><dd>{row.identity.phone || "미기입"}</dd></div>
-            <div className="flex gap-1.5"><dt className="text-slate-500">신청 반</dt><dd>
-              {row.identity.part && row.identity.grade && row.identity.classNo
-                ? `${row.identity.part}부 ${row.identity.grade}학년 ${row.identity.classNo}반` : "미기입"}
+            <div className="flex gap-1.5"><dt className="text-slate-500">신청 반</dt><dd>{affiliation(row.identity)}</dd></div>
+            <div className="flex gap-1.5"><dt className="text-slate-500">성별</dt><dd>{row.gender || "미기입"}</dd></div>
+            <div className="flex gap-1.5"><dt className="text-slate-500">보호자 연락처</dt><dd>{row.guardianPhone || "미기입"}</dd></div>
+            <div className="flex gap-1.5"><dt className="text-slate-500">여행자보험</dt><dd>
+              {row.insuranceSealed ? "신청 · 번호 암호화" : row.insurance === "yes" ? "신청" : "미신청"}
             </dd></div>
+            <div className="flex gap-1.5"><dt className="text-slate-500">정보 수집 동의</dt><dd>{row.consent ? "동의" : "미동의"}</dd></div>
+            {row.notes && <div className="flex w-full gap-1.5"><dt className="shrink-0 text-slate-500">기타 사항</dt><dd className="min-w-0 whitespace-pre-wrap break-words">{row.notes}</dd></div>}
+            {insuranceNumber && <div className="w-full">
+              <dt className="text-slate-500">
+                주민등록번호{row.originalIdentity.name !== row.identity.name && ` · 원본 신청자 ${row.originalIdentity.name}`}
+              </dt>
+              <dd>{insuranceNumber}</dd>
+            </div>}
           </dl>
+          {(corrected || guardianChanged) && <p className="mt-1 text-xs text-slate-500">
+            원래 신청 정보
+            {corrected && ` · ${row.originalIdentity.name} · ${affiliation(row.originalIdentity)} · ${row.originalIdentity.phone || "미기입"}`}
+            {guardianChanged && ` · 보호자 연락처 ${row.originalGuardianPhone || "미기입"}`}
+          </p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {!linked && selected && !editor && (
@@ -173,8 +274,9 @@ function IntakeEntry({ retreatId, row, students, rosterLoading, linked }: {
             <button type="button" className="btn-primary text-xs" disabled={busy || rosterLoading} onClick={() => void link()}>수련회 명단에 반영</button>
           )}
           {!editor && <button type="button" className="btn-secondary text-xs" disabled={busy} onClick={() => {
-            setEditor({ base: row, draft: row.identity }); setSelectedId(""); setFeedback(null); setError("");
-          }}>{student || linked ? "신청 정보 수정" : "대조 및 수정"}</button>}
+            setEditor({ base: row, draft: { ...row.identity, guardianPhone: row.guardianPhone } });
+            setSelectedId(""); setFeedback(null); setError("");
+          }}>{student || (linked && !differences.length) ? "신청 정보 수정" : "대조 및 수정"}</button>}
         </div>
       </div>
       {editor && (
@@ -193,6 +295,11 @@ function IntakeEntry({ retreatId, row, students, rosterLoading, linked }: {
                   </label>
                 );
               })}
+              <label className="col-span-3 space-y-1 text-sm font-medium text-slate-700">
+                <span>보호자 연락처</span>
+                <input type="tel" className="input w-full" value={editor.draft.guardianPhone} placeholder="010-0000-0000"
+                  maxLength={20} onChange={event => setEditor({ ...editor, draft: { ...editor.draft, guardianPhone: event.target.value } })} />
+              </label>
             </div>
           </fieldset>
           <fieldset disabled={busy || dirty || staleEdit || rosterLoading} className="space-y-2">

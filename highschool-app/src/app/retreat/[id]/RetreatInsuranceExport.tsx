@@ -15,19 +15,21 @@ type InsuranceContent = (renderNumber?: RenderInsuranceNumber) => ReactNode;
 type NumberView = { id: string; state: "loading" | "failed" } | { id: string; state: "visible"; number: string };
 type InsuranceForm = { retreatId: string; formId: string; children?: InsuranceContent };
 
-export default function RetreatInsuranceExport({ retreatId, formId, count, children }: InsuranceForm & { count: number }) {
+export default function RetreatInsuranceExport({ retreatId, formId, count, children, showExport = true }:
+  InsuranceForm & { count: number; showExport?: boolean }) {
   const { user, loading, roleError, roles } = useAuth();
   return <>
     <p className="text-sm">암호화된 보험 번호 {count}건</p>
     {user && !loading && !roleError && canViewRetreatInsuranceNumbers(roles)
-      ? <InsuranceControls key={user.uid + "/" + retreatId + "/" + formId} user={user} retreatId={retreatId} formId={formId}>
+      ? <InsuranceControls key={user.uid + "/" + retreatId + "/" + formId + "/" + showExport}
+          user={user} retreatId={retreatId} formId={formId} showExport={showExport}>
           {children}
         </InsuranceControls>
       : children?.()}
   </>;
 }
 
-function InsuranceControls({ user, retreatId, formId, children }: InsuranceForm & { user: User }) {
+function InsuranceControls({ user, retreatId, formId, children, showExport }: InsuranceForm & { user: User; showExport: boolean }) {
   const { uiConfirm } = useUI();
   const [allowed, setAllowed] = useState(false);
   const [numberView, setNumberView] = useState<NumberView>();
@@ -66,6 +68,7 @@ function InsuranceControls({ user, retreatId, formId, children }: InsuranceForm 
   }
 
   async function requestInsurance<T>(signal: AbortSignal, id?: string): Promise<T | undefined> {
+    if (id === undefined && !showExport) return;
     const token = await user.getIdToken();
     if (!sameAccount(signal)) return;
     const response = await fetch(endpoint, {
@@ -103,7 +106,7 @@ function InsuranceControls({ user, retreatId, formId, children }: InsuranceForm 
   }
 
   async function exportFile() {
-    if (!allowed || transfer.current) return;
+    if (!showExport || !allowed || transfer.current) return;
     const controller = new AbortController();
     transfer.current = controller;
     setExporting(true);
@@ -144,7 +147,7 @@ function InsuranceControls({ user, retreatId, formId, children }: InsuranceForm 
 
   const verified = allowed && auth.currentUser?.uid === user.uid;
   return <>
-    {verified && <button type="button" className="btn-secondary" disabled={exporting} onClick={() => void exportFile()}>
+    {verified && showExport && <button type="button" className="btn-secondary" disabled={exporting} onClick={() => void exportFile()}>
       {exporting ? "보험사 제출 파일 준비 중…" : "보험사 제출 파일 받기"}
     </button>}
     {message && <p role="alert" className="text-sm text-red-700">{message}</p>}

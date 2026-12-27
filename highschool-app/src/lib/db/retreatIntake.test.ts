@@ -32,7 +32,8 @@ const student: Student = {
   id: "1_sample", name: "예시학생", num: 1, grade: 2, class: 1, buNum: 1,
   birth: "", phone: original.studentPhone, pPhone: original.guardianPhone, addr: "", photo: "", school: "",
 };
-const row = readRetreatIntakeRows({ [formId]: form }, { [formId]: { [responseId]: original } })[0];
+const readRow = (value: unknown) => readRetreatIntakeRows({ [formId]: form }, { [formId]: { [responseId]: value } })[0];
+const row = readRow(original);
 const snap = (value: unknown) => ({ val: () => value });
 
 describe("수련회 신청 접수 저장", () => {
@@ -54,7 +55,7 @@ describe("수련회 신청 접수 저장", () => {
   it("원본 응답과 보험 데이터를 보존하고 수정된 대조 정보만 저장한다", async () => {
     await saveRetreatIntakeIdentity(retreatId, row, {
       name: " 예시학생 ", phone: "01000000003", part: "2", grade: "3", classNo: "4",
-    });
+    }, row.guardianPhone);
     expect(stored).toEqual({
       ...original,
       rosterIdentity: { name: "예시학생", phone: "010-0000-0003", part: "2", grade: "3", classNo: "4" },
@@ -65,10 +66,39 @@ describe("수련회 신청 접수 저장", () => {
 
   it("응답이 없거나 수정됐으면 기존 접수 화면에서 덮어쓰지 않는다", async () => {
     stored = null;
-    await expect(saveRetreatIntakeIdentity(retreatId, row, row.identity)).rejects.toThrow("신청 정보가 변경");
+    await expect(saveRetreatIntakeIdentity(retreatId, row, row.identity, row.guardianPhone)).rejects.toThrow("신청 정보가 변경");
     stored = { ...original, rosterIdentity: { ...row.identity, classNo: "2" } };
     await expect(linkRetreatIntake(retreatId, row, student)).rejects.toThrow("신청 정보가 변경");
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("보호자 전화번호는 원본을 보존하며 수정하고 최신 값만 명단의 비공개 연락처에 반영한다", async () => {
+    await expect(saveRetreatIntakeIdentity(retreatId, row, row.identity, "잘못된 번호")).rejects.toThrow("보호자 전화번호");
+    await saveRetreatIntakeIdentity(retreatId, row, row.identity, "01000000005");
+    expect(stored).toEqual({ ...original, rosterIdentity: { ...row.identity, guardianPhone: "010-0000-0005" } });
+    await expect(saveRetreatIntakeIdentity(retreatId, row, row.identity, original.guardianPhone)).rejects.toThrow("신청 정보가 변경");
+    await linkRetreatIntake(retreatId, readRow(stored), student);
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith("", expect.objectContaining({
+      [`${paths.participantContact(retreatId, "online_1_sample")}/pPhone`]: "010-0000-0005",
+    }));
+  });
+
+  it("누락된 보호자 번호는 기존 연락처를 보존하고 명시적으로 지운 번호만 제거한다", async () => {
+    mocks.getParticipants.mockResolvedValue({ p_2: { studentId: student.id, pPhone: "010-0000-0005" } });
+    const privatePath = `${paths.participantContact(retreatId, "p_2")}/pPhone`;
+    const publicPath = `${paths.participant(retreatId, "p_2")}/pPhone`;
+    stored = { ...original, guardianPhone: "" };
+    await linkRetreatIntake(retreatId, readRow(stored), student);
+    const [, firstPatch] = mocks.update.mock.calls[0];
+    expect(Object.hasOwn(firstPatch, privatePath)).toBe(false);
+    expect(Object.hasOwn(firstPatch, publicPath)).toBe(false);
+
+    stored = original;
+    await saveRetreatIntakeIdentity(retreatId, row, row.identity, "");
+    const clearedRow = readRow(stored);
+    await saveRetreatIntakeIdentity(retreatId, clearedRow, { ...row.identity, name: "예시학생" }, "");
+    await linkRetreatIntake(retreatId, readRow(stored), student);
+    expect(mocks.update).toHaveBeenNthCalledWith(2, "", expect.objectContaining({ [privatePath]: null, [publicPath]: null }));
   });
 
   it("신규 참가자를 학생별 한 키에 저장하고 연락처와 최종 연결을 한 번에 분리 갱신한다", async () => {
