@@ -13,6 +13,71 @@ export function stripSuffix(n: string) {
   return m ? m[1].trim() : n;
 }
 
+type StudentCandidate = Pick<Student, "id" | "name" | "buNum" | "grade" | "class"> & {
+  nameMatch: "exact" | "similar" | null;
+  sameClass: boolean;
+  studentPhoneMatch: boolean;
+  guardianPhoneMatch: boolean;
+};
+
+function comparableName(name: string) {
+  return Array.from(stripSuffix(normalizeName(name.normalize("NFKC"))).toLowerCase().normalize("NFD"));
+}
+
+function nameSimilarity(left: string[], right: string[]) {
+  if (!left.length || !right.length) return 0;
+  // 한글을 자모로 비교해 받침 하나가 빠진 오타를 음절 전체가 다른 경우와 구별한다.
+  let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (const [index, letter] of left.entries()) {
+    const current = [index + 1];
+    for (const [column, other] of right.entries()) {
+      current.push(Math.min(current[column] + 1, previous[column + 1] + 1, previous[column] + Number(letter !== other)));
+    }
+    previous = current;
+  }
+  return 1 - previous[right.length] / Math.max(left.length, right.length);
+}
+
+function comparablePhone(phone?: string | null) {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  const local = digits.startsWith("82") && digits.length > 11 ? "0" + digits.slice(2) : digits;
+  return local.length >= 9 && local.length <= 15 && !/^(\d)\1+$/.test(local) ? local : "";
+}
+
+/** 신청 접수 검토에 표시할 후보를 고른다. */
+export function rankStudentCandidates(
+  participant: Pick<Participant, "name" | "bu" | "grade" | "class" | "phone" | "pPhone">,
+  students: readonly Student[],
+): StudentCandidate[] {
+  const name = comparableName(participant.name);
+  const phone = comparablePhone(participant.phone);
+  const guardianPhone = comparablePhone(participant.pPhone);
+  const buNum = participant.bu?.includes("1") ? 1 : participant.bu?.includes("2") ? 2 : 0;
+
+  return students.flatMap(student => {
+    const similarity = nameSimilarity(name, comparableName(student.name));
+    const sameClass = !!(buNum && participant.grade && participant.class) && student.buNum === buNum
+      && student.grade === participant.grade && student.class === participant.class;
+    const studentPhone = comparablePhone(student.phone);
+    const studentPhoneMatch = !!phone && phone === studentPhone;
+    const guardianPhoneMatch = !!guardianPhone && guardianPhone === comparablePhone(student.pPhone);
+    const nameMatch = similarity === 1 ? "exact" : similarity >= 2 / 3 ? "similar" : null;
+    const matchingContact = studentPhoneMatch || (guardianPhoneMatch && (sameClass || nameMatch !== null));
+    const plausibleName = similarity >= (sameClass ? 2 / 3 : 0.84);
+    if (!matchingContact && !plausibleName) return [];
+    const contactMismatch = !!phone && !!studentPhone && !studentPhoneMatch;
+    const score = Number(studentPhoneMatch) * 8 + Number(guardianPhoneMatch) * 3
+      + Number(sameClass) * 2 + similarity * 4 - Number(contactMismatch);
+    const { id, name: studentName, buNum: studentBu, grade, class: classNo } = student;
+    const candidate: StudentCandidate = {
+      id, name: studentName, buNum: studentBu, grade, class: classNo,
+      nameMatch, sameClass, studentPhoneMatch, guardianPhoneMatch,
+    };
+    return [{ candidate, score }];
+  }).sort((a, b) => b.score - a.score || a.candidate.name.localeCompare(b.candidate.name, "ko")
+    || a.candidate.id.localeCompare(b.candidate.id)).slice(0, 3).map(({ candidate }) => candidate);
+}
+
 /**
  * 구글폼 참가자 → 출석부 DB 학생 매칭 (9단계 우선순위)
  * 원본 이름 → 정규화 이름 → 접미사 제거 순으로, 학년+반 → 학년 → 이름만 순으로 좁혀가며 탐색.
