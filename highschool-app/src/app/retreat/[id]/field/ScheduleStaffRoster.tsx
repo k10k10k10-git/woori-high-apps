@@ -202,8 +202,8 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
         </div>
       </div>
       <div className="mb-1 flex flex-wrap gap-x-3 gap-y-0 text-[length:var(--role-meta)] text-slate-400">
-        <span>🔵 파란 점 = 배정됨</span>
-        <span>⚪ 회색 점 = 미배정</span>
+        <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-500" />파란 점 = 배정됨</span>
+        <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300" />회색 점 = 미배정</span>
         <span><strong className="text-slate-500">볼드</strong> = 선발대</span>
         <span className="text-red-400">빨간색 = 후발대</span>
         <span className="underline">밑줄 = 조스탭 예외 인력</span>
@@ -301,7 +301,7 @@ export default function StaffRosterBar({ staff, groups, schedule, posts, segment
                             <div key={`movement-${movement.id}`} className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2">
                               <div className="flex items-center gap-2 text-xs">
                                 <span className="font-mono text-slate-500">{block ? `${block.day}일차 ${timeRangeLabel(block.start, block.end)}` : "시간 미정"}</span>
-                                {movement.round && <span className={`rounded px-1.5 py-0.5 text-[length:var(--role-meta)] ${movement.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{movement.round}</span>}
+                                {movement.round && <span className={`tag ${movement.round === "선밥" ? "tag-green" : "tag-yellow"}`}>{movement.round}</span>}
                               </div>
                               {segment && !isDefaultSegment(segment) && (
                                 <div className="mt-1 text-xs font-semibold text-slate-700">

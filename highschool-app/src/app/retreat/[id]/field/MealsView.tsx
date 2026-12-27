@@ -83,22 +83,22 @@ export default function MealsView({ retreatId, meals, groups, seatings }: { retr
       )}
 
       {meals.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">🍚</div><p>식사 세션이 없습니다.</p></div>
+        <div className="card empty-note"><p>식사 세션이 없습니다.</p></div>
       ) : (
         <div className="space-y-4">
           {meals.map(meal => {
             const ordered = orderedFor(meal);
             return (
               <div key={meal.id} className="card overflow-hidden">
-                <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
                   <h3 className="font-semibold text-slate-700 flex items-center gap-2 flex-wrap">
-                    <span className="px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-600">{meal.day}일차 {SLOT_LABELS[meal.slot]}</span>
+                    <span className="tag tag-gray">{meal.day}일차 {SLOT_LABELS[meal.slot]}</span>
                     <span>{meal.label}</span>
                   </h3>
                   <div className="flex gap-2"><button onClick={() => { setForm({ label: meal.label, day: meal.day, slot: meal.slot }); setEditId(meal.id); setShow(true); }} className="text-xs text-slate-400 hover:text-emerald-600">수정</button>
                     <button onClick={() => delMeal(meal)} className="text-xs text-slate-300 hover:text-red-400">삭제</button></div>
                 </div>
-                <div className="px-4 py-2.5 bg-white border-b border-slate-100 flex items-center gap-2">
+                <div className="px-4 py-2.5 border-b border-slate-100 flex items-center gap-2">
                   <label className="text-xs text-slate-400 whitespace-nowrap">맨앞 고정 조</label>
                   <input
                     className="input flex-1 text-xs py-1"
@@ -113,11 +113,11 @@ export default function MealsView({ retreatId, meals, groups, seatings }: { retr
                     <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-7 xl:grid-cols-11" aria-label={`${meal.label} 조별 식사 순서`}>
                         {ordered.map((item, i) => (
                           <li key={item.group.id} className="min-w-0">
-                            <div className="flex min-h-[6.5rem] h-full flex-col justify-between rounded-lg border border-amber-200 bg-amber-50 px-1.5 py-2 text-center">
-                              <div className="text-[length:var(--role-meta)] font-semibold text-amber-500">{item.order}번째</div>
+                            <div className="flex min-h-[6.5rem] h-full flex-col justify-between rounded-lg border border-slate-200 px-1.5 py-2 text-center">
+                              <div className="text-[length:var(--role-meta)] font-semibold text-slate-500">{item.order}번째</div>
                               <div className="mt-0.5 text-base font-extrabold text-slate-800">{item.label}</div>
                               <div className="text-[length:var(--role-meta)] text-slate-400">{item.group.bu} · {item.people}명</div>
-                              <div className="mt-1 flex justify-center gap-1 border-t border-amber-100 pt-1">
+                              <div className="mt-1 flex justify-center gap-1 border-t border-slate-200 pt-1">
                                 <button
                                   onClick={() => move(meal, i, -1)}
                                   disabled={i === 0}

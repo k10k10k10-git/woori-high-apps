@@ -353,7 +353,7 @@ function IguardWorkspace({ id }: { id: string }) {
         )}
         {!viewAllowed && <WorkspaceAccessGate allowed={false} area={`${activeGroup.label} 업무`} embedded backHref={`/events/${encodeURIComponent(id)}/field?view=cue`} backLabel="실행 업무로">{null}</WorkspaceAccessGate>}
         {!connected && (
-          <div className="mb-4 bg-red-50 border border-red-300 rounded-lg p-3 text-sm text-red-700 flex items-center gap-2 animate-pulse" role="alert">
+          <div className="mb-4 bg-red-50 border border-red-300 rounded-lg p-3 text-sm text-red-700 flex items-center gap-2" role="alert">
             <WifiSlash aria-hidden="true" className="shrink-0" size={18} />
             <span><strong>네트워크 연결이 끊겼습니다.</strong> 인원체크·동선 변경이 서버에 저장되지 않을 수 있어요. 와이파이를 확인한 뒤, 연결이 돌아오면 방금 한 작업이 반영됐는지 다시 확인해주세요.</span>
           </div>

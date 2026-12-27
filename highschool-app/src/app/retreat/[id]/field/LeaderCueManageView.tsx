@@ -53,8 +53,7 @@ export default function LeaderCueManageView({ retreatId, schedule }: {
 
   if (schedule.length === 0) {
     return (
-      <div className="card p-8 text-center text-slate-400">
-        <div className="text-3xl mb-2">🧑‍🏫</div>
+      <div className="card empty-note">
         <p>스탭 전체 큐싯을 먼저 입력하면<br />조장 큐싯을 관리할 수 있습니다.</p>
       </div>
     );

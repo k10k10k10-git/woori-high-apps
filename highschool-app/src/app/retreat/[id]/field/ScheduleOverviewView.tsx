@@ -6,17 +6,17 @@ import { toMinutes } from "@/features/iguard/lib/scheduleTime";
 export default function ScheduleOverviewView({ schedule }: { schedule: IguardScheduleBlock[] }) {
   const grid = buildScheduleOverview(schedule);
   if (!schedule.length) {
-    return <div className="card p-8 text-center text-sm text-slate-400">등록된 시간 블록이 없습니다.</div>;
+    return <div className="card empty-note">등록된 시간 블록이 없습니다.</div>;
   }
   return (
     <section>
       <div className="card overflow-x-auto">
         <table className="min-w-[720px] w-full table-fixed border-collapse text-sm">
           <thead>
-            <tr className="bg-slate-900 text-white">
-              <th className="w-28 border-r border-slate-700 px-3 py-3 text-left">시각</th>
+            <tr className="table-header">
+              <th className="w-28 border-r border-slate-200 px-3 py-3 text-left">시각</th>
               {grid.days.map(day => (
-                <th key={day} className="border-r border-slate-700 px-3 py-3 text-left last:border-r-0">{day}일차</th>
+                <th key={day} className="border-r border-slate-200 px-3 py-3 text-left last:border-r-0">{day}일차</th>
               ))}
             </tr>
           </thead>
@@ -48,7 +48,7 @@ export default function ScheduleOverviewView({ schedule }: { schedule: IguardSch
                       {blocks.length ? (
                         <div className="flex h-full min-h-16 flex-col gap-1.5">
                           {blocks.map(block => (
-                            <div key={block.id} className="flex min-h-full flex-1 flex-col justify-center rounded-lg border border-slate-200 bg-white px-3 py-3 shadow-sm">
+                            <div key={block.id} className="flex min-h-full flex-1 flex-col justify-center px-1 py-2">
                               <div className="font-semibold text-slate-800">{block.label}</div>
                               <div className="mt-1 font-mono text-xs text-slate-400">{overviewBlockLabel(block).split(" · ")[0]}</div>
                             </div>

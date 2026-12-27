@@ -46,12 +46,12 @@ export default function GbsPlacesView({ retreatId, groups, gbs }: Props) {
   }
 
   if (groups.length === 0) {
-    return <div className="card p-8 text-center text-sm text-slate-400">행정 사이트에서 조편성을 먼저 완료해 주세요.</div>;
+    return <div className="card empty-note">행정 사이트에서 조편성을 먼저 완료해 주세요.</div>;
   }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-700">
+      <div className="text-sm leading-relaxed text-slate-600">
         조별 GBS 장소는 이가드에 저장됩니다. 기존 행정 조편성의 GBS 값은 새 값을 저장하기 전까지만 폴백으로 표시합니다.
       </div>
 
@@ -91,7 +91,7 @@ export default function GbsPlacesView({ retreatId, groups, gbs }: Props) {
         <div className="border-b border-slate-100 px-4 py-3">
           <h2 id="gbs-group-list-title" className="font-semibold text-slate-800">조별 장소</h2>
         </div>
-        <div className="grid gap-2 p-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-8 px-4 sm:grid-cols-2 lg:grid-cols-3">
           {sortedGroups.map(group => {
             const value = effectiveGbsPlace(group, gbs);
             return (
@@ -99,7 +99,7 @@ export default function GbsPlacesView({ retreatId, groups, gbs }: Props) {
                 key={group.id}
                 type="button"
                 onClick={() => selectGroup(group.id)}
-                className="min-h-16 rounded-lg border border-slate-200 bg-white p-3 text-left transition hover:border-emerald-300 hover:bg-emerald-50"
+                className="min-h-14 border-b border-slate-200 py-3 text-left transition-colors hover:bg-slate-50"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-800">{groupDisplayName(group, groups)}</span>
@@ -120,13 +120,13 @@ export default function GbsPlacesView({ retreatId, groups, gbs }: Props) {
         {summaries.length === 0 ? (
           <p className="mt-4 text-sm text-slate-400">지정된 GBS 장소가 없습니다.</p>
         ) : (
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
             {summaries.map(summary => (
-              <div key={summary.place} className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div key={summary.place} className="border-t border-slate-200 py-3">
                 <div className="text-sm font-semibold text-slate-800">{summary.place}</div>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {summary.groups.map(group => (
-                    <span key={group.id} className="rounded-full border border-emerald-200 bg-white px-2 py-1 text-xs text-emerald-700">
+                    <span key={group.id} className="tag tag-gray">
                       {group.label}
                     </span>
                   ))}

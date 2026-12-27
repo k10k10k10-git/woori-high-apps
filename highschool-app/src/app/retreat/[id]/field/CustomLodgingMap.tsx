@@ -214,7 +214,7 @@ export default function CustomLodgingMap({
 
   if (maps.length === 0) {
     return canManage ? uploader : (
-      <div className="card p-8 text-center text-sm text-slate-400">기획 탭에서 숙소 배치도 PDF를 먼저 적용해주세요.</div>
+      <div className="card empty-note">기획 탭에서 숙소 배치도 PDF를 먼저 적용해주세요.</div>
     );
   }
 

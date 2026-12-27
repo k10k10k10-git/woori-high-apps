@@ -44,7 +44,6 @@ export default function RetreatPinGate({ retreatId, lock, onUnlocked, onBack }: 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-5">
       <form onSubmit={submit} className="card w-full max-w-sm p-6 text-center">
-        <div className="mb-3 text-4xl" aria-hidden="true">🔒</div>
         <h1 className="text-xl font-bold text-slate-800">잠긴 수련회입니다</h1>
         <p className="mt-2 text-sm leading-relaxed text-slate-500">관리자가 설정한 PIN을 입력하면 이 브라우저 탭에서 입장할 수 있습니다.</p>
         <input

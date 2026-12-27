@@ -142,7 +142,7 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
       )}
 
       {schedule.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">🗓️</div><p>스탭 전체 큐싯이 비어있습니다.</p></div>
+        <div className="card empty-note"><p>스탭 전체 큐싯이 비어있습니다.</p></div>
       ) : (
         <ScheduleSheetEditor
           retreatId={retreatId}

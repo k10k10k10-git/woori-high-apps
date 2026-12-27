@@ -287,7 +287,7 @@ function ScheduleSheetRow({
       onFocusCapture={() => { editingRef.current = true; }}
       onBlurCapture={handleBlur}
       onKeyDownCapture={handleKeyDown}
-      className="grid gap-3 border-b border-slate-200 bg-white px-3 py-4 last:border-b-0 lg:grid-cols-[150px_170px_minmax(260px,1.35fr)_minmax(250px,1.2fr)_minmax(220px,0.95fr)_104px] lg:gap-3 lg:px-4 lg:py-5"
+      className="grid gap-3 border-b border-slate-200 bg-white px-3 py-4 last:border-b-0 lg:grid-cols-[150px_150px_minmax(240px,1.35fr)_minmax(240px,1.2fr)_minmax(200px,0.95fr)_112px] lg:gap-3 lg:px-4 lg:py-5"
     >
       <div>
         <SheetFieldLabel>시간</SheetFieldLabel>
@@ -516,14 +516,11 @@ export default function ScheduleSheetEditor({
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5" aria-label="큐싯 일자 필터">
+        <div className="segment segment-fit" role="group" aria-label="큐싯 일자 필터">
           <button
             type="button"
             onClick={() => setSelectedDay("all")}
             aria-pressed={activeDay === "all"}
-            className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${
-              activeDay === "all" ? "border-slate-800 bg-slate-800 text-white" : "border-slate-200 bg-white text-slate-500"
-            }`}
           >
             전체 {schedule.length}
           </button>
@@ -533,9 +530,6 @@ export default function ScheduleSheetEditor({
               type="button"
               onClick={() => setSelectedDay(day)}
               aria-pressed={activeDay === day}
-              className={`min-h-10 rounded-lg border px-3 text-sm font-semibold ${
-                activeDay === day ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-500"
-              }`}
             >
               {day}일차 {schedule.filter(block => block.day === day).length}
             </button>
@@ -546,10 +540,10 @@ export default function ScheduleSheetEditor({
 
       <div className="card overflow-x-auto border-slate-200">
         {/* 강제 min-width를 두면 컨테이너보다 넓어져 특이사항 열이 잘린다.
-            컬럼 minmax 최소값(합계 약 1284px)이 자연 최소폭을 정하게 둔다. */}
+            컬럼 minmax 최소값(합계 약 1190px)이 자연 최소폭을 정하게 둔다. */}
         <div>
           <div
-            className="hidden grid-cols-[150px_170px_minmax(260px,1.35fr)_minmax(250px,1.2fr)_minmax(220px,0.95fr)_104px] gap-3 border-b border-slate-300 bg-slate-900 px-4 py-3 text-xs font-semibold text-white lg:grid"
+            className="table-header hidden grid-cols-[150px_150px_minmax(240px,1.35fr)_minmax(240px,1.2fr)_minmax(200px,0.95fr)_112px] gap-3 border-b border-slate-200 px-4 py-2 lg:grid"
           >
             <div>시간</div>
             <div>구분</div>
@@ -561,7 +555,7 @@ export default function ScheduleSheetEditor({
           {visibleDays.map(day => (
             <section key={day}>
               <div
-                className="border-b border-slate-200 bg-emerald-50 px-4 py-2.5 text-sm font-bold text-emerald-800"
+                className="border-b border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-800"
               >
                 {day}일차
               </div>

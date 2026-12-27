@@ -272,16 +272,14 @@ export default function ChecklistView({ retreatId, groups, students, participant
     <div>
       <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
         <div className="flex gap-2 flex-wrap">
-          <div className="flex gap-1 bg-slate-100 p-1 rounded-lg" role="tablist" aria-label="일차 선택">
+          <div className="segment segment-fit" role="tablist" aria-label="일차 선택">
             {(mode === "조별" ? [1, 2, 3] as const : [1, 3] as const).map(d => (
-              <button key={d} onClick={() => setDay(d)} role="tab" aria-selected={day === d}
-                className={`min-h-10 rounded-md px-4 text-sm font-medium ${day === d ? "bg-white shadow text-emerald-700" : "text-slate-500"}`}>{d}일차</button>
+              <button key={d} onClick={() => setDay(d)} role="tab" aria-selected={day === d}>{d}일차</button>
             ))}
           </div>
-          <div className="flex gap-1 bg-slate-100 p-1 rounded-lg" role="tablist" aria-label="보기 모드">
+          <div className="segment segment-fit" role="tablist" aria-label="보기 모드">
             {(["조별", "호차별"] as const).map(m => (
-              <button key={m} onClick={() => { setMode(m); if (m === "호차별" && day === 2) setDay(1); }} role="tab" aria-selected={mode === m}
-                className={`min-h-10 rounded-md px-4 text-sm font-medium ${mode === m ? "bg-white shadow text-slate-800" : "text-slate-500"}`}>{m}</button>
+              <button key={m} onClick={() => { setMode(m); if (m === "호차별" && day === 2) setDay(1); }} role="tab" aria-selected={mode === m}>{m}</button>
             ))}
           </div>
         </div>
@@ -292,16 +290,16 @@ export default function ChecklistView({ retreatId, groups, students, participant
         </div>
       </div>
       <p className="text-xs text-slate-400 mb-1">이름을 누르면 출석 체크됩니다. 체크된 이름을 다시 누르면 <strong>해제 확인</strong>을 거칩니다 - 여러 명이 동시에 체크해도 실수로 풀리지 않아요.</p>
-      <p className="text-xs text-emerald-600 mb-3">
+      <p className="text-xs text-slate-500 mb-3">
         {mode === "호차별"
           ? "교사 불참·자차는 제외하고, 당일참석자는 지정한 1·3일차 호차별 인원체크에 포함됩니다."
           : "조별 인원체크는 선택한 일차의 실제 현장 참석자를 표시합니다. 당일참석자는 지정 일차에만 포함됩니다."}
       </p>
 
       {mode === "호차별" && units.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><Bus aria-hidden="true" className="mx-auto mb-2" size={30} weight="duotone" /><p>{dayLabel} 버스 배정이 없습니다. <strong>기획 → 버스배정</strong>에서 먼저 등록하세요.</p></div>
+        <div className="card empty-note"><Bus aria-hidden="true" className="mx-auto mb-2" size={30} weight="duotone" /><p>{dayLabel} 버스 배정이 없습니다. <strong>기획 → 버스배정</strong>에서 먼저 등록하세요.</p></div>
       ) : units.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><CheckCircle aria-hidden="true" className="mx-auto mb-2" size={30} weight="duotone" /><p>조편성 데이터가 없습니다.</p><p className="text-xs mt-1.5 text-slate-300">행정 사이트에서 조편성이 완료되면 자동으로 나타납니다.</p></div>
+        <div className="card empty-note"><CheckCircle aria-hidden="true" className="mx-auto mb-2" size={30} weight="duotone" /><p>조편성 데이터가 없습니다.</p><p className="text-xs mt-1.5 text-slate-300">행정 사이트에서 조편성이 완료되면 자동으로 나타납니다.</p></div>
       ) : (
         <div className={mode === "호차별" ? "grid grid-cols-2 gap-2 sm:gap-4" : "grid gap-4 sm:grid-cols-2"}>
           {units.map(u => {
@@ -338,7 +336,7 @@ export default function ChecklistView({ retreatId, groups, students, participant
                       return (
                         <li key={m.id}>
                           <button onClick={() => on ? uncheck(m) : check(m.id)} className={`w-full text-left ${mode === "호차별" ? "grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-2 px-2 py-2.5 sm:flex sm:gap-3 sm:px-4 sm:py-3" : "flex items-center gap-3 px-4 py-3"} ${on ? "bg-emerald-50" : "hover:bg-slate-50"}`}>
-                            <span className={`w-6 h-6 rounded-md border-2 flex items-center justify-center text-sm shrink-0 ${on ? "bg-green-500 border-green-500 text-white" : "border-slate-300 text-transparent"}`}>✓</span>
+                            <span className={`w-6 h-6 rounded-md border-2 flex items-center justify-center text-sm shrink-0 ${on ? "bg-emerald-600 border-emerald-600 text-white" : "border-slate-300 text-transparent"}`}>✓</span>
                             {mode === "호차별" ? (
                               <>
                                 <span className="min-w-0 sm:hidden">

@@ -12,7 +12,7 @@ export default function StaffView({ staff }: { retreatId: string; staff: IguardS
     <div>
       <p className="mb-4 text-xs text-slate-500">조회 전용 · 교사·보조스탭에서 수정</p>
       {staff.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">🧑‍🤝‍🧑</div><p>행정 사이트에 등록된 스탭이 없습니다.</p></div>
+        <div className="card empty-note"><p>행정 사이트에 등록된 스탭이 없습니다.</p></div>
       ) : (
         <div className="card max-h-[72vh] overflow-auto">
           <table className="w-full min-w-[960px] text-sm">

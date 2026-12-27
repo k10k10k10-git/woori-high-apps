@@ -40,12 +40,12 @@ export default function BadgeCardsView(props: Props) {
   }
 
   if (sortedStaff.length === 0) {
-    return <div className="card p-8 text-center text-sm text-slate-400">행정 스탭 명단을 먼저 등록해 주세요.</div>;
+    return <div className="card empty-note">행정 스탭 명단을 먼저 등록해 주세요.</div>;
   }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-700">
+      <div className="text-sm leading-relaxed text-slate-600">
         버스·식사·GBS·집회 자리·담당 구역을 한 장에 모아 명찰용 카드를 만듭니다. 담당 구역은 큐싯의 괄호 상세와 방배정을 연결합니다.
       </div>
       <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-end">

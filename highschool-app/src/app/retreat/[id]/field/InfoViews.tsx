@@ -9,7 +9,7 @@ function todoCheckClass(t: Milestone): string {
   if (!t.done) return "border-slate-300 text-transparent";
   return t.sourceSite === "move-guide"
     ? "bg-emerald-600 border-emerald-600 text-white"
-    : "bg-sky-500 border-sky-500 text-white";
+    : "bg-emerald-600 border-emerald-600 text-white";
 }
 
 // ── 조스탭 가이드 (편집 가능 안내문) ────────────────────────
@@ -81,7 +81,7 @@ export function TodosView({ todos }: { todos: Milestone[] }) {
         <input className="input" placeholder="메모 (선택)" value={note} onChange={e => setNote(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
       </div>
       {todos.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">📝</div><p>준비 항목이 없습니다.</p></div>
+        <div className="card empty-note"><p>준비 항목이 없습니다.</p></div>
       ) : (
         <div className="card divide-y divide-slate-100">
           {sorted.map(t => (

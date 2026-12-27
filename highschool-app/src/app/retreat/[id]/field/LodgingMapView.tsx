@@ -122,8 +122,7 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
   const summaryByRoom = new Map(pageRooms.map(summary => [summary.hotspot.roomNumber, summary]));
 
   if (rooms.length === 0) return (
-    <div className="card p-8 text-center text-slate-400">
-      <div className="mb-2 text-3xl" aria-hidden="true">🗺️</div>
+    <div className="card empty-note">
       <p>행정사이트 방배정이 아직 없습니다.</p>
       <p className="mt-1 text-xs text-slate-300">방배정을 저장하면 도면의 해당 호실에 자동 표시됩니다.</p>
     </div>
@@ -148,7 +147,7 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
           기본 제공 도면 <span className="ml-1 text-xs font-normal text-slate-400">{maps.length > 0 ? "펼치기" : "새 PDF를 올리기 전 예비 도면"}</span>
         </summary>
         <div className="border-b border-slate-100 p-3 sm:p-4">
-          <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="숙소 건물 선택">
+          <div className="segment segment-fit" role="tablist" aria-label="숙소 건물 선택">
             {LODGING_MAP_BUILDINGS.map(item => {
               const active = item.id === building.id;
               const count = countsByBuilding.get(item.id) ?? 0;
@@ -163,20 +162,15 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
                     setBuildingId(item.id);
                     setPageId(item.pages[0].id);
                   }}
-                  className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${
-                    active
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-emerald-300"
-                  }`}
                 >
-                  {item.label}<span className={`ml-1 ${active ? "text-emerald-100" : "text-slate-400"}`}>{count}</span>
+                  {item.label}<span className="num ml-1">{count}</span>
                 </button>
               );
             })}
           </div>
 
           {building.pages.length > 1 && (
-            <div className="mt-3 flex gap-1.5" role="tablist" aria-label={`${building.label} 층 선택`}>
+            <div className="segment segment-fit mt-3" role="tablist" aria-label={`${building.label} 층 선택`}>
               {building.pages.map(item => (
                 <button
                   key={item.id}
@@ -187,9 +181,6 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
                     closePopover();
                     setPageId(item.id);
                   }}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                    item.id === page.id ? "bg-slate-800 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                  }`}
                 >
                   {item.floorLabel}
                 </button>
@@ -300,15 +291,15 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
               <span className="w-12 shrink-0 text-xs font-semibold text-emerald-600">반</span>
               <div className="flex flex-wrap gap-1">
                 {selection.room.classLabels.length > 0
-                  ? selection.room.classLabels.map(label => <span key={label} className="rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">{label}</span>)
+                  ? selection.room.classLabels.map(label => <span key={label} className="tag tag-green">{label}</span>)
                   : <span className="text-xs text-slate-400">학생 배정 없음</span>}
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <span className="w-12 shrink-0 text-xs font-semibold text-sky-600">조</span>
+              <span className="w-12 shrink-0 text-xs font-semibold text-slate-600">조</span>
               <div className="flex flex-wrap gap-1">
                 {selection.room.groupLabels.length > 0
-                  ? selection.room.groupLabels.map(label => <span key={label} className="rounded bg-sky-50 px-2 py-0.5 text-xs text-sky-700">{label}</span>)
+                  ? selection.room.groupLabels.map(label => <span key={label} className="tag tag-blue">{label}</span>)
                   : <span className="text-xs text-slate-400">조 미지정</span>}
               </div>
             </div>

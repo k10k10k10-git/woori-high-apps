@@ -33,18 +33,16 @@ export default function MovementsView({ staff, schedule, posts, movements }: Pro
   const cols = schedule.filter(b => b.day === day);
 
   if (staff.length === 0 || schedule.length === 0) return (
-    <div className="card p-8 text-center text-slate-400">
-      <div className="text-3xl mb-2">🧭</div>
+    <div className="card empty-note">
       <p>먼저 <strong>스탭</strong>과 <strong>스탭 전체 큐싯</strong>을 등록해주세요.</p>
     </div>
   );
 
   return (
     <div>
-      <div className="flex gap-1 mb-4">
+      <div className="segment segment-fit mb-4" role="group" aria-label="일차 고르기">
         {days.map(d => (
-          <button key={d} onClick={() => setDay(d)}
-            className={`px-4 py-1.5 rounded-lg text-sm font-medium ${day === d ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}>{d}일차</button>
+          <button key={d} onClick={() => setDay(d)} aria-pressed={day === d}>{d}일차</button>
         ))}
       </div>
 
@@ -56,7 +54,7 @@ export default function MovementsView({ staff, schedule, posts, movements }: Pro
               {cols.map(b => (
                 <th scope="col" key={b.id} className="min-w-[138px] border-l border-slate-100 bg-slate-50 px-2 py-2 text-left align-bottom sm:min-w-[150px]">
                   <div className="text-[length:var(--role-meta)] text-slate-400 font-mono">{b.start}</div>
-                  <div className="text-xs">{b.label}{b.meal && " 🍚"}</div>
+                  <div className="text-xs">{b.label}{b.meal && " (식사)"}</div>
                 </th>
               ))}
             </tr>
@@ -74,7 +72,7 @@ export default function MovementsView({ staff, schedule, posts, movements }: Pro
                         <div>
                           <div className={`font-medium ${mv ? "text-emerald-700" : ""}`}>{postLabel(mv.postId)}</div>
                           {mv.round && (
-                            <span className={`inline-block mt-0.5 px-1.5 py-0.5 rounded text-[length:var(--role-meta)] ${mv.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{mv.round}</span>
+                            <span className={`tag ${mv.round === "선밥" ? "tag-green" : "tag-yellow"}`}>{mv.round}</span>
                           )}
                           {mv.note && <div className="text-[length:var(--role-meta)] text-slate-500 mt-0.5 truncate">• {mv.note}</div>}
                         </div>

@@ -271,10 +271,9 @@ export default function BusesView({ retreatId, buses, groups, students, particip
   return (
     <div>
       <div className="flex items-center justify-between mb-4 gap-3 flex-wrap">
-        <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
+        <div className="segment segment-fit" role="group" aria-label="일차 고르기">
           {([1, 3] as const).map(d => (
-            <button key={d} onClick={() => setDay(d)}
-              className={`px-4 py-1.5 rounded-md text-sm font-medium ${day === d ? "bg-white shadow text-emerald-700" : "text-slate-500"}`}>{d}일차</button>
+            <button key={d} onClick={() => setDay(d)} aria-pressed={day === d}>{d}일차</button>
           ))}
         </div>
         <span className="text-sm text-slate-500">버스 <strong className="text-slate-800">{dayBuses.length}</strong>대 · 총 탑승 <strong className="text-emerald-700">{totalHeadcount}</strong>명</span>
@@ -340,7 +339,7 @@ export default function BusesView({ retreatId, buses, groups, students, particip
       )}
 
       {dayBuses.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">🚌</div><p>{day}일차 등록된 호차가 없습니다.</p></div>
+        <div className="card empty-note"><p>{day}일차 등록된 호차가 없습니다.</p></div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           {dayBuses.map(b => {
