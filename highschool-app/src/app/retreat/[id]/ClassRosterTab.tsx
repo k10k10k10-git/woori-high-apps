@@ -618,7 +618,7 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
 
       {participants.length === 0 && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm text-yellow-700 mb-4">
-          ⚠ 참가자 명단 탭에서 구글시트 동기화를 먼저 해주세요.
+          참가자 명단 탭에서 응답 시트 동기화를 먼저 해주세요.
         </div>
       )}
 
