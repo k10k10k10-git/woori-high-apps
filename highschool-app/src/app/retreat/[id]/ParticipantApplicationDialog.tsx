@@ -5,7 +5,7 @@ import OverlayShell from "@/components/OverlayShell";
 import {
   formatApplicationMobileInput, GENDERS, GRADES, PARTS, type ApplicationStudentDetails,
 } from "@/features/retreatApplication/application";
-import { getUnmatchedApplicationEdit, saveUnmatchedApplicationEdit, type UnmatchedApplicationEdit } from "@/lib/db";
+import { getParticipantApplicationEdit, saveParticipantApplicationEdit, type ParticipantApplicationEdit } from "@/lib/db";
 
 type Props = {
   retreatId: string;
@@ -16,15 +16,15 @@ type Props = {
   onSaved: (matched: boolean) => void;
 };
 
-export default function UnmatchedApplicationDialog({ retreatId, year, participantKey, formId, onClose, onSaved }: Props) {
-  const [edit, setEdit] = useState<UnmatchedApplicationEdit>();
+export default function ParticipantApplicationDialog({ retreatId, year, participantKey, formId, onClose, onSaved }: Props) {
+  const [edit, setEdit] = useState<ParticipantApplicationEdit>();
   const [draft, setDraft] = useState<ApplicationStudentDetails>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    void getUnmatchedApplicationEdit(retreatId, participantKey, formId).then(result => {
+    void getParticipantApplicationEdit(retreatId, participantKey, formId).then(result => {
       if (!active) return;
       setEdit(result);
       setDraft(result.original);
@@ -45,7 +45,7 @@ export default function UnmatchedApplicationDialog({ retreatId, year, participan
     setSaving(true);
     setError("");
     try {
-      onSaved(await saveUnmatchedApplicationEdit(retreatId, year, edit, draft));
+      onSaved(await saveParticipantApplicationEdit(retreatId, year, edit, draft));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "수정한 정보를 저장하지 못했습니다.");
     } finally {
@@ -54,9 +54,9 @@ export default function UnmatchedApplicationDialog({ retreatId, year, participan
   }
 
   return (
-    <OverlayShell label="미매칭 신청 정보 수정" onClose={() => { if (!saving) onClose(); }}
+    <OverlayShell label="신청 정보 수정" onClose={() => { if (!saving) onClose(); }}
       closeOnBackdrop={!saving} panelClassName="card w-full max-w-md max-h-[90vh] overflow-y-auto p-5">
-      <h2 className="mb-2 text-lg font-semibold">미매칭 신청 정보 수정</h2>
+      <h2 className="mb-2 text-lg font-semibold">신청 정보 수정</h2>
       {!draft && !error && <p role="status">원본 응답을 확인하고 있습니다.</p>}
       <form onSubmit={save} className="space-y-4">
         {draft && <fieldset className="space-y-3" disabled={saving}>

@@ -3,7 +3,12 @@ import { useEffect, useState, useMemo } from "react";
 import { ArrowsClockwise, CloudArrowDown, Database, ShieldCheck } from "@phosphor-icons/react";
 import { Retreat, Participant, Student, SyncDuplicateGroup } from "@/lib/types";
 import { fetchSheetParticipants } from "@/lib/sheetsParser";
-import { getApplicationResponse, getApplicationResponseParticipants, getRetreatStudentsByYear, subscribeToRetreatStudentsByYear, saveParticipants, getParticipants, getParticipantsWithContacts, subscribeToParticipants, subscribeToParticipantsWithContacts, backupParticipants, subscribeToCellColors, getSyncDuplicates, updateParticipant, applyRematch, getParticipantsBackups, restoreParticipantsBackup, sameImportedApplication } from "@/lib/db";
+import {
+  applyRematch, backupParticipants, getApplicationResponse, getApplicationResponseParticipants, getParticipants,
+  getParticipantsBackups, getParticipantsWithContacts, getRetreatStudentsByYear, getSyncDuplicates, hasDifferentContact,
+  restoreParticipantsBackup, sameImportedApplication, saveParticipants, subscribeToCellColors, subscribeToParticipants,
+  subscribeToParticipantsWithContacts, subscribeToRetreatStudentsByYear, updateParticipant,
+} from "@/lib/db";
 import { findStudent, normalizeName, stripSuffix } from "@/lib/studentMatcher";
 import { LATE_REGISTRANT_COLORS } from "@/lib/constants";
 import { buildRematchPlan, buildSheetSyncPlan, type ParticipantBulkPlan } from "@/lib/participantSyncPreview";
@@ -13,7 +18,7 @@ import { useIsDesktop } from "@/lib/useIsDesktop";
 import DuplicateApplicationsSection from "./DuplicateApplicationsSection";
 import BackupRestoreButton from "./BackupRestoreButton";
 import ParticipantSyncDialog from "./ParticipantSyncDialog";
-import UnmatchedApplicationDialog from "./UnmatchedApplicationDialog";
+import ParticipantApplicationDialog from "./ParticipantApplicationDialog";
 import { participantsFromApplicationResponses, type RetreatResponseSource } from "@/features/retreatApplication/responses";
 import { useRetreatCanEdit } from "@/features/portal/RetreatEditContext";
 
@@ -49,13 +54,15 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
   const [preview, setPreview] = useState<{ plan: ParticipantBulkPlan; sheet?: string; applicationSnapshot?: string } | null>(null);
   const [applicationEdit, setApplicationEdit] = useState<{ key: string; formId: string }>();
   const applicationFormId = responseSource.kind === "application" ? responseSource.sheet.id : undefined;
+  const editableFormId = canEdit ? applicationFormId : undefined;
+  const withContacts = isDesktop || !!editableFormId;
   const sheetKey = responseSource.kind === "application" ? responseSource.sheet.id
     : responseSource.kind === "google" ? JSON.stringify([responseSource.sheetId, responseSource.sheetGid]) : undefined;
   const bulkPlan = preview?.plan.kind === "sheet" && preview.sheet !== sheetKey ? null : preview?.plan;
 
-  const [desktopLayout, setDesktopLayout] = useState(isDesktop);
-  if (desktopLayout !== isDesktop) {
-    setDesktopLayout(isDesktop);
+  const [loadingContacts, setLoadingContacts] = useState(withContacts);
+  if (loadingContacts !== withContacts) {
+    setLoadingContacts(withContacts);
     setLoading(true);
     setError("");
   }
@@ -63,7 +70,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
   useEffect(() => {
     let active = true;
     void Promise.all([
-      isDesktop ? getParticipantsWithContacts(retreat.id) : getParticipants(retreat.id),
+      withContacts ? getParticipantsWithContacts(retreat.id) : getParticipants(retreat.id),
       getRetreatStudentsByYear(retreat.id, retreat.year),
       // 중복 후보는 retreatsPrivate에 있어 조회 전용 역할(스탭팀장·이가드팀)에게는 닫혀 있다.
       // 보조 정보라 실패해도 명단 자체는 보여야 한다 — 여기서 삼키고 빈 목록으로 진행한다.
@@ -92,7 +99,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
     }).finally(() => {
       if (active) setLoading(false);
     });
-    const subscribeParticipants = isDesktop ? subscribeToParticipantsWithContacts : subscribeToParticipants;
+    const subscribeParticipants = withContacts ? subscribeToParticipantsWithContacts : subscribeToParticipants;
     const unsubParticipants = subscribeParticipants(retreat.id, setParticipants,
       e => setError(prev => prev || `참가자 구독 실패: ${e.message}`));
     const unsubStudents = subscribeToRetreatStudentsByYear(retreat.id, retreat.year, setStudents,
@@ -100,7 +107,11 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
     const unsubColors = subscribeToCellColors(retreat.id, setCellColorsState,
       e => setError(prev => prev || `구독 실패: ${e.message}`));
     return () => { active = false; unsubParticipants(); unsubStudents(); unsubColors(); };
-  }, [isDesktop, retreat.id, retreat.year]);
+  }, [withContacts, retreat.id, retreat.year]);
+
+  function openApplicationEdit(key: string) {
+    if (editableFormId) setApplicationEdit({ key, formId: editableFormId });
+  }
 
   async function prepareSheetSync() {
     if (responseSource.kind === "unavailable") {
@@ -248,20 +259,22 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
       const s = students[p.studentId];
       if (!s) return [];
       const pBuNum = p.bu?.includes("1") ? 1 : p.bu?.includes("2") ? 2 : 0;
+      const pNameNorm = stripSuffix(normalizeName(p.name.trim()));
       const diff: string[] = [];
+      if (pNameNorm !== stripSuffix(normalizeName(s.name))) diff.push("이름");
       if (pBuNum && s.buNum && pBuNum !== s.buNum) diff.push("부서");
       if (p.grade && s.grade && p.grade !== s.grade) diff.push("학년");
       if (p.class && s.class && p.class !== s.class) diff.push("반");
+      if (hasDifferentContact(p.phone, s.phone)) diff.push("학생 연락처");
+      if (hasDifferentContact(p.pPhone, s.pPhone)) diff.push("보호자 연락처");
       if (diff.length === 0) return [];
       // 동명이인: 접미사(A/B 등) 제거 후 같은 이름을 가진 모든 DB 학생 목록
-      const pNameNorm = stripSuffix(normalizeName(p.name.trim()));
-      const allMatches = allStudents.filter(st => stripSuffix(normalizeName(st.name)) === pNameNorm);
+      const allMatches = allStudents.filter(st => st.id === s.id || stripSuffix(normalizeName(st.name)) === pNameNorm);
       return [{
         key,
         name: p.name,
         form: { bu: p.bu, grade: p.grade, class: p.class },
-        dbMatched: { bu: s.buNum === 1 ? "1부" : "2부", grade: s.grade, class: s.class },
-        dbAll: allMatches.map(st => ({ bu: st.buNum === 1 ? "1부" : "2부", grade: st.grade, class: st.class })),
+        dbAll: allMatches.map(st => ({ id: st.id, name: st.name, matched: st.id === s.id, bu: st.buNum === 1 ? "1부" : "2부", grade: st.grade, class: st.class })),
         diff,
       }];
     }).sort((a, b) => a.name.localeCompare(b.name, "ko"));
@@ -457,14 +470,14 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
         />
       )}
 
-      {canEdit && applicationEdit && applicationFormId === applicationEdit.formId && (
-        <UnmatchedApplicationDialog key={`${applicationEdit.formId}:${applicationEdit.key}`}
+      {applicationEdit && editableFormId === applicationEdit.formId && (
+        <ParticipantApplicationDialog key={`${applicationEdit.formId}:${applicationEdit.key}`}
           retreatId={retreat.id} year={retreat.year} participantKey={applicationEdit.key} formId={applicationEdit.formId}
           onClose={() => setApplicationEdit(undefined)}
           onSaved={matched => {
             setApplicationEdit(undefined);
             setPreview(null);
-            setError(matched ? "✅ 신청 정보와 응답 시트를 수정하고 출석부 학생을 연결했습니다."
+            setError(matched ? "✅ 신청 정보와 응답 시트를 수정했습니다. 출석부 학생이 연결되어 있습니다."
               : "✅ 신청 정보와 응답 시트를 수정했습니다. 출석부 매칭은 확인이 필요합니다.");
           }}
         />
@@ -483,9 +496,6 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
             {mismatches.length === 0 && unresolvedAmbiguous === 0 && manualMatchedCount === 0 && (
               <span className="ml-2 font-normal text-slate-500 text-xs">이상 없음</span>
             )}
-            {(mismatches.length > 0 || unresolvedAmbiguous > 0) && (
-              <span className="ml-2 font-normal text-orange-500 text-xs">부서·학년·반 오기재 가능성</span>
-            )}
           </span>
           <span className="text-slate-500 text-xs">{showMismatch ? "접기" : "펼치기"}</span>
         </button>
@@ -497,6 +507,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                   <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">신청서 기재</th>
                   <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">출석부 DB (실제)</th>
                   <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">불일치 항목</th>
+                  {editableFormId && <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">수정</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
@@ -508,16 +519,17 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex flex-col gap-1">
-                        {m.dbAll.map((d, i) => {
-                          const isMatched = d.bu === m.dbMatched.bu && d.grade === m.dbMatched.grade && d.class === m.dbMatched.class;
-                          return (
-                            <span key={i} className="tag inline-flex items-center gap-1 tag-yellow">
-                              {isMatched ? "✓ " : ""}{d.bu} {d.grade}학년 {d.class}반
-                            </span>
-                          );
-                        })}
+                        {m.dbAll.map(d => (
+                          <span key={d.id} className="tag inline-flex items-center gap-1 tag-yellow">
+                            {d.matched ? "✓ " : ""}{m.diff.includes("이름") ? `${d.name} · ` : ""}{d.bu} {d.grade}학년 {d.class}반
+                          </span>
+                        ))}
                       </div>
                     </td>
+                    {editableFormId && <td className="px-4 py-2.5 whitespace-nowrap">
+                      <button type="button" className="btn-secondary text-xs" aria-label={`${m.name} 신청 정보 수정`}
+                        disabled={syncing} onClick={() => openApplicationEdit(m.key)}>정보 수정</button>
+                    </td>}
                     <td className="px-4 py-2.5">
                       <div className="flex gap-1 flex-wrap">
                         {m.diff.map(d => (
@@ -537,7 +549,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
             <table className="w-full text-sm border-t border-slate-200">
               <thead>
                 <tr className="table-header">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600" colSpan={canEdit && applicationFormId ? 5 : 4}>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600" colSpan={editableFormId ? 5 : 4}>
                     자동 매칭 불가 {unresolvedAmbiguous}명: 수동 확인 필요
                     {manualMatchedCount > 0 && (
                       <span className="ml-2 text-green-600">· ✓ 수동 매칭 완료 {manualMatchedCount}명</span>
@@ -549,7 +561,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                   <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">신청서 기재</th>
                   <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">출석부 DB 후보</th>
                   <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">사유</th>
-                  {canEdit && applicationFormId && <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">수정</th>}
+                  {editableFormId && <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">수정</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-yellow-50 bg-white">
@@ -594,10 +606,10 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                           </span>
                         )}
                       </td>
-                      {canEdit && applicationFormId && <td className="px-4 py-2.5 whitespace-nowrap">
+                      {editableFormId && <td className="px-4 py-2.5 whitespace-nowrap">
                         {!resolved && <button type="button" className="btn-secondary text-xs"
                           aria-label={`${a.name} 신청 정보 수정`} disabled={syncing}
-                          onClick={() => setApplicationEdit({ key: a.key, formId: applicationFormId })}>정보 수정</button>}
+                          onClick={() => openApplicationEdit(a.key)}>정보 수정</button>}
                       </td>}
                     </tr>
                   );

@@ -16,7 +16,7 @@ vi.mock("@/lib/rtdb", () => ({
 vi.mock("@/features/activityLog/write", () => ({ auditedUpdate: mock.update }));
 vi.mock("./students", () => ({ getRetreatStudentsByYear: mock.students }));
 
-import { getUnmatchedApplicationEdit, saveUnmatchedApplicationEdit } from "./unmatchedApplication";
+import { getParticipantApplicationEdit, hasDifferentContact, saveParticipantApplicationEdit } from "./participantApplication";
 
 const formId = "348714d2-ebfb-454c-b641-5f80ffe68fde";
 const responseId = "348714d2-ebfb-454c-b641-5f80ffe68fdf";
@@ -53,10 +53,10 @@ it("기존 미매칭 명단에서 원본을 찾아 응답과 명단과 비공개
     student: { id: "student", name: original.name, buNum: 1, grade: 2, class: 4, phone: "01000000001" },
     homonym: { id: "homonym", name: original.name, buNum: 1, grade: 2, class: 4, phone: "" },
   });
-  const edit = await getUnmatchedApplicationEdit("camp", "p_0", formId);
+  const edit = await getParticipantApplicationEdit("camp", "p_0", formId);
   expect(edit).toMatchObject({ responseId, original });
   const updated = { ...edit.original, classNo: "4", guardianPhone: "01000000003" };
-  await expect(saveUnmatchedApplicationEdit("camp", 2026, edit, updated)).resolves.toBe(true);
+  await expect(saveParticipantApplicationEdit("camp", 2026, edit, updated)).resolves.toBe(true);
   expect(mock.update).toHaveBeenCalledOnce();
   const patch = mock.update.mock.calls[0][1];
   expect(patch).toMatchObject({
@@ -74,13 +74,13 @@ it("기존 미매칭 명단에서 원본을 찾아 응답과 명단과 비공개
 it("동일한 원본 후보가 둘이면 저장을 막고 원본 ID가 있으면 지정된 행만 수정한다", async () => {
   mock.data.set(sheet, { [responseId]: answer, [otherId]: answer });
   mock.data.set(`${sheet}/${otherId}`, answer);
-  await expect(getUnmatchedApplicationEdit("camp", "p_0", formId)).rejects.toThrow("특정할 수 없습니다");
+  await expect(getParticipantApplicationEdit("camp", "p_0", formId)).rejects.toThrow("특정할 수 없습니다");
   expect(mock.update).not.toHaveBeenCalled();
 
   mock.data.set(contacts, { applicationResponse: { formId, responseId: otherId } });
-  const edit = await getUnmatchedApplicationEdit("camp", "p_0", formId);
+  const edit = await getParticipantApplicationEdit("camp", "p_0", formId);
   expect(edit.responseId).toBe(otherId);
-  await expect(saveUnmatchedApplicationEdit("camp", 2026, edit, { ...edit.original, name: "수정학생" })).resolves.toBe(false);
+  await expect(saveParticipantApplicationEdit("camp", 2026, edit, { ...edit.original, name: "수정학생" })).resolves.toBe(false);
   const patch = mock.update.mock.calls[0][1];
   expect(patch[`${sheet}/${otherId}/name`]).toBe("수정학생");
   expect(patch[`${sheet}/${responseId}/name`]).toBeUndefined();
@@ -88,11 +88,52 @@ it("동일한 원본 후보가 둘이면 저장을 막고 원본 ID가 있으면
 
 it("수정 창을 연 뒤 원본 또는 참가자 키의 학생이 바뀌면 저장하지 않는다", async () => {
   mock.data.set(contacts, { applicationResponse: link });
-  const edit = await getUnmatchedApplicationEdit("camp", "p_0", formId);
+  const edit = await getParticipantApplicationEdit("camp", "p_0", formId);
   mock.data.set(`${sheet}/${responseId}`, { ...answer, guardianPhone: "010-0000-0003" });
-  await expect(saveUnmatchedApplicationEdit("camp", 2026, edit, { ...edit.original, name: "수정학생" })).rejects.toThrow("변경됐습니다");
+  await expect(saveParticipantApplicationEdit("camp", 2026, edit, { ...edit.original, name: "수정학생" })).rejects.toThrow("변경됐습니다");
   mock.data.set(`${sheet}/${responseId}`, answer);
   mock.data.set(roster, { ...participant, name: "다른학생" });
-  await expect(saveUnmatchedApplicationEdit("camp", 2026, edit, { ...edit.original, name: "수정학생" })).rejects.toThrow("변경됐습니다");
+  await expect(saveParticipantApplicationEdit("camp", 2026, edit, { ...edit.original, name: "수정학생" })).rejects.toThrow("변경됐습니다");
   expect(mock.update).not.toHaveBeenCalled();
+});
+
+it("이미 매칭된 명단은 연락처가 바뀐 경우에도 원본 응답을 찾고 학생 연결을 유지한다", async () => {
+  const matched = { ...participant, studentId: "existing-student" };
+  mock.data.set(roster, matched);
+  mock.data.set("retreats/camp/participants", { p_0: matched });
+  mock.data.set(contacts, { phone: "010-0000-0004", pPhone: original.guardianPhone });
+
+  const edit = await getParticipantApplicationEdit("camp", "p_0", formId);
+  expect(edit).toMatchObject({ responseId, original });
+  const corrected = { ...edit.original, classNo: "4", guardianPhone: "010-0000-0003" };
+  await expect(saveParticipantApplicationEdit("camp", 2026, edit, corrected)).resolves.toBe(true);
+  expect(mock.students).not.toHaveBeenCalled();
+  expect(mock.update).toHaveBeenCalledOnce();
+  const patch = mock.update.mock.calls[0][1];
+  expect(patch).toMatchObject({
+    [`${sheet}/${responseId}/classNo`]: "4",
+    [`${sheet}/${responseId}/guardianPhone`]: "010-0000-0003",
+    [`${roster}/class`]: 4,
+    [`${contacts}/pPhone`]: "010-0000-0003",
+  });
+  expect(patch).not.toHaveProperty([`${roster}/studentId`]);
+});
+
+it("편집 중 출석부 연결이 바뀌면 두 곳 모두에 저장을 멈춘다", async () => {
+  const matched = { ...participant, studentId: "original-student" };
+  mock.data.set(roster, matched);
+  mock.data.set(contacts, { applicationResponse: link });
+  const edit = await getParticipantApplicationEdit("camp", "p_0", formId);
+  const rematched = { ...matched, studentId: "another-student" };
+  mock.data.set(roster, rematched);
+  mock.data.set("retreats/camp/participants", { p_0: rematched });
+
+  await expect(saveParticipantApplicationEdit("camp", 2026, edit, { ...edit.original, classNo: "4" })).rejects.toThrow("변경됐습니다");
+  expect(mock.update).not.toHaveBeenCalled();
+});
+
+it("두 연락처가 모두 있고 번호가 다를 때만 불일치로 표시한다", () => {
+  expect(hasDifferentContact("010-0000-0001", "01000000001")).toBe(false);
+  expect(hasDifferentContact(null, "010-0000-0001")).toBe(false);
+  expect(hasDifferentContact("010-0000-0001", "010-0000-0002")).toBe(true);
 });
