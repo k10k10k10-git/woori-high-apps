@@ -10,9 +10,11 @@ type Props = {
   list: ParticipantListItem[];
   mismatchKeys: Set<string>;
   ambiguousKeys: Set<string>;
+  onEdit?: (key: string) => void;
+  editDisabled?: boolean;
 };
 
-export default function RetreatParticipantMobileList({ list, mismatchKeys, ambiguousKeys }: Props) {
+export default function RetreatParticipantMobileList({ list, mismatchKeys, ambiguousKeys, onEdit, editDisabled }: Props) {
   const pageSize = 40;
   const [pickedPage, setPickedPage] = useState(1);
   const currentPage = clampPage(pickedPage, list.length, pageSize);
@@ -52,6 +54,9 @@ export default function RetreatParticipantMobileList({ list, mismatchKeys, ambig
               <div><dt>접수</dt><dd>{participant.registeredAt || "미입력"}</dd></div>
               <div><dt>상태</dt><dd>{hasMismatch ? "정보 불일치" : isAmbiguous ? "매칭 검토" : "확인 완료"}</dd></div>
             </dl>
+            {onEdit && <button type="button" className="btn-secondary btn-sm justify-self-start"
+              aria-label={`${participant.name} 신청 정보 수정`} disabled={editDisabled}
+              onClick={() => onEdit(participant.key)}>정보 수정</button>}
           </article>
         );
       })}

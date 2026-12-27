@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeName, stripSuffix, findStudent, resolveStudentKey } from "./studentMatcher";
+import { normalizeName, stripSuffix, findStudent, rankStudentCandidates, resolveStudentKey } from "./studentMatcher";
 import type { Participant, Student } from "./types";
 
 // ── helpers ──────────────────────────────────────────────────
@@ -35,6 +35,33 @@ function studentsRecord(...list: Student[]): Record<string, Student> {
   for (const s of list) rec[s.id] = s;
   return rec;
 }
+
+describe("출석부 후보 추천", () => {
+  it("이름의 받침 오타를 찾고 전화번호와 같은 반에 우선순위를 준다", () => {
+    const participant = makeParticipant({ name: "김아라", grade: 2, class: 4, phone: "010-1200-0042", pPhone: "010-1200-0080" });
+    const candidates = rankStudentCandidates(participant, [
+      makeStudent({ id: "other-class", name: "김아람", buNum: 1, grade: 2, class: 1, phone: "010-1200-9999" }),
+      makeStudent({ id: "room", name: "김아람", buNum: 1, grade: 2, class: 4, phone: "" }),
+      makeStudent({ id: "phone", name: "김아람", buNum: 2, grade: 2, class: 4, phone: "+82 10-1200-0042" }),
+      makeStudent({ id: "guardian-only", name: "박지웅", buNum: 1, grade: 2, class: 5, pPhone: "010-1200-0080" }),
+      makeStudent({ id: "class-only", name: "조서현", buNum: 1, grade: 2, class: 4 }),
+    ]);
+    expect(candidates.map(item => item.id)).toEqual(["phone", "room", "other-class"]);
+    expect(candidates[0]).toMatchObject({ nameMatch: "similar", studentPhoneMatch: true, sameClass: false });
+    expect(candidates[1]).toMatchObject({ nameMatch: "similar", sameClass: true });
+    expect(candidates[0]).not.toHaveProperty("phone");
+    expect(candidates[0]).not.toHaveProperty("birth");
+  });
+
+  it("같은 반에서 보호자 번호가 확인되면 후보로 포함하고 짧은 번호는 근거로 쓰지 않는다", () => {
+    const participant = makeParticipant({ name: "김아라", phone: "1234", pPhone: "010-1200-0080" });
+    const candidates = rankStudentCandidates(participant, [
+      makeStudent({ id: "invalid-phone", name: "조서현", phone: "1234", class: 2, buNum: 1 }),
+      makeStudent({ id: "guardian", name: "박지웅", pPhone: "01012000080", buNum: 1 }),
+    ]);
+    expect(candidates).toEqual([expect.objectContaining({ id: "guardian", guardianPhoneMatch: true, sameClass: true })]);
+  });
+});
 
 // ── normalizeName ────────────────────────────────────────────
 describe("normalizeName", () => {
