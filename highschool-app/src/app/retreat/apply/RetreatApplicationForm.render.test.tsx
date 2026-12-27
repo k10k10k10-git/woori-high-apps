@@ -31,7 +31,7 @@ it("첫 화면에서 신청 기간, 회비, 입금과 환불 안내가 보인다
   expect(fees.getByRole("heading", { name: "회비 납부 방법" })).toBeVisible();
   expect(fees.getByText("예시 은행 계좌")).toBeVisible();
   expect(fees.getByText("입금자명")).toBeVisible();
-  expect(fees.getByText("111가상학생")).toBeVisible();
+  expect(fees.getByText("111양현서")).toBeVisible();
   expect(fees.getByText(/출발 4일 전\(월요일\)까지 100%/)).toBeVisible();
   expect(fees.getByText(/비용이 부담되는 경우 선생님과 교역자/)).toBeVisible();
   expect(fees.getByRole("link", { name: "010-0000-0000" })).toHaveAttribute("href", "tel:01000000000");
@@ -414,7 +414,7 @@ it.each([
   expect(within(review).queryByText("0000000000000")).not.toBeInTheDocument();
   expect(within(review).getByRole("heading", { name: "회비 납부 방법" })).toBeVisible();
   expect(within(review).getByText("예시 은행 계좌")).toBeVisible();
-  expect(within(review).getByText("111가상학생")).toBeVisible();
+  expect(within(review).getByText("111양현서")).toBeVisible();
   expect(within(review).getByText("111예시학생")).toBeVisible();
   fireEvent.click(within(review).getByRole("checkbox", { name: "신청 정보 수집 및 이용에 동의합니다" }));
   fireEvent.click(within(review).getByRole("button", { name: "제출 미리보기" }));
