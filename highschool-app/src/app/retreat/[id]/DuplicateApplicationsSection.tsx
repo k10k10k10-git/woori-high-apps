@@ -151,9 +151,7 @@ export default function DuplicateApplicationsSection({ duplicates, expanded, isD
       <button type="button" className="flex min-h-12 w-full items-center justify-between gap-3 bg-white px-3 py-3 text-left sm:px-4" onClick={onToggle} aria-expanded={expanded}>
         <span className="min-w-0 text-sm font-semibold text-slate-800">
           중복 신청 {duplicates.length}명
-          {duplicates.length === 0
-            ? <span className="ml-2 text-xs font-normal text-slate-500">중복 없음</span>
-            : <span className="ml-2 text-xs font-normal text-slate-500">확인이 필요한 신청만 펼쳐 봅니다</span>}
+          <span className="ml-2 text-xs font-normal text-slate-500">확인이 필요한 신청만 펼쳐 봅니다</span>
         </span>
         <span className="shrink-0 text-xs font-semibold text-slate-500">{expanded ? "접기" : "펼치기"}</span>
       </button>

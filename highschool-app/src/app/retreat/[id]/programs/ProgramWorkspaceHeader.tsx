@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
+import RetreatHeaderTitle from "../RetreatHeaderTitle";
 import RetreatAreaNav from "@/features/portal/RetreatAreaNav";
 import type { Retreat } from "@/lib/types";
 
@@ -18,12 +18,7 @@ export default function ProgramWorkspaceHeader({ retreat, fieldAllowed, onNaviga
     <header className="workspace-sticky-header workspace-header program-workspace-header">
       <div className="workspace-wrap">
         <div className="program-workspace-title-row">
-          <button type="button" onClick={() => navigate(`/events?retreat=${encodeURIComponent(retreat.id)}`)} className="program-header-back" aria-label="이 수련회 업무 선택으로">
-            <ArrowLeft aria-hidden="true" size={16} weight="bold" />
-            <span>수련회</span>
-          </button>
-          <span className="program-year-badge">{retreat.year}년</span>
-          <h1>{retreat.name}</h1>
+          <RetreatHeaderTitle retreat={retreat} onBack={() => navigate(`/events?retreat=${encodeURIComponent(retreat.id)}`)} />
           <RetreatAreaNav retreatId={retreat.id} current="programs" adminAllowed fieldAllowed={fieldAllowed} onNavigate={navigate} />
         </div>
       </div>

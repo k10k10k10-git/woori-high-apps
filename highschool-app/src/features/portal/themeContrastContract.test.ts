@@ -8,11 +8,12 @@ describe("라이트·다크 공통 대비 계약", () => {
   it("헤더 배지는 배경용 primary-light가 아니라 전용 글자 토큰을 쓴다", () => {
     const files = [
       "src/app/semester/[id]/SemesterClient.tsx",
-      "src/app/retreat/[id]/RetreatPageClient.tsx",
-      "src/app/retreat/[id]/field/IguardClient.tsx",
+      "src/app/retreat/[id]/RetreatHeaderTitle.tsx",
     ];
+    // 수련회 머리글의 연도 배지는 공통 배지(.tag)를 쓴다.
+    expect(source(files[0])).toContain("var(--color-badge-text)");
+    expect(source(files[1])).toContain('"tag tag-gray retreat-year"');
     for (const file of files) {
-      expect(source(file)).toContain("var(--color-badge-text)");
       expect(source(file)).not.toContain('color: "var(--color-primary-light)"');
     }
   });

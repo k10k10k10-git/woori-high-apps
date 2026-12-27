@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
-import { ArrowLeft, GearSix } from "@phosphor-icons/react";
+import { GearSix } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
@@ -13,6 +13,7 @@ import { parseSheetUrl, buildSheetUrl } from "@/lib/sheetsParser";
 import { useUI } from "@/context/UIContext";
 import ParticipantsTab from "./ParticipantsTab";
 import RetreatPrepSummary from "./RetreatPrepSummary";
+import RetreatHeaderTitle from "./RetreatHeaderTitle";
 import RetreatAreaNav from "@/features/portal/RetreatAreaNav";
 import { canAccessArea, canEditArea, canSeeSensitiveRetreat } from "@/features/portal/accessPolicy";
 import { RetreatEditProvider } from "@/features/portal/RetreatEditContext";
@@ -269,18 +270,7 @@ function RetreatPageContent() {
 
             {/* 타이틀 */}
             <div className="pt-2 sm:pt-3 pb-1.5 sm:pb-2 flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0 md:flex-nowrap">
-              <button
-                onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)}
-                className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 transition hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)] sm:text-xs"
-                aria-label="수련회 업무 선택으로 돌아가기"
-              >
-                <ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={14} /> 업무 선택
-              </button>
-              <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[length:var(--role-meta)] sm:text-xs font-semibold shrink-0"
-                style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>
-                {retreat.year}년
-              </span>
-              <h1 className="font-bold text-white text-xs sm:text-base truncate min-w-0 max-md:flex-1">{retreat.name}</h1>
+              <RetreatHeaderTitle retreat={retreat} onBack={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)} />
               <RetreatAreaNav retreatId={id} current="admin" adminAllowed fieldAllowed={canAccessArea("retreat-field", roles)} />
                {!showApplication && canEditAdmin && <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
                  <button

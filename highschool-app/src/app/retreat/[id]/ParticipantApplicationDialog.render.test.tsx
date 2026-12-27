@@ -86,7 +86,7 @@ it.each([false, true])("출석부와 일치하는 학생도 전체 명단에서 
     responseSource={{ kind: "application", sheet: { id: "form", title: "가상 신청서" } }}
   />);
 
-  expect(await screen.findByText("이상 없음")).toBeVisible();
+  expect(await screen.findByText(/출석부 불일치·매칭 불가 없음/)).toBeVisible();
   fireEvent.click(await screen.findByRole("button", { name: "가상학생 신청 정보 수정" }));
   const dialog = within(screen.getByRole("dialog", { name: "신청 정보 수정" }));
   expect(await dialog.findByDisplayValue(original.name)).toBeVisible();

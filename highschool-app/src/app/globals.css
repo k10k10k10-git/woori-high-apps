@@ -1443,6 +1443,7 @@ a.calendar-entry:hover p { color: var(--color-primary); }
 /* 업무 화면의 두 번째 헤더는 전역 내비게이션과 경쟁하지 않게 낮춘다. */
 
 .workspace-header h1 { font-size: var(--role-card); font-weight: var(--role-strong);}
+.retreat-group-tabs { margin-inline: -8px; }
 @media (min-width: 641px) { :is(.retreat-group-tabs, .field-group-tabs) { margin-inline: -12px; } }
 
 /* Public landing */
@@ -1528,10 +1529,7 @@ a.calendar-entry:hover p { color: var(--color-primary); }
 .cue-timeline-card.is-current { box-shadow: inset 3px 0 var(--color-primary); }
 
 @media (max-width: 640px) {
-  .iguard-workspace-header .field-title-row { min-height: 50px; padding-block: 5px; }
-  .iguard-workspace-header .field-header-back { min-width: 38px; padding-inline: 7px; }
-  .iguard-workspace-header .field-header-back span { display: none; }
-  .iguard-workspace-header h1 { font-size: var(--role-sub); }
+  .iguard-workspace-header .field-title-row { padding-block: 4px 8px; }
   .field-group-tabs { width: 100%; gap: 0; }
   .iguard-workspace-header .workspace-group-tab { flex: 1 0 0; padding-inline: 8px; text-align: center; }
   .field-execution-main { padding-top: 12px; padding-bottom: 8px; }

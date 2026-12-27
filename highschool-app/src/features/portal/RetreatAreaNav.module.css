@@ -17,6 +17,7 @@
 .link:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
 .link[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); }
 .link[aria-current="page"] svg { color: inherit; }
+.lock { display: none; }
 .permissionLabel { color: inherit; font-size: var(--role-meta); font-weight: var(--role-strong); }
 
 .surface { flex-wrap: wrap; gap: 6px; overflow: visible; }
@@ -34,10 +35,12 @@
 .surface .permissionLabel { color: var(--color-text-primary); }
 
 @media (max-width: 767px) {
-  /* 휴대폰에서는 제목 옆에 끼우지 않고 아래 한 줄을 통째로 쓴다. */
-  .nav { width: 100%; order: 1; flex-wrap: wrap; overflow: visible; }
-  .nav.surface { order: 0; }
-  .link { padding-inline: 8px; font-size: var(--role-meta); }
+  /* 휴대폰에서는 제목 아래 한 줄을 통째로 쓰고, 옅은 면 위의 세 칸(.segment와 같은 모양)으로 고른다. */
+  .nav:not(.surface) { display: grid; width: 100%; order: 1; grid-template-columns: 1fr 1.25fr 1.5fr; gap: 2px; overflow: visible; border-radius: var(--role-radius-control); background: var(--role-fill); padding: 2px; }
+  .nav:not(.surface) .link { min-height: 40px; min-width: 0; justify-content: center; gap: 4px; border: 1px solid transparent; border-radius: var(--role-radius-cell); padding-inline: 2px; }
+  .nav:not(.surface) .link > svg:first-child, .nav:not(.surface) .permissionLabel { display: none; }
+  .nav:not(.surface) .lock { display: block; flex: none; }
+  .nav:not(.surface) .link[aria-current="page"] { border-color: var(--color-control-border); background: var(--color-surface); color: var(--color-text-primary); }
 }
 
 .nav.choices { display: grid; width: 100%; gap: 0; padding: 8px 24px; }

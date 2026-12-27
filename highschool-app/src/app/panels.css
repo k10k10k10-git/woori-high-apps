@@ -138,6 +138,38 @@ li + li > .row-item::before { position: absolute; inset: 0 8px auto; border-top:
 
 /* 접기·펼치기 화살표는 글자(▲▼) 대신 이 모양 하나만 쓴다. */
 .caret { display: inline-block; width: 7px; height: 7px; margin: 0 2px 0 4px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: translateY(-3px) rotate(45deg); }
-.caret[data-open="true"] { transform: translateY(1px) rotate(225deg); }
+.caret[data-open="true"],
+details[open] > summary > .caret { transform: translateY(1px) rotate(225deg); }
+
+/* 작업 단추 줄: 저장 상태, 묶음 메뉴, 초록 단추 하나 */
+.tool-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tool-save { padding-inline: 4px; font-size: var(--role-meta); font-weight: var(--role-strong); }
+.tool-menu { position: relative; }
+.tool-menu > summary { display: flex; min-height: 36px; align-items: center; gap: 2px; border-radius: var(--role-radius-control); background: var(--role-fill); padding: 0 12px; cursor: pointer; font-size: var(--role-sub); font-weight: var(--role-strong); list-style: none; }
+.tool-menu > summary::-webkit-details-marker { display: none; }
+.tool-menu > summary:hover { background: var(--role-fill-hover); }
+.tool-menu > summary:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.tool-menu > div { position: absolute; z-index: 15; top: calc(100% + 4px); right: 0; display: grid; min-width: 184px; border: 1px solid var(--color-border); border-radius: var(--role-radius-box); background: var(--color-surface); padding: 6px; box-shadow: var(--shadow-lg); }
+.tool-menu > div button { width: 100%; min-height: 40px; justify-content: flex-start; background: transparent; }
+.tool-menu > div .text-red-600 { color: var(--color-danger); }
+.tool-menu > div button:not(:disabled):hover { background: var(--color-surface-hover); }
+
+/* 수련회 세 머리글(행정·프로그램·현장)이 함께 쓰는 돌아가기와 이름 */
+.retreat-back { display: inline-flex; min-height: 40px; flex: none; align-items: center; gap: 6px; border-radius: var(--role-radius-control); padding: 0 8px; margin-left: -8px; color: var(--color-text-secondary); font-size: var(--role-meta); }
+.retreat-back:hover { background: var(--role-fill); color: var(--color-text-primary); }
+.retreat-year { flex: none; }
+.retreat-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .tool-bar { width: 100%; }
+  .tool-save { width: 100%; padding: 0; }
+  .tool-menu > summary { min-height: 44px; }
+  .tool-menu > div { right: auto; left: 0; }
+  .tool-menu > div button { min-height: 44px; }
+  .tool-bar > button { margin-left: auto; }
+  .retreat-back { width: 44px; min-height: 44px; justify-content: center; margin-left: -12px; }
+  .retreat-back span, .retreat-year { display: none; }
+  .retreat-title { flex: 1; }
+}
 
 .home-verse { display: block; }

@@ -119,44 +119,48 @@ export default function RoomAutoAssignPanel({
   return (
     <section className="panel">
       <button type="button" className="w-full flex items-center justify-between text-left"
-        onClick={() => setOpen(value => !value)}>
+        aria-expanded={open} onClick={() => setOpen(value => !value)}>
         <span>
           <span className="font-bold text-slate-800">자동 방배정</span>
           <span className="ml-2 text-xs text-slate-400">고정 규칙 · 30회 최적화</span>
         </span>
-        <span className="text-xs text-slate-400">{open ? "접기" : "열기"}</span>
+        <span className="text-xs text-slate-400">{open ? "접기" : "펼치기"} <span className="caret" data-open={open} aria-hidden="true" /></span>
       </button>
 
       {open && (
         <div className="mt-4 space-y-4">
-          <div className="grid lg:grid-cols-[1fr_22rem] gap-4">
+          <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
             <div className="text-sm text-slate-600 leading-6">
-            <p className="font-semibold text-slate-700 mb-1">항상 적용되는 하드 규칙</p>
-            <p>✓ 같은 반 학생끼리 배정, 반이 사용하는 모든 방은 같은 건물·같은 정원</p>
-            <p>✓ 모든 반 담당 교사는 반드시 자기 반 학생이 있는 방에 함께 배정</p>
-            <p>✓ 방 정원 초과 금지, 학생·교사·교역자·외부인원 전원 배정</p>
-            <p>✓ 교역자 전용 방 · 음향 전용 방 · 의료 1인 전용 방</p>
-            <p>✓ 선복귀·후발대 포함, 숙박하지 않는 당일참석과 신청취소 학생 제외</p>
-            <p>✓ 학생·반 담당 교사의 방을 먼저 결정하고, 일반 교사와 포함된 스탭은 남는 자리에만 배정</p>
-            <p>✓ 30개 방 프로필 조합을 비교해 빈 침상과 사용 방이 가장 적은 유효 결과 선택</p>
-            <p className="mt-2 text-slate-400">현재 대상: 방 {roomCount}개 · 학생 {studentCount}명 · 성인 {targetAdultCount}명</p>
+              <p>현재 대상: 방 {roomCount}개 · 학생 {studentCount}명 · 성인 {targetAdultCount}명</p>
+              <label className="flex cursor-pointer items-start gap-2 py-1">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4"
+                  checked={settings.includeStaff}
+                  onChange={event => setSettings(prev => ({ ...prev, includeStaff: event.target.checked }))}
+                />
+                <span>
+                  <span className="block text-sm font-medium text-slate-700">스탭 배정 포함</span>
+                  <span className="block text-[length:var(--role-meta)] text-slate-400">
+                    끄면 일반 스탭 {staffCount}명만 자동 방배정에서 제외합니다. 교역자·음향·의료는 유지됩니다.
+                  </span>
+                </span>
+              </label>
+              <details className="mt-2">
+                <summary className="flex min-h-9 cursor-pointer list-none items-center font-semibold text-slate-700">항상 적용되는 규칙 7가지 <span className="caret" aria-hidden="true" /></summary>
+                <ul className="mt-1 list-disc pl-5">
+                  <li>같은 반 학생끼리 배정, 반이 사용하는 모든 방은 같은 건물·같은 정원</li>
+                  <li>모든 반 담당 교사는 반드시 자기 반 학생이 있는 방에 함께 배정</li>
+                  <li>방 정원 초과 금지, 학생·교사·교역자·외부인원 전원 배정</li>
+                  <li>교역자 전용 방 · 음향 전용 방 · 의료 1인 전용 방</li>
+                  <li>선복귀·후발대 포함, 숙박하지 않는 당일참석과 신청취소 학생 제외</li>
+                  <li>학생·반 담당 교사의 방을 먼저 결정하고, 일반 교사와 포함된 스탭은 남는 자리에만 배정</li>
+                  <li>30개 방 프로필 조합을 비교해 빈 침상과 사용 방이 가장 적은 유효 결과 선택</li>
+                </ul>
+              </details>
             </div>
 
             <div className="space-y-3">
-            <label className="flex cursor-pointer items-start gap-2 py-1">
-              <input
-                type="checkbox"
-                className="mt-0.5 h-4 w-4"
-                checked={settings.includeStaff}
-                onChange={event => setSettings(prev => ({ ...prev, includeStaff: event.target.checked }))}
-              />
-              <span>
-                <span className="block text-sm font-medium text-slate-700">스탭 배정 포함</span>
-                <span className="block text-[length:var(--role-meta)] text-slate-400">
-                  끄면 일반 스탭 {staffCount}명만 자동 방배정에서 제외합니다. 교역자·음향·의료는 유지됩니다.
-                </span>
-              </span>
-            </label>
             <div className="grid grid-cols-[1fr_5rem_8.5rem] gap-2 items-center">
               <label className="text-sm font-medium text-slate-700">외부 음향 총원</label>
               <input className="input text-sm" type="number" min={0} value={settings.audioCount}
@@ -218,7 +222,7 @@ export default function RoomAutoAssignPanel({
                 </select>
               </label>
               <button type="button" className="btn-secondary justify-center" disabled={!selectedClassKey || !selectedRoomId}
-                onClick={addClassPin}>＋ 고정</button>
+                onClick={addClassPin}>고정</button>
             </div>
             <p className="mt-2 text-[length:var(--role-meta)] text-slate-500">
               선택한 방을 해당 반의 기준 방으로 반드시 사용합니다. 같은 방을 여러 반에 지정하면 동일 성별이며 학생+반교사 합계가 정원 안에 드는 반끼리 합방합니다. 한 반만 지정한 방은 정원을 넘으면 같은 건물·같은 정원의 방을 추가합니다. 고정 후 위의 설정 저장을 눌러주세요.

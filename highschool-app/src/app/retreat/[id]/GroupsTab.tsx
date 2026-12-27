@@ -10,6 +10,7 @@ import BackupRestoreButton from "./BackupRestoreButton";
 import { useUI } from "@/context/UIContext";
 import { loadXlsx, saveWorkbook, printAsPDF, exportAsJPG, escapeHtml } from "@/lib/exportUtils";
 import ExportButton from "./ExportButton";
+import ToolMenu from "./ToolMenu";
 import AutoAssignPanel from "./AutoAssignPanel";
 import { AutoAssignScope, mergeAutoAssignedGroups } from "./autoAssignUtils";
 import { findLateRegistrantIds, findUnassignedStudentIds, excludeAssignedStudents } from "@/lib/assignmentBoard";
@@ -745,41 +746,42 @@ export default function GroupsTab({ retreat }: Props) {
           <span className="text-[length:var(--role-meta)] text-green-500 flex items-center gap-0.5">
             <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span>실시간
           </span>
-          <span className={`text-xs font-medium px-2 sm:hidden ${saving ? "text-blue-500" : isDirty ? "text-amber-500" : "text-green-500"}`}>
-            {saving ? "저장 중..." : isDirty ? "편집 중..." : "✓ 저장됨"}
-          </span>
         </div>
-        <div className="flex flex-wrap gap-1.5 sm:gap-2">
-          <button
-            onClick={async () => {
-              const cancelled = new Set(Object.entries(cellColors).filter(([,c]) => c === "red").map(([k]) => k));
-              if (!cancelled.size) return toast("신청취소 처리된 학생이 없습니다.", "warning");
-              const n = groups.reduce((s, g) => s + (g.studentIds||[]).filter(id => cancelled.has(id)).length, 0);
-              if (!n) return toast("조편성에 신청취소자가 없습니다.", "warning");
-              if (!await uiConfirm(`신청취소 학생 ${n}명을 모든 조에서 제거하시겠습니까?`)) return;
-              setGroups(prev => {
-                const updated = prev.map(g => ({ ...g, studentIds: (g.studentIds||[]).filter(id => !cancelled.has(id)) }));
-                setUnassigned(excludeAssignedStudents(participantIds, updated, cancelled));
-                return updated;
-              });
-              markDirty();
-            }}
-            disabled={groups.length === 0}
-            className="btn-secondary btn-sm text-red-600"
-          >취소자 제거</button>
-          <ExportButton kind="xlsx" onClick={exportGroupsXLSX} disabled={groups.length === 0} />
-          <ExportButton kind="pdf" onClick={exportGroupsPDF} disabled={groups.length === 0} />
-          <ExportButton kind="jpg" onClick={exportGroupsJPG} disabled={groups.length === 0} />
-          <BackupRestoreButton label="조편성" loadBackups={() => getGroupsBackups(retreat.id)} restore={key => restoreGroupsBackup(retreat.id, key)} />
-          <button
-            onClick={removeAllGroups}
-            disabled={groups.length === 0 || saving}
-            className="btn-secondary btn-sm text-red-600"
-          >조 전체 삭제</button>
-          <button onClick={() => setShowAddGroup(true)} className="btn-secondary btn-sm">＋ 조 추가</button>
-          <span className={`text-xs font-medium px-2 hidden sm:inline ${saving ? "text-blue-500" : isDirty ? "text-amber-500" : "text-green-500"}`}>
+        <div className="tool-bar">
+          <span className={`tool-save ${saving ? "text-blue-500" : isDirty ? "text-amber-500" : "text-green-500"}`}>
             {saving ? "저장 중..." : isDirty ? "편집 중..." : "✓ 저장됨"}
           </span>
+          <ToolMenu label="내보내기">
+            <ExportButton kind="xlsx" onClick={exportGroupsXLSX} disabled={groups.length === 0} />
+            <ExportButton kind="pdf" onClick={exportGroupsPDF} disabled={groups.length === 0} />
+            <ExportButton kind="jpg" onClick={exportGroupsJPG} disabled={groups.length === 0} />
+          </ToolMenu>
+          <ToolMenu label="정리·복구">
+            <BackupRestoreButton label="조편성" loadBackups={() => getGroupsBackups(retreat.id)} restore={key => restoreGroupsBackup(retreat.id, key)} />
+            <button
+              onClick={async () => {
+                const cancelled = new Set(Object.entries(cellColors).filter(([,c]) => c === "red").map(([k]) => k));
+                if (!cancelled.size) return toast("신청취소 처리된 학생이 없습니다.", "warning");
+                const n = groups.reduce((s, g) => s + (g.studentIds||[]).filter(id => cancelled.has(id)).length, 0);
+                if (!n) return toast("조편성에 신청취소자가 없습니다.", "warning");
+                if (!await uiConfirm(`신청취소 학생 ${n}명을 모든 조에서 제거하시겠습니까?`)) return;
+                setGroups(prev => {
+                  const updated = prev.map(g => ({ ...g, studentIds: (g.studentIds||[]).filter(id => !cancelled.has(id)) }));
+                  setUnassigned(excludeAssignedStudents(participantIds, updated, cancelled));
+                  return updated;
+                });
+                markDirty();
+              }}
+              disabled={groups.length === 0}
+              className="btn-secondary btn-sm text-red-600"
+            >취소자 제거</button>
+            <button
+              onClick={removeAllGroups}
+              disabled={groups.length === 0 || saving}
+              className="btn-secondary btn-sm text-red-600"
+            >조 전체 삭제</button>
+          </ToolMenu>
+          <button onClick={() => setShowAddGroup(true)} className="btn-primary btn-sm">조 추가</button>
         </div>
       </div>
 

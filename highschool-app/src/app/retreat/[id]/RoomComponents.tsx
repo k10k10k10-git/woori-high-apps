@@ -165,7 +165,7 @@ export function RoomCard({ room, students, cellColors, studentCandidateIds, allT
   const teachers = useMemo(() => room.teachers || [], [room.teachers]);
   const activeStudentCount = totalCount - cancelledCount;
   const occupancy = activeStudentCount + teachers.length;
-  const isFull = occupancy >= room.capacity;
+  const overBy = occupancy - room.capacity;
   const normalizedQuery = searchQuery.trim().toLocaleLowerCase("ko-KR");
   const searchResults = useMemo(() => {
     if (!normalizedQuery) return [];
@@ -219,7 +219,7 @@ export function RoomCard({ room, students, cellColors, studentCandidateIds, allT
 
   return (
     <div
-      className={`card p-3 border-2 ${isFull ? "border-orange-200" : "border-transparent"}`}
+      className="card p-3"
       onDragOver={e => e.preventDefault()}
       onDrop={onDrop}
     >
@@ -229,8 +229,9 @@ export function RoomCard({ room, students, cellColors, studentCandidateIds, allT
           <span className={`tag ${room.type === "남" ? "tag-blue" : "tag-red"} ml-1.5 text-[length:var(--role-meta)]`}>{room.type}</span>
         </div>
         <div className="flex items-center gap-1">
-          <span className={`text-xs font-medium ${isFull ? "text-orange-500" : "text-slate-400"}`}>
-            {occupancy}/{room.capacity}
+          {/* 정원이 딱 찬 방은 정상이다. 넘친 방만 색으로 알린다. */}
+          <span className={`text-xs font-medium tabular-nums ${overBy > 0 ? "text-orange-500" : overBy === 0 ? "text-slate-700" : "text-slate-400"}`}>
+            {occupancy}/{room.capacity}{overBy > 0 && ` · ${overBy}명 초과`}
           </span>
           <button
             onClick={() => editing ? closeEditing() : setEditing(true)}

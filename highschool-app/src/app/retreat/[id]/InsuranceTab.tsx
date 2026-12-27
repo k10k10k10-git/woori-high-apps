@@ -6,6 +6,7 @@ import { Cancellation, Retreat, TeacherAttendance } from "@/lib/types";
 import { subscribeToApplicationResponses, subscribeToCancellations, subscribeToTeachers, subscribeToTeacherIdNumbers, updateTeacherIdNumber } from "@/lib/db";
 import { loadXlsx, saveWorkbook, printAsPDF, exportAsJPG, escapeHtml } from "@/lib/exportUtils";
 import ExportButton from "./ExportButton";
+import ToolMenu from "./ToolMenu";
 import { fetchSheetCSV } from "@/lib/sheetsParser";
 import { useUI } from "@/context/UIContext";
 import type { RetreatResponseSource } from "@/features/retreatApplication/responses";
@@ -285,9 +286,11 @@ export default function InsuranceTab({ retreat, responseSource }: Props) {
           {responseSource.kind === "unavailable" && <p className="text-xs text-slate-500 mt-0.5">{responseSource.message}</p>}
         </div>
         <div className="flex gap-2">
-          <ExportButton kind="xlsx" onClick={exportXLSX} disabled={allInsured.length === 0} />
-          <ExportButton kind="pdf" onClick={exportPDF} disabled={allInsured.length === 0} />
-          <ExportButton kind="jpg" onClick={exportJPG} disabled={allInsured.length === 0} />
+          <ToolMenu label="내보내기">
+            <ExportButton kind="xlsx" onClick={exportXLSX} disabled={allInsured.length === 0} />
+            <ExportButton kind="pdf" onClick={exportPDF} disabled={allInsured.length === 0} />
+            <ExportButton kind="jpg" onClick={exportJPG} disabled={allInsured.length === 0} />
+          </ToolMenu>
           <button disabled={responseSource.kind === "unavailable"} onClick={() => setSheetRefreshGeneration((value) => value + 1)} className="btn-secondary text-xs"><ArrowsClockwise aria-hidden="true" size={15} />시트 새로고침</button>
         </div>
       </div>

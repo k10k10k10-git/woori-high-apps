@@ -20,6 +20,7 @@ import {
   stripRosterSuffix,
 } from "./classRosterModel";
 import ExportButton from "./ExportButton";
+import ToolMenu from "./ToolMenu";
 import { X } from "@phosphor-icons/react";
 
 type BuTab = "1부" | "2부";
@@ -580,9 +581,11 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
           ))}
         </div>
         <div className="flex gap-2 ml-auto">
-          <ExportButton kind="xlsx" onClick={exportRosterXLSX} disabled={visibleClasses.length === 0} />
-          <ExportButton kind="pdf" onClick={exportRosterPDF} disabled={visibleClasses.length === 0} />
-          <ExportButton kind="jpg" onClick={exportRosterJPG} disabled={visibleClasses.length === 0} />
+          <ToolMenu label="내보내기">
+            <ExportButton kind="xlsx" onClick={exportRosterXLSX} disabled={visibleClasses.length === 0} />
+            <ExportButton kind="pdf" onClick={exportRosterPDF} disabled={visibleClasses.length === 0} />
+            <ExportButton kind="jpg" onClick={exportRosterJPG} disabled={visibleClasses.length === 0} />
+          </ToolMenu>
         </div>
       </div>
 
