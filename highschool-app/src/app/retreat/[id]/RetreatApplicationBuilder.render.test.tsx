@@ -2,13 +2,20 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UIProvider } from "@/context/UIContext";
-import { eventFields, paymentAccountField, formResponsesPath, retreatFormsPath, retreatFormPath } from "@/features/retreatApplication/forms";
+import { eventFields, paymentAccountField, formResponsesPath, retreatFormsPath, retreatFormPath, retreatInsuranceNumberPath } from "@/features/retreatApplication/forms";
 import RetreatApplicationBuilder from "./RetreatApplicationBuilder";
 
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
 const mock = vi.hoisted(() => ({ listen: vi.fn(), transaction: vi.fn(), update: vi.fn() }));
 vi.mock("@/lib/firebase", () => ({ db: {} }));
-vi.mock("@/lib/rtdb", () => ({ onValue: mock.listen, ref: (_db: unknown, path: string) => path }));
+vi.mock("@/lib/rtdb", () => ({
+  onValue: mock.listen,
+  ref: (_db: unknown, path: string) => path,
+  get: async (path: string) => {
+    expect(path).toBe(retreatInsuranceNumberPath("sample"));
+    return { val: () => true };
+  },
+}));
 vi.mock("@/features/activityLog/write", () => ({ auditedRunTransaction: mock.transaction, auditedUpdate: mock.update }));
 
 const initialForm = {
@@ -112,6 +119,7 @@ it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범�
       retreatName: "2027 고등부 겨울수련회", title: "Do you love me?", titleAccent: "love me?", titleAccentColor: "#2856ba",
       dates: "2027-01-30~2027-02-02", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
       secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
+      insuranceNumberEnabled: true,
     }),
   ));
   await waitFor(() => expect(screen.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("시작일 ~ 종료일"));

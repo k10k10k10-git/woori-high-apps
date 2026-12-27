@@ -164,12 +164,13 @@ function RetreatInfo({ account, contact, details }: { account?: string; contact?
   );
 }
 
-export default function RetreatApplicationForm({ intake, contact, paymentAccount, details, insuranceKey }: {
+export default function RetreatApplicationForm({ intake, contact, paymentAccount, details, insuranceKey, insuranceUnavailable }: {
   intake: Intake;
   contact?: Contact;
   paymentAccount?: string;
   details?: PublishedRetreatFormDetails;
   insuranceKey?: InsurancePublicKey;
+  insuranceUnavailable?: boolean;
 }) {
   const event = details ?? retreatApplication;
   const eventName = details ? details.retreatName : retreatApplication.title;
@@ -443,9 +444,13 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
               </div>}
 
               {screen === 1 && <div className={styles.fields}>
-                <Choices id="insurance" label="여행자보험" values={DECISIONS} labels={insuranceChoices} value={draft.insurance}
+                <Choices id="insurance" label="여행자보험"
+                  values={insuranceUnavailable ? ["no"] : DECISIONS} labels={insuranceUnavailable ? [insuranceChoices[1]] : insuranceChoices} value={draft.insurance}
                   onChange={(value) => change("insurance", value)} error={errors.insurance} />
-                {draft.insurance === "yes" && <>
+                {insuranceUnavailable && <p className={styles.notice}>
+                  현재 보험 번호를 받을 수 없습니다. ‘신청하지 않습니다’를 선택하면 수련회 신청을 계속할 수 있습니다.
+                </p>}
+                {draft.insurance === "yes" && !insuranceUnavailable && <>
                   <div className={styles.field}>
                     <label htmlFor="insurance-number">주민등록번호{intake && !insuranceKey
                       ? <span className={styles.optional}> 예시 입력</span>

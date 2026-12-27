@@ -199,17 +199,24 @@ it.each([
 
 const baseInsuranceKey = { spki: "synthetic", keyId: "a".repeat(64), retainedUntil: "2027-01-31T14:59:59.000Z" };
 
-function openEncryptedInsuranceStep(insuranceKey: insuranceCrypto.InsurancePublicKey) {
+function openPublishedInsuranceStep({ insuranceKey, insuranceUnavailable }: {
+  insuranceKey?: insuranceCrypto.InsurancePublicKey;
+  insuranceUnavailable?: boolean;
+}) {
   vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
-  render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }} insuranceKey={insuranceKey} />);
+  render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }}
+    insuranceKey={insuranceKey} insuranceUnavailable={insuranceUnavailable} />);
   fireEvent.click(screen.getByRole("button", { name: "신청서 작성하기" }));
   fillStudentInformation();
   fireEvent.click(screen.getByRole("checkbox", { name: "학생 휴대전화 없음" }));
   fireEvent.change(screen.getByRole("textbox", { name: "보호자 연락처" }), { target: { value: "01000000000" } });
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  return within(screen.getByRole("form", { name: "보험·기타" }));
+}
 
-  fireEvent.click(screen.getByRole("radio", { name: "신청합니다" }));
-  const insurance = within(screen.getByRole("form", { name: "보험·기타" }));
+function openEncryptedInsuranceStep(insuranceKey: insuranceCrypto.InsurancePublicKey) {
+  const insurance = openPublishedInsuranceStep({ insuranceKey });
+  fireEvent.click(insurance.getByRole("radio", { name: "신청합니다" }));
   return {
     number: insurance.getByRole("textbox", { name: "주민등록번호" }),
     agree: insurance.getByRole("radio", { name: "동의합니다." }),
@@ -217,6 +224,15 @@ function openEncryptedInsuranceStep(insuranceKey: insuranceCrypto.InsurancePubli
     next: insurance.getByRole("button", { name: "다음" }),
   };
 }
+
+it("보험 번호를 받을 수 없는 신규 양식은 보험 미신청으로 다음 단계에 갈 수 있다", () => {
+  const insurance = openPublishedInsuranceStep({ insuranceUnavailable: true });
+  expect(insurance.queryByRole("radio", { name: "신청합니다" })).not.toBeInTheDocument();
+  expect(insurance.queryByRole("textbox", { name: /주민등록번호/ })).not.toBeInTheDocument();
+  fireEvent.click(insurance.getByRole("radio", { name: "신청하지 않습니다" }));
+  fireEvent.click(insurance.getByRole("button", { name: "다음" }));
+  expect(screen.getByRole("button", { name: "신청서 제출" })).toBeVisible();
+});
 
 it.each([
   { order: "동의부터", insurer: undefined, consentFirst: true },

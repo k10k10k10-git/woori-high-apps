@@ -66,6 +66,7 @@ describe("온라인 수련회 신청 접수", () => {
     storage.set(formPath, form);
     authenticate.mockReset();
     vi.stubEnv("RETREAT_INSURANCE_ENABLED", undefined);
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", undefined);
     vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", undefined);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-07-10T09:00:00+09:00"));
@@ -152,6 +153,56 @@ describe("온라인 수련회 신청 접수", () => {
     expect((await submit(answers, "https://other.example")).status).toBe(403);
     expect((await submit({ ...answers, notes: "가".repeat(4000) })).status).toBe(413);
     expect(storage.size).toBe(1);
+  });
+
+  it("신규 수련회의 여러 신청서에서 개별 승인 ID 없이 종료일까지 보험 번호를 접수한다", async () => {
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    vi.stubEnv("RETREAT_INSURANCE_ENABLED", "true");
+    vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    expect(await getPublishedForm("sample", formId)).not.toHaveProperty("insuranceRetainedUntil");
+    expect(insuranceSettings("sample", formId)).toBeNull();
+
+    const automaticForm = { ...form, dates: "2026-07-24~2026-07-26", insuranceNumberEnabled: true };
+    const selected = { ...answers, insurance: "yes" };
+    const example = "000000-0000000";
+    for (const target of [formId, otherFormId]) {
+      storage.set(`retreatsPrivate/sample/applicationForms/${target}`, automaticForm);
+      const published = await getPublishedForm("sample", target);
+      expect(published?.insuranceRetainedUntil).toBe("2026-07-26T14:59:59.999Z");
+      const settings = insuranceSettings("sample", target, published?.insuranceRetainedUntil);
+      expect(settings?.publicKey.retainedUntil).toBe(published?.insuranceRetainedUntil);
+      const insurance = await encryptInsuranceNumber(example, settings!.publicKey, { retreatId: "sample", formId: target, id });
+      expect((await submit(selected, undefined, target)).status).toBe(400);
+      expect((await submit(selected, undefined, target, { insurance })).status).toBe(201);
+      const saved = storage.get(`retreatsPrivate/sample/applicationResponses/${target}/${id}`);
+      expect(saved).toMatchObject({ encryptedInsurance: { ...insurance, consentedAt: Date.now() } });
+      expect(JSON.stringify(saved)).not.toContain(example);
+    }
+
+    const reveal = () => exportInsurance(new Request("https://app.example/api/retreat-applications/insurance-export", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer synthetic-token" },
+      body: JSON.stringify({ retreatId: "sample", formId: otherFormId, id }),
+    }));
+    authenticate.mockResolvedValue({ uid: "pastor", roles: { semester: "none", retreat: "pastor" } });
+    expect((await reveal()).status).toBe(403);
+    authenticate.mockResolvedValue({ uid: "retreat-admin", roles: { semester: "none", retreat: "adminTeam" } });
+    vi.setSystemTime(new Date("2026-07-26T23:59:58+09:00"));
+    expect(await (await reveal()).json()).toEqual({ number: example });
+    vi.setSystemTime(new Date("2026-07-27T00:00:00+09:00"));
+    expect((await reveal()).status).toBe(403);
+    expect((await submit(selected, undefined, otherFormId)).status).toBe(403);
+  });
+
+  it("신규 신청서에서 암호화 설정이나 종료일을 확인할 수 없으면 보험 미신청 응답만 받는다", async () => {
+    const selected = { ...answers, insurance: "yes" };
+    storage.set(formPath, { ...form, dates: "2026-07-24~2026-07-26", insuranceNumberEnabled: true });
+    expect((await submit(selected)).status).toBe(403);
+    storage.set(formPath, { ...form, dates: "일정 미정", insuranceNumberEnabled: true });
+    expect((await getPublishedForm("sample", formId))?.insuranceRetainedUntil).toBeNull();
+    expect((await submit(selected)).status).toBe(403);
+    expect((await submit()).status).toBe(201);
+    expect(storage.get(responsePath)).not.toHaveProperty("encryptedInsurance");
   });
 
   it("승인된 신청서에서 동의한 암호문만 저장하고 수련회 행정팀에만 복호화한 번호를 준다", async () => {
