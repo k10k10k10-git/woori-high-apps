@@ -1,12 +1,21 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as insuranceCrypto from "@/features/retreatApplication/insuranceCrypto";
 import RetreatApplicationPage from "./page";
 import RetreatApplicationForm from "./RetreatApplicationForm";
 
+beforeEach(() => {
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(private readonly notify: (entries: { intersectionRatio: number }[]) => void) {}
+    observe() { this.notify([{ intersectionRatio: 1 }]); }
+    disconnect() {}
+  });
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -31,9 +40,42 @@ it("첫 화면에서 신청 기간, 회비, 입금과 환불 안내가 보인다
 it("첫 화면에서 포스터 없이 신청서를 시작할 수 있다", () => {
   render(<RetreatApplicationForm intake={null} />);
 
-  expect(screen.queryByRole("figure", { name: "여름수련회 포스터" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "수련회 포스터" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "신청서 미리보기" })).toBeVisible();
   expect(screen.getByRole("link", { name: "모바일로 보기" })).toHaveAttribute("href", "/retreat/apply?view=mobile");
+});
+
+it("포스터를 안내보다 위에 표시하고 안내 끝에서만 신청 버튼을 보여준다", () => {
+  let intersect: (ratio: number) => void = () => {};
+  const scroll = vi.fn();
+  vi.stubGlobal("IntersectionObserver", class {
+    constructor(notify: (entries: { intersectionRatio: number }[]) => void) {
+      intersect = ratio => notify([{ intersectionRatio: ratio }]);
+    }
+    observe(marker: HTMLElement) { marker.scrollIntoView = scroll; }
+    disconnect() {}
+  });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }} posterSrc="/test-poster.png" details={{
+    title: "마스터 플랜", titleAccent: "플랜", scripture: "가상 성구", dates: "1월 31일",
+    venue: "가상 장소", address: "가상 주소", paymentSchedule: "1월 30일까지 입금", paymentAccount: "가상 계좌",
+  }} />);
+
+  const poster = screen.getByRole("img", { name: "수련회 포스터" });
+  const title = screen.getByRole("heading", { level: 1, name: "마스터 플랜" });
+  expect(poster).toHaveAttribute("src", "/test-poster.png");
+  expect(poster.nextElementSibling).toContainElement(title);
+  expect(title).toHaveAttribute("data-korean-title");
+  expect(title.querySelector("strong")).toHaveTextContent("플랜");
+  expect(screen.getByText(/출발 4일 전\(월요일\)까지 100% 환불/)).toBeVisible();
+  expect(screen.getByText(/양현서 목사/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "수련회 안내 끝으로 이동" }));
+  expect(scroll).toHaveBeenCalledWith({ block: "end", behavior: "smooth" });
+  act(() => intersect(0.5));
+  expect(screen.queryByRole("button", { name: "신청서 작성하기" })).not.toBeInTheDocument();
+  act(() => intersect(1));
+  expect(screen.getByRole("button", { name: "신청서 작성하기" })).toBeVisible();
+  expect(screen.queryByText("신청서를 작성한 뒤 회비를 입금해 주세요.")).not.toBeInTheDocument();
 });
 
 it("생성한 신청서는 목업의 여름수련회 정보 대신 작성한 내용을 보여준다", () => {
@@ -246,6 +288,8 @@ it.each([
   const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber").mockResolvedValue(envelope);
   const { number, agree, decline, next } = openEncryptedInsuranceStep(insuranceKey);
   expect(number).toBeEnabled();
+  expect(number).toHaveAccessibleDescription("번호 13자리를 입력하고 동의 여부를 선택해 주세요. 하이픈은 자동으로 들어갑니다.");
+  expect(screen.getByRole("textbox", { name: /기타 사항/ })).toHaveAccessibleDescription("행정팀이 알아야 할 정보를 적어주세요.");
   expect(agree).toBeEnabled();
   expect(decline).toBeEnabled();
   const notice = screen.getByText(/일괄 제출합니다/);

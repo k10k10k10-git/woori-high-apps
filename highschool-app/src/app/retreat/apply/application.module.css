@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "NanumSquareRound";
+  src: url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+  unicode-range: U+1100-11FF, U+3130-318F, U+A960-A97F, U+AC00-D7FF;
+}
+
 .page {
   --paper: #ffffff;
   --ink: #1d2e27;
@@ -31,7 +39,7 @@
   padding-inline: 26px;
 }
 
-.column[data-screen="intro"] { padding-bottom: 64px; }
+.column[data-screen="intro"] { padding-bottom: 24px; }
 
 :global(html):has(.column:not([data-screen="intro"])),
 :global(body):has(.column:not([data-screen="intro"])) {
@@ -95,6 +103,14 @@
   border-bottom: 1px solid var(--rule);
 }
 
+.poster:not([hidden]) {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 22px;
+  border-radius: var(--role-radius-box);
+}
+
 .eventName {
   margin: 0 0 9px;
   color: var(--accent);
@@ -114,6 +130,13 @@
 }
 
 .heroTitle strong { color: var(--accent); font-weight: inherit; }
+
+.heroTitle[data-korean-title] {
+  font-family: "NanumSquareRound", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+}
 
 .verse {
   margin: 23px 0 0;
@@ -192,6 +215,30 @@
 .primary:not(:disabled):hover { background: var(--accent-hover); }
 .secondary:not(:disabled):hover { background: var(--tint); }
 .primary:disabled, .secondary:disabled { opacity: 0.68; cursor: wait; }
+
+.guideEnd { height: calc(80px + env(safe-area-inset-bottom, 0px)); }
+
+.startActions {
+  position: fixed;
+  z-index: 1;
+  inset-inline: 0;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  justify-content: center;
+  width: min(calc(100% - 52px), 620px);
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.startActions button { pointer-events: auto; }
+
+.guideArrow {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
 
 .page :is(button, summary, input, select, textarea):focus-visible,
 .choice input:focus-visible + span {
@@ -427,8 +474,6 @@ select.control {
     padding-inline: var(--mobile-gutter);
   }
 
-  .column[data-screen="intro"] { padding-bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); }
-
   .column[data-screen="form"] {
     display: flex;
     min-height: 100svh;
@@ -453,15 +498,14 @@ select.control {
   .facts dd { font-size: var(--role-body); }
   .feeInfo { margin-top: 0; }
 
-  .startActions, .actions {
+  .startActions { width: calc(100% - 2 * var(--mobile-gutter)); }
+
+  .actions {
     z-index: 1;
     padding: 10px var(--mobile-gutter) calc(10px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--rule);
     background: var(--paper);
   }
-
-  .startActions { position: fixed; inset-inline: 0; bottom: 0; }
-  .startActions .preview { margin-top: 6px; }
 
   .returnLink { align-self: flex-start; margin-top: 6px; }
   .formHeading { padding-block: 5px 13px; }

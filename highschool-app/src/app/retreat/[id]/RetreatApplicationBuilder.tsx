@@ -2,17 +2,18 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { onValue, ref } from "@/lib/rtdb";
 import { changeRetreatApplicationForm, saveRetreatApplicationForm } from "@/lib/db";
 import { useUI } from "@/context/UIContext";
 import RetreatApplicationDatePicker from "./RetreatApplicationDatePicker";
 import RetreatApplicationResponses from "./RetreatApplicationResponses";
 import {
-  defaultTitleAccentColor, eventFields, formLink, isApplicationId, paymentAccountField, readEditedFormDetails, readFormDetails,
+  defaultTitleAccentColor, eventFields, formLink, isApplicationId, isPosterId, paymentAccountField, readEditedFormDetails, readFormDetails,
   readPublishedFormDetails, readTitleAccent, registrationPeriodFields, registrationRounds, retreatFormsPath, retreatNameField, titleAccentField,
   type PublishedRetreatFormDetails,
 } from "@/features/retreatApplication/forms";
+import { maxPosterBytes, posterTypes, retreatPosterUrl } from "@/features/retreatApplication/poster";
 
 type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; createdAt?: number };
 type FormList = Record<string, Omit<SavedForm, "id">>;
@@ -31,6 +32,27 @@ function formFieldError(values: Record<string, unknown>) {
     return "강조할 문구는 제목에 들어 있는 부분을 그대로 입력해 주세요.";
   }
   return "신청서의 모든 필수 항목을 제한 길이 안에서 작성해 주세요.";
+}
+
+class PosterUploadError extends Error {}
+
+async function uploadPoster(retreatId: string, formId: string, file: File) {
+  if (!posterTypes.some(type => type === file.type) || file.size === 0 || file.size > maxPosterBytes) {
+    throw new PosterUploadError("4MB 이하의 JPG, PNG, WEBP 파일을 첨부해 주세요.");
+  }
+  const user = auth.currentUser;
+  if (!user) throw new PosterUploadError("다시 로그인한 뒤 포스터를 첨부해 주세요.");
+  try {
+    const token = await user.getIdToken();
+    const response = await fetch(retreatPosterUrl(retreatId, formId), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": file.type },
+      body: file,
+    });
+    const result = response.ok ? await response.json() : null;
+    if (isPosterId(result?.posterId)) return result.posterId;
+  } catch { /* 아래에서 포스터 업로드 실패를 안내한다. */ }
+  throw new PosterUploadError("포스터를 첨부하지 못했습니다. 이미지 파일을 확인하고 다시 시도해 주세요.");
 }
 
 function ApplicationFields({ details, retreatName }: { details?: PublishedRetreatFormDetails; retreatName: string }) {
@@ -59,6 +81,19 @@ function ApplicationFields({ details, retreatName }: { details?: PublishedRetrea
               defaultValue={defaults[key]} placeholder={placeholders[key]} />}
       </label>;
     })}
+    <div className="space-y-2">
+      <label className="block space-y-2">
+        <span className="block text-[19px] font-semibold">포스터 이미지 <small className="text-slate-500">선택</small></span>
+        <input className="input block" type="file" name="poster" accept={posterTypes.join(",")} />
+      </label>
+      <p className="text-sm text-slate-500">JPG, PNG, WEBP · 4MB 이하 · 공유 신청서 안내 위에 표시됩니다.</p>
+      {details?.posterId && <>
+        <p className="text-sm">포스터가 첨부되어 있습니다. 새 파일을 선택하면 교체됩니다.</p>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="removePoster" /> 기존 포스터 삭제
+        </label>
+      </>}
+    </div>
     <fieldset className="space-y-4">
       <legend className="text-[19px] font-semibold">입금 및 회비</legend>
       {previous && <div className="space-y-2 rounded-lg bg-[var(--color-surface-hover)] p-3 text-sm">
@@ -131,6 +166,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     event.preventDefault();
     if (running.current || status !== "ready") return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    const poster = (event.currentTarget.elements.namedItem("poster") as HTMLInputElement).files?.[0];
     const details = readFormDetails(values);
     if (!details) {
       setError(formFieldError(values));
@@ -142,13 +178,14 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     setError("");
     setMessage("");
     try {
+      const posterId = poster ? await uploadPoster(retreatId, id, poster) : undefined;
       // 저장 확인을 받지 못했더라도 같은 ID로 재시도한다.
-      await saveRetreatApplicationForm(retreatId, id, details);
+      await saveRetreatApplicationForm(retreatId, id, { ...details, posterId });
       pendingId.current = null;
       setCreateVersion(version => version + 1);
       setMessage("신청서를 만들었습니다. 링크를 참가자에게 공유할 수 있습니다.");
-    } catch {
-      setError("신청서를 만들지 못했습니다. 입력 내용을 그대로 두고 다시 시도해 주세요.");
+    } catch (error) {
+      setError(error instanceof PosterUploadError ? error.message : "신청서를 만들지 못했습니다. 입력 내용을 그대로 두고 다시 시도해 주세요.");
     } finally {
       running.current = false;
       setOperation(undefined);
@@ -171,6 +208,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     event.preventDefault();
     if (!editing || running.current || status !== "ready") return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    const poster = (event.currentTarget.elements.namedItem("poster") as HTMLInputElement).files?.[0];
     const details = readEditedFormDetails(values, editing.original);
     if (!details) {
       setError(formFieldError(values));
@@ -181,15 +219,17 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     setError("");
     setMessage("");
     try {
-      const saved = await changeRetreatApplicationForm(retreatId, editing.id, { original: editing.original, details });
+      const posterId = poster ? await uploadPoster(retreatId, editing.id, poster)
+        : values.removePoster ? undefined : editing.original.posterId;
+      const saved = await changeRetreatApplicationForm(retreatId, editing.id, { original: editing.original, details: { ...details, posterId } });
       if (!saved) {
         setError("다른 곳에서 신청서가 변경되었거나 삭제되었습니다. 최신 내용을 확인해 주세요.");
         return;
       }
       setEditing(undefined);
       setMessage("신청서 내용을 수정했습니다.");
-    } catch {
-      setError("수정 내용을 저장하지 못했습니다. 다시 시도해 주세요.");
+    } catch (error) {
+      setError(error instanceof PosterUploadError ? error.message : "수정 내용을 저장하지 못했습니다. 다시 시도해 주세요.");
     } finally {
       running.current = false;
       setOperation(undefined);

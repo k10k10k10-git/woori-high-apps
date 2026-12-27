@@ -41,7 +41,7 @@ export function subscribeToApplicationResponses(retreatId: string, formId: strin
 }
 
 export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
-  await update(ref(db, retreatFormPath(retreatId, formId)), { ...details, createdAt: Date.now(), open: true });
+  await update(ref(db, retreatFormPath(retreatId, formId)), { ...details, posterId: details.posterId ?? null, createdAt: Date.now(), open: true });
 }
 
 export async function changeRetreatApplicationForm(
@@ -60,7 +60,9 @@ export async function changeRetreatApplicationForm(
     const saved = JSON.stringify(details);
     if (saved === JSON.stringify(change.details)) return form;
     if (saved !== JSON.stringify(change.original)) return undefined;
-    return { ...form, ...change.details };
+    const updated = { ...form, ...change.details };
+    if (!change.details.posterId) delete updated.posterId;
+    return updated;
   }, { applyLocally: false });
   return result.committed;
 }
