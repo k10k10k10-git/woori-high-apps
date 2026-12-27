@@ -5,13 +5,19 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   mounted: [] as string[],
   subscribe: vi.fn(), router: { push: vi.fn(), prefetch: vi.fn() }, user: { uid: "admin" }, retryRoles: vi.fn(), roleError: false, roles: { semester: "superAdmin", retreat: "superAdmin" }, query: "",
+  subscribeSheetId: vi.fn(), subscribeSheets: vi.fn(), saveSheet: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router, useParams: () => ({ id: "retreat-fixture" }), useSearchParams: () => new URLSearchParams(mocks.query) }));
 vi.mock("next/dynamic", () => ({ default: (load: () => unknown) => () => { mocks.mounted.push(String(load)); return null; } }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: mocks.user, loading: false, roleError: mocks.roleError, retryRoles: mocks.retryRoles, roles: mocks.roles }) }));
 vi.mock("@/context/UIContext", () => ({ useUI: () => ({ toast: vi.fn() }) }));
 vi.mock("@/features/portal/useRetreatPinGate", () => ({ useRetreatPinGate: () => ({ lock: null, unlocked: true, lockError: null, markUnlocked: vi.fn() }) }));
-vi.mock("@/lib/db", () => ({ subscribeToRetreat: mocks.subscribe, updateRetreat: vi.fn() }));
+vi.mock("@/lib/db", () => ({
+  subscribeToRetreat: mocks.subscribe,
+  subscribeToApplicationResponseSheetId: mocks.subscribeSheetId,
+  subscribeToApplicationResponseSheets: mocks.subscribeSheets,
+  saveRetreatResponseSheet: mocks.saveSheet,
+}));
 vi.mock("@/lib/retreatWorkspaceCache", () => ({ getRetreatWorkspaceSnapshot: () => null, mergeRetreatWorkspaceSnapshot: vi.fn() }));
 vi.mock("./RetreatPrepSummary", () => ({ default: () => null }));
 vi.mock("./ParticipantsTab", () => ({ default: () => null }));
@@ -25,8 +31,27 @@ beforeEach(() => {
   mocks.roleError = false;
   mocks.query = "";
   mocks.subscribe.mockReturnValue(() => {});
+  mocks.subscribeSheetId.mockReturnValue(() => {});
+  mocks.subscribeSheets.mockReturnValue(() => {});
+  mocks.saveSheet.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
+
+it("같은 수련회의 사이트 응답 시트를 URL 없이 선택해 연결한다", async () => {
+  const formId = "348714d2-ebfb-454c-b641-5f80ffe68fde";
+  render(<RetreatPageClient />);
+  act(() => {
+    mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 });
+    mocks.subscribeSheetId.mock.calls[0][1](null);
+    mocks.subscribeSheets.mock.calls[0][1]([{ id: formId, title: "겨울 신청서" }]);
+  });
+  fireEvent.click(screen.getAllByRole("button", { name: "시트 설정 열기" })[0]);
+  const dialog = within(screen.getByRole("dialog", { name: "신청 응답 시트 설정" }));
+  expect(dialog.getByRole("combobox", { name: "신청 응답 시트" })).toHaveValue(formId);
+  expect(dialog.queryByRole("textbox", { name: "신청 응답 시트 URL" })).not.toBeInTheDocument();
+  await act(async () => { fireEvent.click(dialog.getByRole("button", { name: "저장" })); });
+  expect(mocks.saveSheet).toHaveBeenCalledExactlyOnceWith("retreat-fixture", { name: "가상 수련회", sheetId: "", sheetGid: "" }, formId);
+});
 
 it("조회 실패는 기록 없음과 구별하고 같은 화면에서 재시도한다", () => {
   render(<RetreatPageClient />);

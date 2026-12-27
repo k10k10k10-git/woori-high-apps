@@ -14,10 +14,10 @@ function studentIdentity(name: string, bu: string, grade: number, classNumber: n
 }
 
 /** 취소 명단과 부·학년·반·이름이 모두 같은 학생만 보험 명단에서 제외한다. */
-export function excludeCancelledInsuranceStudents(
-  entries: InsuranceStudentEntry[],
+export function excludeCancelledInsuranceStudents<T extends InsuranceStudentEntry>(
+  entries: T[],
   cancellations: Pick<Cancellation, "name" | "bu" | "grade" | "class">[],
-): InsuranceStudentEntry[] {
+): T[] {
   const cancelled = new Set(
     cancellations.map(record => studentIdentity(record.name, record.bu, record.grade, record.class)),
   );

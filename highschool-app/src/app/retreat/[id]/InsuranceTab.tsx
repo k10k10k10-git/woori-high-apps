@@ -1,19 +1,22 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { ArrowsClockwise, ClipboardText, Copy, Eye, EyeSlash, IdentificationCard } from "@phosphor-icons/react";
 import { Cancellation, Retreat, TeacherAttendance } from "@/lib/types";
-import { subscribeToCancellations, subscribeToTeachers, subscribeToTeacherIdNumbers, updateTeacherIdNumber } from "@/lib/db";
+import { subscribeToApplicationResponses, subscribeToCancellations, subscribeToTeachers, subscribeToTeacherIdNumbers, updateTeacherIdNumber } from "@/lib/db";
 import { loadXlsx, saveWorkbook, printAsPDF, exportAsJPG, escapeHtml } from "@/lib/exportUtils";
 import ExportButton from "./ExportButton";
 import { fetchSheetCSV } from "@/lib/sheetsParser";
 import { useUI } from "@/context/UIContext";
+import type { RetreatResponseSource } from "@/features/retreatApplication/responses";
+import RetreatInsuranceExport from "./RetreatInsuranceExport";
 import {
   excludeAbsentInsuranceTeachers,
   excludeCancelledInsuranceStudents,
   InsuranceStudentEntry,
 } from "@/lib/insuranceRoster";
 
-type StudentEntry = InsuranceStudentEntry;
+type StudentEntry = InsuranceStudentEntry & { responseId?: string; insuranceSealed?: boolean };
 
 interface TeacherRow extends TeacherAttendance {
   idDraft: string; // 입력 중인 값
@@ -22,38 +25,52 @@ interface TeacherRow extends TeacherAttendance {
 
 interface Props {
   retreat: Retreat;
+  responseSource: RetreatResponseSource;
 }
 
-export default function InsuranceTab({ retreat }: Props) {
+export default function InsuranceTab({ retreat, responseSource }: Props) {
+  const formId = responseSource.kind === "application" ? responseSource.sheet.id : "";
+  const sheetId = responseSource.kind === "google" ? responseSource.sheetId : "";
+  const sheetGid = responseSource.kind === "google" ? responseSource.sheetGid : "";
   const { toast } = useUI();
   const [sheetStudentEntries, setSheetStudentEntries] = useState<StudentEntry[]>([]);
   const [teachers, setTeachers] = useState<TeacherAttendance[]>([]);
   const [teacherIdNumbers, setTeacherIdNumbers] = useState<Record<string, string>>({});
   const [cancellations, setCancellations] = useState<Cancellation[]>([]);
   const [teacherRows, setTeacherRows] = useState<TeacherRow[]>([]);
-  const [loading, setLoading] = useState(Boolean(retreat.sheetId));
+  const [loading, setLoading] = useState(Boolean(formId || sheetId));
   const [error, setError] = useState("");
   const [showIds, setShowIds] = useState(false);
   const [buFilter, setBuFilter] = useState("전체");
   const [idColName, setIdColName] = useState("");
   const [sheetRefreshGeneration, setSheetRefreshGeneration] = useState(0);
 
-  const sheetRequest = JSON.stringify([retreat.sheetId, retreat.sheetGid, sheetRefreshGeneration]);
+  const sheetRequest = JSON.stringify([formId, sheetId, sheetGid, sheetRefreshGeneration]);
   const [lastSheetRequest, setLastSheetRequest] = useState(sheetRequest);
   if (sheetRequest !== lastSheetRequest) {
     setLastSheetRequest(sheetRequest);
-    setLoading(Boolean(retreat.sheetId));
+    setLoading(Boolean(formId || sheetId));
     setError("");
-    if (!retreat.sheetId) {
-      setSheetStudentEntries([]);
-      setIdColName("");
-    }
+    setSheetStudentEntries([]);
+    setIdColName("");
+    setShowIds(false);
   }
 
   useEffect(() => {
-    if (!retreat.sheetId) return;
+    if (formId) return subscribeToApplicationResponses(retreat.id, formId, rows => {
+      setSheetStudentEntries(rows.filter(row => row.insurance === "yes" && row.consent === true).map(row => ({
+        name: row.name, bu: `${row.part}부`, grade: Number(row.grade), cls: Number(row.classNo),
+        idNumber: "", responseId: row.id, insuranceSealed: row.insuranceSealed,
+      })));
+      setLoading(false);
+    }, () => {
+      setError("신청서에서 보험 응답을 불러오지 못했습니다.");
+      setSheetStudentEntries([]);
+      setLoading(false);
+    });
+    if (!sheetId) return;
     let active = true;
-    void fetchInsuranceFromSheet(retreat.sheetId, retreat.sheetGid).then((result) => {
+    void fetchInsuranceFromSheet(sheetId, sheetGid).then((result) => {
       if (!active) return;
       setSheetStudentEntries(result.entries);
       setIdColName(result.idCol);
@@ -63,7 +80,7 @@ export default function InsuranceTab({ retreat }: Props) {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [retreat.sheetGid, retreat.sheetId, sheetRefreshGeneration]);
+  }, [retreat.id, formId, sheetGid, sheetId, sheetRefreshGeneration]);
 
   useEffect(() => {
     const onError = (error: Error) => setError(error.message);
@@ -120,7 +137,7 @@ export default function InsuranceTab({ retreat }: Props) {
   const teacherInsured = teacherRows.filter(t => t.idNumber?.trim());
 
   // 전체 보험 목록 (교사 + 학생)
-  const allInsured = [
+  const allInsured: (StudentEntry & { type: "교사/스탭" | "학생" })[] = [
     ...teacherInsured.map(t => ({ type: "교사/스탭" as const, name: t.name, bu: t.bu, grade: 0, cls: 0, idNumber: t.idNumber! })),
     ...studentEntries.map(s => ({ type: "학생" as const, ...s })),
   ];
@@ -128,6 +145,8 @@ export default function InsuranceTab({ retreat }: Props) {
   const filteredInsured = buFilter === "전체" ? allInsured
     : buFilter === "교사/스탭" ? allInsured.filter(e => e.type === "교사/스탭")
     : allInsured.filter(e => e.type === "학생" && e.bu === buFilter);
+  const entriesWithNumber = filteredInsured.filter(entry => entry.idNumber);
+  const sealedCount = filteredInsured.filter(entry => entry.insuranceSealed).length;
 
   const filteredTeachers = buFilter === "전체" || buFilter === "교사/스탭"
     ? teacherRows
@@ -188,6 +207,69 @@ export default function InsuranceTab({ retreat }: Props) {
 
   if (loading) return <div className="flex items-center justify-center py-20 text-slate-400">불러오는 중...</div>;
 
+  function renderInsuranceRoster(renderNumber?: (responseId: string) => ReactNode) {
+    return (
+      <div className="card overflow-x-auto">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <span className="flex items-center gap-1.5 font-semibold text-sm text-slate-700"><ClipboardText aria-hidden="true" size={17} />{formId ? "보험 신청자 명단" : "보험 등록 명단"}</span>
+            {entriesWithNumber.length > 0 && <div className="flex gap-2">
+              <button onClick={() => setShowIds(s => !s)} className="btn-secondary text-xs">
+                {showIds ? <><EyeSlash aria-hidden="true" size={15} />주민번호 가리기</> : <><Eye aria-hidden="true" size={15} />주민번호 보기</>}
+              </button>
+              <button onClick={() => {
+                const lines = ["구분\t이름\t부\t학년반\t주민등록번호"];
+                entriesWithNumber.forEach(e => lines.push(`${e.type}\t${e.name}\t${e.bu}\t${e.grade > 0 ? `${e.grade}학년 ${e.cls}반` : "-"}\t${e.idNumber}`));
+                copyToClipboard(lines.join("\n"), `${entriesWithNumber.length}명 복사 완료`);
+              }} className="btn-secondary text-xs"><Copy aria-hidden="true" size={15} />복사</button>
+            </div>}
+          </div>
+          {entriesWithNumber.length > 0 && !showIds && (
+            <div className="px-4 py-2 bg-amber-50 border-b border-amber-100 text-xs text-amber-700">
+              ⚠️ 주민등록번호는 민감 정보입니다. &quot;주민번호 보기&quot;를 눌러야 표시됩니다.
+            </div>
+          )}
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-xs text-slate-500">
+              <tr>
+                <th className="text-left px-4 py-2.5 font-medium">번호</th>
+                <th className="text-left px-4 py-2.5 font-medium">구분</th>
+                <th className="text-left px-4 py-2.5 font-medium">이름</th>
+                <th className="text-left px-4 py-2.5 font-medium">부</th>
+                <th className="text-left px-4 py-2.5 font-medium">학년·반</th>
+                <th className="text-left px-4 py-2.5 font-medium">주민등록번호</th>
+                <th className="px-4 py-2.5 w-10"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredInsured.map((e, i) => (
+                <tr key={e.responseId ?? `${e.type}-${e.name}-${e.bu}-${i}`} className="hover:bg-slate-50">
+                  <td className="px-4 py-2.5 text-slate-400">{i + 1}</td>
+                  <td className="px-4 py-2.5">
+                    <span className={`tag ${e.type === "교사/스탭" ? "tag-purple" : "bg-blue-50 text-blue-700"}`}>{e.type}</span>
+                  </td>
+                  <td className="px-4 py-2.5 font-medium text-slate-800">{e.name}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{e.bu}</td>
+                  <td className="px-4 py-2.5 text-slate-600">{e.grade > 0 ? `${e.grade}학년 ${e.cls}반` : "-"}</td>
+                  <td className="px-4 py-2.5 font-mono text-slate-800">
+                    {e.responseId
+                      ? e.insuranceSealed ? renderNumber?.(e.responseId) ?? "암호화됨" : "미제출"
+                      : showIds ? (e.idNumber || "-") : maskId(e.idNumber)}
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    {e.idNumber && <button onClick={() => copyToClipboard(e.idNumber, `${e.name} 복사 완료`)}
+                      className="text-xs text-slate-400 hover:text-blue-600">복사</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="px-4 py-2.5 border-t border-slate-100 text-right text-xs text-slate-400">
+            총 {filteredInsured.length}명
+          </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* 헤더 */}
@@ -196,12 +278,17 @@ export default function InsuranceTab({ retreat }: Props) {
           <h2 className="text-lg font-bold text-slate-800">여행자 보험</h2>
           <p className="text-xs text-slate-500 mt-0.5">신청취소 학생과 불참 교사·스탭은 자동으로 제외됩니다.</p>
           {idColName && <p className="text-xs text-slate-400 mt-0.5">학생 주민번호 컬럼: <span className="font-mono bg-slate-100 px-1 rounded">{idColName}</span></p>}
+          {responseSource.kind === "application" && <p className="text-xs text-slate-500 mt-0.5">
+            {responseSource.sheet.title} 응답 시트 · 학생 번호 일괄 다운로드는{" "}
+            <Link className="underline" href={`/events/${encodeURIComponent(retreat.id)}/administration?section=application`}>신청서 탭</Link>에서 할 수 있습니다.
+          </p>}
+          {responseSource.kind === "unavailable" && <p className="text-xs text-slate-500 mt-0.5">{responseSource.message}</p>}
         </div>
         <div className="flex gap-2">
           <ExportButton kind="xlsx" onClick={exportXLSX} disabled={allInsured.length === 0} />
           <ExportButton kind="pdf" onClick={exportPDF} disabled={allInsured.length === 0} />
           <ExportButton kind="jpg" onClick={exportJPG} disabled={allInsured.length === 0} />
-          <button onClick={() => setSheetRefreshGeneration((value) => value + 1)} className="btn-secondary text-xs"><ArrowsClockwise aria-hidden="true" size={15} />시트 새로고침</button>
+          <button disabled={responseSource.kind === "unavailable"} onClick={() => setSheetRefreshGeneration((value) => value + 1)} className="btn-secondary text-xs"><ArrowsClockwise aria-hidden="true" size={15} />시트 새로고침</button>
         </div>
       </div>
 
@@ -276,67 +363,9 @@ export default function InsuranceTab({ retreat }: Props) {
         </div>
       )}
 
-      {/* ── 보험 등록 명단 (주민등록번호 입력된 인원) ── */}
-      {filteredInsured.length > 0 && (
-        <div className="card overflow-x-auto">
-          <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 font-semibold text-sm text-slate-700"><ClipboardText aria-hidden="true" size={17} />보험 등록 명단</span>
-            <div className="flex gap-2">
-              <button onClick={() => setShowIds(s => !s)} className="btn-secondary text-xs">
-                {showIds ? <><EyeSlash aria-hidden="true" size={15} />주민번호 가리기</> : <><Eye aria-hidden="true" size={15} />주민번호 보기</>}
-              </button>
-              <button onClick={() => {
-                const lines = ["구분\t이름\t부\t학년반\t주민등록번호"];
-                filteredInsured.forEach(e => lines.push(`${e.type}\t${e.name}\t${e.bu}\t${e.grade > 0 ? `${e.grade}학년 ${e.cls}반` : "-"}\t${e.idNumber}`));
-                copyToClipboard(lines.join("\n"), `${filteredInsured.length}명 복사 완료`);
-              }} className="btn-secondary text-xs"><Copy aria-hidden="true" size={15} />복사</button>
-            </div>
-          </div>
-          {!showIds && (
-            <div className="px-4 py-2 bg-amber-50 border-b border-amber-100 text-xs text-amber-700">
-              ⚠️ 주민등록번호는 민감 정보입니다. &quot;주민번호 보기&quot;를 눌러야 표시됩니다.
-            </div>
-          )}
-          <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500">
-              <tr>
-                <th className="text-left px-4 py-2.5 font-medium">번호</th>
-                <th className="text-left px-4 py-2.5 font-medium">구분</th>
-                <th className="text-left px-4 py-2.5 font-medium">이름</th>
-                <th className="text-left px-4 py-2.5 font-medium">부</th>
-                <th className="text-left px-4 py-2.5 font-medium">학년·반</th>
-                <th className="text-left px-4 py-2.5 font-medium">주민등록번호</th>
-                <th className="px-4 py-2.5 w-10"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredInsured.map((e, i) => (
-                <tr key={`${e.type}-${e.name}-${e.bu}-${i}`} className="hover:bg-slate-50">
-                  <td className="px-4 py-2.5 text-slate-400">{i + 1}</td>
-                  <td className="px-4 py-2.5">
-                    <span className={`tag ${
-                      e.type === "교사/스탭" ? "tag-purple" : "bg-blue-50 text-blue-700"
-                    }`}>{e.type}</span>
-                  </td>
-                  <td className="px-4 py-2.5 font-medium text-slate-800">{e.name}</td>
-                  <td className="px-4 py-2.5 text-slate-600">{e.bu}</td>
-                  <td className="px-4 py-2.5 text-slate-600">{e.grade > 0 ? `${e.grade}학년 ${e.cls}반` : "-"}</td>
-                  <td className="px-4 py-2.5 font-mono text-slate-800">
-                    {showIds ? (e.idNumber || "-") : maskId(e.idNumber)}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <button onClick={() => copyToClipboard(e.idNumber, `${e.name} 복사 완료`)}
-                      className="text-xs text-slate-400 hover:text-blue-600">복사</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="px-4 py-2.5 border-t border-slate-100 text-right text-xs text-slate-400">
-            총 {filteredInsured.length}명
-          </div>
-        </div>
-      )}
+      {filteredInsured.length > 0 && (formId && sealedCount
+        ? <RetreatInsuranceExport retreatId={retreat.id} formId={formId} count={sealedCount} showDownload={false}>{renderInsuranceRoster}</RetreatInsuranceExport>
+        : renderInsuranceRoster())}
     </div>
   );
 }

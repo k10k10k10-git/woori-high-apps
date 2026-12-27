@@ -2,6 +2,8 @@ import { ref, get, push, onChildAdded, onChildRemoved, onValue } from "@/lib/rtd
 import { auditedSet as set, auditedUpdate as update } from "@/features/activityLog/write";
 import { paths as iguardPaths } from "@/features/iguard/lib/paths";
 import { buildStructureClonePayload, type IguardStructureSource } from "@/features/iguard/lib/structureClone";
+import { applicationResponseSheetPath, isApplicationId, retreatFormPath } from "@/features/retreatApplication/forms";
+import { readApplicationResponseSheet } from "@/features/retreatApplication/responses";
 import { db } from "../firebase";
 import { Retreat } from "../types";
 import { paths } from "../paths";
@@ -93,6 +95,18 @@ export async function createRetreat(data: Omit<Retreat, "id">, sourceRetreatId?:
 
 export async function updateRetreat(id: string, data: Partial<Retreat>): Promise<void> {
   await update(ref(db, paths.retreat(id)), stripUndefined(data));
+}
+
+export async function saveRetreatResponseSheet(id: string, settings: Pick<Retreat, "name" | "sheetId" | "sheetGid">, formId: string | null): Promise<void> {
+  if (formId && (!isApplicationId(formId) || !readApplicationResponseSheet(formId, (await get(ref(db, retreatFormPath(id, formId)))).val()))) {
+    throw new Error("이 수련회에 연결할 수 있는 신청서를 선택해 주세요.");
+  }
+  await update(ref(db), {
+    [paths.retreatMetaField(id, "name")]: settings.name,
+    [paths.retreatMetaField(id, "sheetId")]: settings.sheetId,
+    [paths.retreatMetaField(id, "sheetGid")]: settings.sheetGid,
+    [applicationResponseSheetPath(id)]: formId,
+  });
 }
 
 /** 공개 노드와 민감정보 노드를 한 번의 루트 update로 함께 지운다(중간 실패로 고아가 남지 않게). */

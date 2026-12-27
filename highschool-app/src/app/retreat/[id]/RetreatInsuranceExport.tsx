@@ -13,21 +13,21 @@ const endpoint = "/api/retreat-applications/insurance-export";
 type RenderInsuranceNumber = (id: string) => ReactNode;
 type InsuranceContent = (renderNumber?: RenderInsuranceNumber) => ReactNode;
 type NumberView = { id: string; state: "loading" | "failed" } | { id: string; state: "visible"; number: string };
-type InsuranceForm = { retreatId: string; formId: string; children?: InsuranceContent };
+type InsuranceForm = { retreatId: string; formId: string; children?: InsuranceContent; showDownload?: boolean };
 
-export default function RetreatInsuranceExport({ retreatId, formId, count, children }: InsuranceForm & { count: number }) {
+export default function RetreatInsuranceExport({ retreatId, formId, count, children, showDownload }: InsuranceForm & { count: number }) {
   const { user, loading, roleError, roles } = useAuth();
   return <>
     <p className="text-sm">암호화된 보험 번호 {count}건</p>
     {user && !loading && !roleError && canViewRetreatInsuranceNumbers(roles)
-      ? <InsuranceControls key={user.uid + "/" + retreatId + "/" + formId} user={user} retreatId={retreatId} formId={formId}>
+      ? <InsuranceControls key={user.uid + "/" + retreatId + "/" + formId} user={user} retreatId={retreatId} formId={formId} showDownload={showDownload}>
           {children}
         </InsuranceControls>
       : children?.()}
   </>;
 }
 
-function InsuranceControls({ user, retreatId, formId, children }: InsuranceForm & { user: User }) {
+function InsuranceControls({ user, retreatId, formId, children, showDownload = true }: InsuranceForm & { user: User }) {
   const { uiConfirm } = useUI();
   const [allowed, setAllowed] = useState(false);
   const [numberView, setNumberView] = useState<NumberView>();
@@ -144,7 +144,7 @@ function InsuranceControls({ user, retreatId, formId, children }: InsuranceForm 
 
   const verified = allowed && auth.currentUser?.uid === user.uid;
   return <>
-    {verified && <button type="button" className="btn-secondary" disabled={exporting} onClick={() => void exportFile()}>
+    {verified && showDownload && <button type="button" className="btn-secondary" disabled={exporting} onClick={() => void exportFile()}>
       {exporting ? "보험사 제출 파일 준비 중…" : "보험사 제출 파일 받기"}
     </button>}
     {message && <p role="alert" className="text-sm text-red-700">{message}</p>}

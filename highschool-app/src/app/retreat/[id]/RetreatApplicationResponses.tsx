@@ -1,12 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { db } from "@/lib/firebase";
 import { loadXlsx } from "@/lib/exportUtils";
-import { onValue, ref } from "@/lib/rtdb";
-import type { RetreatApplicationRecord } from "@/features/retreatApplication/application";
-import { formResponsesPath, isApplicationId } from "@/features/retreatApplication/forms";
-import { readInsuranceCiphertext, type SavedInsurance } from "@/features/retreatApplication/insuranceCrypto";
+import { subscribeToApplicationResponses } from "@/lib/db/private";
+import type { ApplicationResponse } from "@/features/retreatApplication/responses";
 import RetreatInsuranceExport from "./RetreatInsuranceExport";
 
 const columns = [
@@ -21,10 +18,8 @@ const columns = [
   { label: "정보 수집 동의", width: 16 },
 ] as const;
 const timeFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
-type SavedResponse = Omit<RetreatApplicationRecord, "id"> & { encryptedInsurance?: SavedInsurance };
-type ResponseRow = RetreatApplicationRecord & { insuranceSealed: boolean };
 
-function responseCells(answer: ResponseRow) {
+function responseCells(answer: ApplicationResponse) {
   const group = [
     answer.part && `${answer.part}부`, answer.grade && `${answer.grade}학년`, answer.classNo && `${answer.classNo}반`,
   ].filter(Boolean).join(" ");
@@ -41,24 +36,16 @@ export default function RetreatApplicationResponses({ retreatId, formId, title }
   formId: string;
   title: string;
 }) {
-  const [answers, setAnswers] = useState<ResponseRow[] | "failed" | null>(null);
+  const [answers, setAnswers] = useState<ApplicationResponse[] | "failed" | null>(null);
   const [retry, setRetry] = useState(0);
   const [downloadState, setDownloadState] = useState<"ready" | "working" | "failed">("ready");
   const download = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let active = true;
-    const unsubscribe = onValue(ref(db, formResponsesPath(retreatId, formId)), snapshot => {
+    const unsubscribe = subscribeToApplicationResponses(retreatId, formId, rows => {
       if (!active) return;
-      const rows = Object.entries((snapshot.val() ?? {}) as Record<string, SavedResponse>)
-        .filter(([id, value]) => isApplicationId(id) && typeof value?.name === "string"
-          && Number.isFinite(new Date(value.submittedAt).getTime()))
-        .map(([id, { encryptedInsurance, ...value }]) => ({
-          ...value, id, insuranceSealed: value.insurance === "yes" && value.consent === true
-            && Number.isFinite(encryptedInsurance?.consentedAt) && !!readInsuranceCiphertext(encryptedInsurance),
-        }))
-        .sort((a, b) => b.submittedAt - a.submittedAt || a.id.localeCompare(b.id));
-      setAnswers(rows);
+      setAnswers(rows.sort((a, b) => b.submittedAt - a.submittedAt || a.id.localeCompare(b.id)));
     }, () => {
       if (!active) return;
       download.current?.abort();

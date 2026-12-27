@@ -1,15 +1,15 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), sequence: 0 }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), update: vi.fn(), sequence: 0 }));
 vi.mock("@/lib/rtdb", () => ({
   ref: (_db: unknown, path: string) => path,
   get: mocks.get,
   push: (path: string) => ({ key: `new-${++mocks.sequence}`, parent: path }),
 }));
 vi.mock("@/lib/firebase", () => ({ db: {} }));
-vi.mock("@/features/activityLog/write", () => ({ auditedSet: mocks.set, auditedUpdate: vi.fn() }));
+vi.mock("@/features/activityLog/write", () => ({ auditedSet: mocks.set, auditedUpdate: mocks.update }));
 
-import { createRetreat } from "./retreats";
+import { createRetreat, saveRetreatResponseSheet } from "./retreats";
 
 const retreat = { name: "새 수련회", year: 2027, sheetId: "", sheetGid: "", createdAt: 1, groupCount: 0 };
 
@@ -56,4 +56,24 @@ it("원본에 복제할 구조가 없으면 수련회를 저장하지 않는다"
 
   await expect(createRetreat(retreat, "old")).rejects.toThrow("원본에 복제 가능한 이가드 구조가 없습니다.");
   expect(mocks.set).not.toHaveBeenCalled();
+});
+
+it("같은 수련회의 보관되지 않은 신청서만 연결하고 기존 시트 설정과 함께 저장한다", async () => {
+  const formId = "348714d2-ebfb-454c-b641-5f80ffe68fde";
+  const form = {
+    title: "가상 수련회", scripture: "성구", dates: "2026-12-24", venue: "장소", address: "주소", paymentAccount: "계좌",
+    paymentSchedule: "입금 일정", open: false,
+  };
+  const settings = { name: "새 수련회", sheetId: "legacy", sheetGid: "0" };
+  mocks.get.mockResolvedValueOnce({ val: () => ({ ...form, deleted: true }) }).mockResolvedValueOnce({ val: () => form });
+  await expect(saveRetreatResponseSheet("sample", settings, formId)).rejects.toThrow("연결할 수 있는 신청서");
+  expect(mocks.update).not.toHaveBeenCalled();
+  await saveRetreatResponseSheet("sample", settings, formId);
+  expect(mocks.get).toHaveBeenLastCalledWith(`retreatsPrivate/sample/applicationForms/${formId}`);
+  expect(mocks.update).toHaveBeenCalledExactlyOnceWith(undefined, {
+    "retreats/sample/name": "새 수련회",
+    "retreats/sample/sheetId": "legacy",
+    "retreats/sample/sheetGid": "0",
+    "retreatsPrivate/sample/applicationResponseSheetId": formId,
+  });
 });

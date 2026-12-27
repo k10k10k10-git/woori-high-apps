@@ -12,6 +12,7 @@ import {
 } from "@/lib/db";
 import { loadXlsx, saveWorkbook, rowsToHtmlTable, exportAsJPG } from "@/lib/exportUtils";
 import { fetchSheetCSV } from "@/lib/sheetsParser";
+import type { RetreatResponseSource } from "@/features/retreatApplication/responses";
 import { useUI } from "@/context/UIContext";
 
 // ── 상수 ──────────────────────────────────────────────────────
@@ -66,7 +67,7 @@ async function fetchTshirtFromSheet(sheetId: string, gid: string): Promise<Omit<
 }
 
 // ── 컴포넌트 ──────────────────────────────────────────────────
-export default function TshirtTab({ retreat }: { retreat: Retreat }) {
+export default function TshirtTab({ retreat, responseSource }: { retreat: Retreat; responseSource: RetreatResponseSource }) {
   const { toast, uiConfirm } = useUI();
   const [orders, setOrders]       = useState<TshirtOrder[]>([]);
   const [loading, setLoading]     = useState(true);
@@ -118,14 +119,15 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
 
   // ── 시트 불러오기 ──────────────────────────────────────────
   async function handleImport() {
-    if (!retreat.sheetId) {
-      setImportMsg({ type: "err", text: "응답 시트가 설정되지 않았습니다. 우측 상단의 시트 설정에서 먼저 연결해 주세요." });
+    if (responseSource.kind !== "google") {
+      setImportMsg({ type: "err", text: responseSource.kind === "application"
+        ? "연결한 신청서에는 단체티 응답 항목이 없습니다." : responseSource.message });
       return;
     }
     setImporting(true);
     setImportMsg(null);
     try {
-      const newOrders = await fetchTshirtFromSheet(retreat.sheetId, retreat.sheetGid);
+      const newOrders = await fetchTshirtFromSheet(responseSource.sheetId, responseSource.sheetGid);
       await replaceSheetTshirtOrders(retreat.id, newOrders);
       setImportMsg({ type: "ok", text: `시트에서 ${newOrders.length}명의 신청 데이터를 불러왔습니다.` });
     } catch (e) {
@@ -233,12 +235,14 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-lg font-bold text-slate-800">단체티 신청</h2>
-          <p className="text-xs text-slate-400 mt-0.5">시트에서 불러오거나 직접 추가할 수 있습니다</p>
+          <p className="text-xs text-slate-400 mt-0.5">{responseSource.kind === "application"
+            ? "연결한 신청서에는 단체티 응답 항목이 없습니다. 주문은 직접 추가할 수 있습니다."
+            : "시트에서 불러오거나 직접 추가할 수 있습니다"}</p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={handleImport}
-            disabled={importing}
+            disabled={importing || responseSource.kind === "application"}
             className="btn-secondary text-xs flex items-center gap-1.5"
           >
             {importing ? "불러오는 중..." : "시트에서 불러오기"}
