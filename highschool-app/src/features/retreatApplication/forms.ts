@@ -102,6 +102,5 @@ export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDe
 
 export const retreatFormsPath = (retreatId: string) => `retreatsPrivate/${retreatId}/applicationForms`;
 export const retreatFormPath = (retreatId: string, formId: string) => `${retreatFormsPath(retreatId)}/${formId}`;
-export const applicationResponsesPath = (retreatId: string) => `retreatsPrivate/${retreatId}/applicationResponses`;
-export const formResponsesPath = (retreatId: string, formId: string) => `${applicationResponsesPath(retreatId)}/${formId}`;
+export const formResponsesPath = (retreatId: string, formId: string) => `retreatsPrivate/${retreatId}/applicationResponses/${formId}`;
 export const formLink = (retreatId: string, formId: string) => `/retreat/apply/${encodeURIComponent(retreatId)}/${encodeURIComponent(formId)}`;

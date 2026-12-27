@@ -226,8 +226,11 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
         <strong className="mr-auto">{form.title}</strong>
         {!form.deleted && <Link className="btn-secondary" href={formLink(retreatId, form.id)} prefetch={false}
           target="_blank" rel="noreferrer">신청서 열기</Link>}
-        <button type="button" className="btn-secondary" aria-expanded={selectedId === form.id}
-          onClick={() => setSelectedId(id => id === form.id ? undefined : form.id)}>응답 보기</button>
+        <button type="button" className="btn-secondary" aria-expanded={selectedId === form.id && status === "ready"}
+          aria-controls={selectedId === form.id && status === "ready" ? `application-response-sheet-${form.id}` : undefined}
+          onClick={() => setSelectedId(id => id === form.id ? undefined : form.id)}>
+          {selectedId === form.id ? "응답 시트 닫기" : "응답 시트 보기"}
+        </button>
         {!form.deleted && <>
           <button type="button" className="btn-secondary" disabled={busy || status !== "ready" || !!editing}
             onClick={event => startEdit(form, event.currentTarget)}>수정</button>
@@ -243,27 +246,29 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   const activeForms = forms.filter(form => !form.deleted);
   const deletedForms = forms.filter(form => form.deleted);
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-4 py-6">
-      <h2 className="page-title">수련회 신청서</h2>
-      <p className="text-sm text-slate-500">생성한 링크를 참가자에게 공유하세요. 제출된 응답은 이 화면에서 신청서별로 확인할 수 있습니다.</p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {message && <p role="status" className="text-sm">{message}</p>}
-      {status === "failed" && <button type="button" className="btn-secondary"
-        onClick={() => { setStatus("loading"); setRetry(value => value + 1); }}>신청서 목록 다시 불러오기</button>}
-      {activeForms.length > 0 && <section className="card space-y-3 p-4" aria-label="생성한 신청서">{renderForms(activeForms)}</section>}
-      {deletedForms.length > 0 && <details className="card space-y-3 p-4">
-        <summary className="cursor-pointer font-semibold">삭제한 신청서</summary>
-        {renderForms(deletedForms)}
-      </details>}
+    <main className="mx-auto max-w-6xl space-y-5 px-4 py-6">
+      <div className="mx-auto max-w-3xl space-y-5">
+        <h2 className="page-title">수련회 신청서</h2>
+        <p className="text-sm text-slate-500">생성한 링크를 참가자에게 공유하세요. 각 신청서의 응답은 응답 시트에서 확인할 수 있습니다.</p>
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {message && <p role="status" className="text-sm">{message}</p>}
+        {status === "failed" && <button type="button" className="btn-secondary"
+          onClick={() => { setStatus("loading"); setRetry(value => value + 1); }}>신청서 목록 다시 불러오기</button>}
+        {activeForms.length > 0 && <section className="card space-y-3 p-4" aria-label="생성한 신청서">{renderForms(activeForms)}</section>}
+        {deletedForms.length > 0 && <details className="card space-y-3 p-4">
+          <summary className="cursor-pointer font-semibold">삭제한 신청서</summary>
+          {renderForms(deletedForms)}
+        </details>}
+      </div>
       {selectedForm && status === "ready" && <RetreatApplicationResponses key={selectedForm.id}
         retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />}
-      <form key={createVersion} onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
+      <form key={createVersion} onSubmit={create} className="card mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
         <fieldset disabled={busy || status !== "ready"} className="space-y-4">
           <ApplicationFields retreatName={retreatName} />
           <button type="submit" className="btn-primary">{operation === "create" ? "생성 중…" : "생성"}</button>
         </fieldset>
       </form>
-      {editing && <form ref={editor} onSubmit={save} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 수정">
+      {editing && <form ref={editor} onSubmit={save} className="card mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label="신청서 수정">
         <h3 className="font-semibold">신청서 수정</h3>
         <fieldset disabled={busy || status !== "ready"} className="space-y-4">
           <ApplicationFields details={editing.original} retreatName={retreatName} />

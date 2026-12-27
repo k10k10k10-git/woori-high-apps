@@ -7,21 +7,15 @@ import { getRetreatStudentsByYear, subscribeToRetreatStudentsByYear, savePartici
 import { findStudent, normalizeName, stripSuffix } from "@/lib/studentMatcher";
 import { LATE_REGISTRANT_COLORS } from "@/lib/constants";
 import { buildRematchPlan, buildSheetSyncPlan, type ParticipantBulkPlan } from "@/lib/participantSyncPreview";
-import { applicationResponsesPath, retreatFormsPath } from "@/features/retreatApplication/forms";
-import { db } from "@/lib/firebase";
-import { get, ref } from "@/lib/rtdb";
-import { readRetreatIntakeParticipantIds } from "@/lib/retreatIntake";
 import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
 import RetreatParticipantMobileList from "./RetreatParticipantMobileList";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import DuplicateApplicationsSection from "./DuplicateApplicationsSection";
 import BackupRestoreButton from "./BackupRestoreButton";
 import ParticipantSyncDialog from "./ParticipantSyncDialog";
-import RetreatOnlineIntake from "./RetreatOnlineIntake";
 
 interface Props {
   retreat: Retreat;
-  showOnlineIntake: boolean;
 }
 
 /** raw(시트 전체 열, 민감정보 포함 가능)를 제거 — 공용 participants 경로에 저장하기 전 항상 거쳐야 함 */
@@ -31,12 +25,7 @@ function stripRaw(p: Participant): Omit<Participant, "raw"> {
   return rest;
 }
 
-async function getOnlineParticipantIds(retreatId: string): Promise<Set<string>> {
-  const snapshot = await get(ref(db, applicationResponsesPath(retreatId)));
-  return readRetreatIntakeParticipantIds(snapshot.val());
-}
-
-export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
+export default function ParticipantsTab({ retreat }: Props) {
   // 데스크톱 표에는 연락처가 들어 있어 CSS로 숨기지 않고 렌더를 가른다.
   const isDesktop = useIsDesktop();
   const [participants, setParticipants] = useState<Record<string, Participant>>({});
@@ -53,8 +42,6 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
   const [duplicates, setDuplicates] = useState<SyncDuplicateGroup[]>([]);
   const [showDuplicates, setShowDuplicates] = useState(false);
   const [bulkPlan, setBulkPlan] = useState<ParticipantBulkPlan | null>(null);
-  const [hasApplicationForms, setHasApplicationForms] = useState<boolean | null>(null);
-  const canSyncSheet = !!retreat.sheetId && (!showOnlineIntake || hasApplicationForms === false);
 
   const [desktopLayout, setDesktopLayout] = useState(isDesktop);
   if (desktopLayout !== isDesktop) {
@@ -106,7 +93,10 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
   }, [isDesktop, retreat.id, retreat.year]);
 
   async function prepareSheetSync() {
-    if (!canSyncSheet) return;
+    if (!retreat.sheetId) {
+      setError("먼저 우측 상단의 시트 설정에서 응답 시트를 연결해 주세요.");
+      return;
+    }
     setSyncing(true);
     setError("");
     try {
@@ -139,9 +129,6 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
       ...(prevExtra ? { extra: prevExtra } : {}),
     };
     try {
-      if ((await getOnlineParticipantIds(retreat.id)).has(dup.participantKey)) {
-        throw new Error("이 참가자는 온라인 신청 접수에서 수정해 주세요.");
-      }
       await updateParticipant(retreat.id, dup.participantKey, updated);
       setParticipants(prev => ({ ...prev, [dup.participantKey!]: updated }));
       const nextDuplicates = duplicates.map((d, i) => i === dupIndex ? { ...d, resolvedIndex: entryIndex } : d);
@@ -156,16 +143,8 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
     setSyncing(true);
     setError("");
     try {
-      const [freshStudents, onlineIds] = await Promise.all([
-        getRetreatStudentsByYear(retreat.id, retreat.year),
-        getOnlineParticipantIds(retreat.id),
-      ]);
-      const legacyParticipants = Object.fromEntries(Object.entries(participants).filter(([key]) => !onlineIds.has(key)));
-      if (!Object.keys(legacyParticipants).length) {
-        setError("재매칭할 기존 참가자가 없습니다. 온라인 접수는 위에서 학생 정보를 대조할 수 있습니다.");
-        return;
-      }
-      setBulkPlan(buildRematchPlan(legacyParticipants, freshStudents));
+      const freshStudents = await getRetreatStudentsByYear(retreat.id, retreat.year);
+      setBulkPlan(buildRematchPlan(participants, freshStudents));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "재매칭 계획을 만들지 못했습니다.");
     } finally {
@@ -178,10 +157,6 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
     setSyncing(true);
     setError("");
     try {
-      if (bulkPlan.kind === "sheet" && (await get(ref(db, retreatFormsPath(retreat.id)))).exists()) {
-        setBulkPlan(null);
-        throw new Error("이 수련회에는 온라인 신청서가 있습니다. 온라인 신청 접수에서 명단을 관리해 주세요.");
-      }
       // 적용 직전 공개 명단과 비공개 연락처를 같은 시점으로 백업한다.
       await backupParticipants(retreat.id);
       if (bulkPlan.kind === "sheet") {
@@ -191,12 +166,10 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
         setParticipants(bulkPlan.participants);
         setError(`✅ 시트 동기화 완료: ${bulkPlan.summary.nextCount}명 · 미매칭 ${bulkPlan.summary.unmatchedCount}명`);
       } else {
-        const onlineIds = await getOnlineParticipantIds(retreat.id);
-        const updates = Object.fromEntries(Object.entries(bulkPlan.updates).filter(([key]) => !onlineIds.has(key)));
-        await applyRematch(retreat.id, updates);
+        await applyRematch(retreat.id, bulkPlan.updates);
         setParticipants((previous) => {
           const next = { ...previous };
-          Object.entries(updates).forEach(([key, update]) => {
+          Object.entries(bulkPlan.updates).forEach(([key, update]) => {
             if (next[key]) next[key] = { ...next[key], ...update };
           });
           return next;
@@ -219,16 +192,16 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
     if (search) arr = arr.filter(p => p.name.includes(search));
     const dir = sortDir === "asc" ? 1 : -1;
     if (sortBy === "registeredAt") {
-      const parseRegisteredAt = (s: string): number => {
+      const parseKoDate = (s: string): number => {
         // "2026. 6. 21 오전 9:24:18" or "2026. 6. 20 오후 10:55:55"
         const m = s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\s*(오전|오후)\s*(\d{1,2}):(\d{2}):?(\d{2})?/);
-        if (!m) return Date.parse(s) || 0;
+        if (!m) return 0;
         let h = parseInt(m[5]);
         if (m[4] === "오후" && h < 12) h += 12;
         if (m[4] === "오전" && h === 12) h = 0;
-        return Date.UTC(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]), h - 9, parseInt(m[6]), parseInt(m[7] || "0"));
+        return new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]), h, parseInt(m[6]), parseInt(m[7] || "0")).getTime();
       };
-      return arr.sort((a, b) => dir * (parseRegisteredAt(a.registeredAt) - parseRegisteredAt(b.registeredAt)));
+      return arr.sort((a, b) => dir * (parseKoDate(a.registeredAt || "") - parseKoDate(b.registeredAt || "")));
     }
     return arr.sort((a, b) => dir * a.name.localeCompare(b.name, "ko"));
   }, [participants, search, buFilter, gradeFilter, sortBy, sortDir]);
@@ -351,8 +324,6 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
 
   return (
     <div>
-      {showOnlineIntake && <RetreatOnlineIntake retreatId={retreat.id} students={students} participants={participants}
-        rosterLoading={loading} onFormsChange={setHasApplicationForms} />}
       {/* Stats */}
       <div className="metric-strip mb-4">
         {[
@@ -392,19 +363,19 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
         </summary>
         <div className="border-t border-slate-200 p-3 sm:p-4">
           <p className="mb-3 text-xs leading-5 text-slate-500">
-            {canSyncSheet && <><strong className="font-semibold text-slate-600">구글시트 동기화</strong>는 신청 응답 시트를 다시 읽어 이 명단을 최신 상태로 맞춥니다.{" "}</>}
+            <strong className="font-semibold text-slate-600">구글시트 동기화</strong>는 신청 응답 시트를 다시 읽어 이 명단을 최신 상태로 맞춥니다.{" "}
             <strong className="font-semibold text-slate-600">DB 재매칭</strong>은 지금 명단을 학생 출석부와 다시 대조해, 이름이나 반이 바뀌어 끊어진 연결을 이어 붙입니다.{" "}
-            바뀔 인원을 먼저 보여주고, 승인하면 백업한 뒤 반영합니다.
+            둘 다 바뀔 인원을 먼저 보여주고, 승인하면 백업한 뒤 반영합니다.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <button onClick={prepareRematch} disabled={syncing || Object.keys(participants).length === 0} className="btn-secondary justify-center text-xs sm:text-sm">
               <ArrowsClockwise className={syncing ? "animate-spin" : ""} aria-hidden="true" size={17} />
               {syncing ? "계획 계산 중…" : "DB 재매칭 검토"}
             </button>
-            {canSyncSheet && <button onClick={prepareSheetSync} disabled={syncing} className="btn-primary justify-center text-xs sm:text-sm">
+            <button onClick={prepareSheetSync} disabled={syncing} className="btn-primary justify-center text-xs sm:text-sm">
               <CloudArrowDown aria-hidden="true" size={17} weight="duotone" />
               {syncing ? "계획 계산 중…" : "구글시트 동기화 검토"}
-            </button>}
+            </button>
             <div className="sm:ml-auto">
               <BackupRestoreButton
                 label="참가자 명단"
@@ -636,7 +607,7 @@ export default function ParticipantsTab({ retreat, showOnlineIntake }: Props) {
         ) : list.length === 0 ? (
           <div className="empty-note">
             <p>참가자가 없습니다.</p>
-            {showOnlineIntake && <p className="mt-1 text-sm">온라인 신청 접수에서 응답을 명단에 연동할 수 있습니다.</p>}
+            <p className="text-sm mt-1">구글시트 동기화를 눌러 데이터를 불러오세요.</p>
           </div>
         ) : (
           <>

@@ -208,6 +208,9 @@ it("삭제 확인 후 목록에서 내리고 기존 응답 경로를 계속 쓴�
   expect(stored).toEqual({ ...initialForm, open: false, deleted: true });
   expect(screen.queryByRole("link", { name: "신청서 열기" })).not.toBeInTheDocument();
   screen.getByText("삭제한 신청서").click();
-  fireEvent.click(screen.getByRole("button", { name: "응답 보기" }));
+  fireEvent.click(screen.getByRole("button", { name: "응답 시트 보기" }));
   expect(mock.listen.mock.calls[1][0]).toBe(formResponsesPath("sample", formId));
+  expect(screen.getByRole("region", { name: "예시 제목 응답 시트" })).toHaveAttribute("id", `application-response-sheet-${formId}`);
+  fireEvent.click(screen.getByRole("button", { name: "응답 시트 닫기" }));
+  expect(screen.queryByRole("region", { name: "예시 제목 응답 시트" })).not.toBeInTheDocument();
 });

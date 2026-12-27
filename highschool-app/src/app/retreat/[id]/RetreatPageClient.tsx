@@ -419,7 +419,7 @@ function RetreatPageContent() {
           {/* 방문한 탭은 모두 마운트 후 유지한다. 첫 방문에만 준비하고 재방문은 즉시 복귀한다. */}
           {mountedTabs.has(TAB_IDX.PARTICIPANTS) && (
             <div style={{ display: effectiveTab === TAB_IDX.PARTICIPANTS ? "block" : "none" }}>
-              <ParticipantsTab key={retreat.year} retreat={retreat} showOnlineIntake={canEditAdmin && canSeeSensitive} />
+              <ParticipantsTab key={retreat.year} retreat={retreat} />
             </div>
           )}
           {mountedTabs.has(TAB_IDX.GROUPS) && (
