@@ -239,13 +239,12 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
       )}
       {loading && <p className="save-feedback" aria-live="polite">출석 기록을 불러오는 중입니다…</p>}
 
-      {!lockedTeamId && !lockedScope && <div className="mobile-sticky-controls mb-4 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-2">
-        <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="출석 명단 구분">
+      {!lockedTeamId && !lockedScope && <div className="mobile-sticky-controls mb-4 max-w-xl">
+        <div className="segment" role="tablist" aria-label="출석 명단 구분">
           <button
             role="tab"
             aria-selected={scope === "team"}
             onClick={() => setScope("team")}
-            className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${scope === "team" ? "bg-white text-emerald-800 shadow-sm" : "text-emerald-700"}`}
           >
             사역팀 출석부
           </button>
@@ -256,7 +255,6 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
               setScope("training");
               setTeamFilter("");
             }}
-            className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${scope === "training" ? "bg-white text-emerald-800 shadow-sm" : "text-emerald-700"}`}
           >
             훈련 출석부 <span className="ml-1 text-xs">{semesterRoster(applications, "training").length}명</span>
           </button>
@@ -322,10 +320,9 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
       )}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-xl bg-slate-100 p-1" role="tablist" aria-label="출석 보기 방식">
+        <div className="segment segment-fit" role="tablist" aria-label="출석 보기 방식">
           {([["grid", "표로 보기"], ["session", "주차별 체크"]] as const).map(([key, label]) => (
-            <button key={key} role="tab" aria-selected={view === key} onClick={() => setPickedView(key)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${view === key ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}>
+            <button key={key} role="tab" aria-selected={view === key} onClick={() => setPickedView(key)}>
               {label}
             </button>
           ))}
@@ -364,23 +361,26 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
         <span className="ml-auto">{members.length}명</span>
       </div>
 
-      <ul className="grid gap-1.5">
+      <ul className="card line-list overflow-hidden">
         {members.map((m) => {
           const entry = att[m.id];
           const team = m.teamId ? teamById.get(m.teamId) : undefined;
           return (
-            <li key={m.id} className="card flex items-center gap-2 px-3 py-2">
+            <li key={m.id} className="flex items-center gap-2 px-3 py-2">
               <div className="flex-1 min-w-0 text-sm">
-                <span className="font-medium">{m.name}</span>
-                <span className="ml-1.5 text-xs text-slate-400">{describeApplicant(m)}</span>
+                {/* 휴대폰은 이름 줄과 소속 줄을 항상 나눠 이름 길이에 따라 줄 모양이 달라지지 않게 한다. */}
+                <span className="block sm:inline">
+                  <span className="font-medium">{m.name}</span>
+                  <span className="ml-1.5 text-xs text-slate-400">{describeApplicant(m)}</span>
+                </span>
                 {scope === "team" && team && !teamFilter && (
-                  <span className={`ml-1.5 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${team.color}`}>{team.name}</span>
+                  <span className={`mt-0.5 inline-block sm:ml-1.5 sm:mt-0 whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${team.color}`}>{team.name}</span>
                 )}
                 {scope === "training" && (() => {
                   const trainingClass = m.trainingClassId ? trainingClasses.find((c) => c.id === m.trainingClassId) : undefined;
                   return trainingClass
-                    ? <span className={`ml-1.5 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${trainingClass.color}`}>{trainingClass.name}</span>
-                    : <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">반 미정</span>;
+                    ? <span className={`mt-0.5 inline-block sm:ml-1.5 sm:mt-0 whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${trainingClass.color}`}>{trainingClass.name}</span>
+                    : <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500 sm:ml-1.5 sm:mt-0">반 미정</span>;
                 })()}
               </div>
               <div className="flex gap-1">
@@ -413,7 +413,7 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
           );
         })}
         {members.length === 0 && (
-          <li className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-600">
+          <li className="px-4 py-8 text-center text-sm text-slate-600">
             <p>{scope === "training" ? "선택한 조건에 맞는 훈련 명단이 없습니다." : "선택한 조건에 맞는 사역팀 명단이 없습니다."} {operationsBaseHref ? "검색 조건과 학기 배치를 확인해 주세요." : "필터를 확인하고, 명단이 계속 보이지 않으면 담당 교역자 또는 행정팀에 학기 배치를 확인해 달라고 요청하세요."}</p>
             {operationsBaseHref && <Link className="btn-secondary mt-3" href={`${operationsBaseHref}/placements`}>학기 배치 확인하기</Link>}
           </li>

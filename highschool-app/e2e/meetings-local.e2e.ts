@@ -9,7 +9,7 @@ for (const theme of ["light", "dark"]) {
     await page.goto(`/?scenario=actualMeetings&state=admin&theme=${theme}`);
     await expect(page.getByRole("heading", { name: "수련회를 먼저 선택하세요" })).toBeVisible();
     expect(await page.evaluate(() => window.__NEW_STAFF_QA__.subscriptions)).not.toContain("programMeetings");
-    await page.getByRole("combobox", { name: "회의록을 볼 수련회" }).selectOption("synthetic-retreat");
+    await page.getByRole("region", { name: "수련회를 먼저 선택하세요" }).getByRole("button").first().click();
     // 조작 칸 높이 기준: PC 36px, 태블릿·휴대폰 44px (DESIGN.md)
     expect((await page.getByRole("combobox", { name: "회의록을 볼 수련회" }).boundingBox())!.height).toBeGreaterThanOrEqual(page.viewportSize()!.width > 900 ? 36 : 44);
     await expect(page).toHaveURL(/retreat=synthetic-retreat/);

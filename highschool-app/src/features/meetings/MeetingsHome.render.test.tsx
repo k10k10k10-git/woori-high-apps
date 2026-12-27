@@ -36,7 +36,10 @@ function selectRetreat(id = "summer") {
   const subscription = mocks.retreats.mock.calls.at(-1);
   if (!subscription) throw new Error("수련회 목록 구독이 시작되지 않았습니다.");
   act(() => subscription[0](retreats));
-  fireEvent.change(screen.getByRole("combobox", { name: "회의록을 볼 수련회" }), { target: { value: id } });
+  // 처음에는 목록에서 고르고, 고른 뒤에는 위쪽 고르기 칸으로 바꾼다.
+  const picker = screen.queryByRole("combobox", { name: "회의록을 볼 수련회" });
+  if (picker) fireEvent.change(picker, { target: { value: id } });
+  else fireEvent.click(screen.getByRole("button", { name: new RegExp(retreats.find((retreat) => retreat.id === id)!.name) }));
 }
 function receiveMeetings(call = 0) {
   act(() => {

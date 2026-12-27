@@ -48,7 +48,7 @@ function mobileSectionOf(tab: TabName): MobileSection {
 
 const TAB_TITLES: Record<TabName, string> = {
   신청: "훈련·사역팀 신청 및 삭제",
-  배치: "사역팀 배치",
+  배치: "배치",
   출석: "출석부",
   커리큘럼: "사역팀 커리큘럼",
   아카이브: "사역 자료 보관",
