@@ -230,7 +230,7 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
   const unresolved = payments.filter(p => !p.resolvedStudentName);
   const resolved   = payments.filter(p =>  p.resolvedStudentName);
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div className="flex flex-col xl:flex-row gap-6 items-stretch xl:items-start">
@@ -245,35 +245,20 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
       <div className="mb-8">
         <h2 className="text-base font-bold text-slate-700 mb-3">입금 대조</h2>
 
-        {/* 요약 카드 */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
-          <div className="card p-2 sm:p-3 text-center">
-            <div className="text-lg sm:text-2xl font-bold text-red-500">{unpaidByBu["1부"].unpaid.length}</div>
-            <div className="text-[length:var(--role-meta)] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">1부 미납</div>
-          </div>
-          <div className="card p-2 sm:p-3 text-center">
-            <div className="text-lg sm:text-2xl font-bold text-red-500">{unpaidByBu["2부"].unpaid.length}</div>
-            <div className="text-[length:var(--role-meta)] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">2부 미납</div>
-          </div>
-          <div className="card p-2 sm:p-3 text-center">
-            <div className="text-lg sm:text-2xl font-bold text-slate-600">
-              {unpaidByBu["1부"].unpaid.length + unpaidByBu["2부"].unpaid.length}
-            </div>
-            <div className="text-[length:var(--role-meta)] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">합계</div>
-          </div>
+        {/* 요약 숫자 */}
+        <div className="metric-strip mb-4">
+          <div><span className="metric-label">1부 미납</span><strong className="metric-value">{unpaidByBu["1부"].unpaid.length}<small>명</small></strong></div>
+          <div><span className="metric-label">2부 미납</span><strong className="metric-value">{unpaidByBu["2부"].unpaid.length}<small>명</small></strong></div>
+          <div><span className="metric-label">합계</span><strong className="metric-value">{unpaidByBu["1부"].unpaid.length + unpaidByBu["2부"].unpaid.length}<small>명</small></strong></div>
         </div>
 
         {/* 부 토글 */}
-        <div className="flex gap-2 mb-3">
+        <div className="segment segment-fit mb-3">
           {(["1부", "2부"] as const).map(b => (
             <button
               key={b}
               onClick={() => setUnpaidBu(b)}
-              className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-                unpaidBu === b
-                  ? "bg-slate-700 text-white border-slate-700"
-                  : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-              }`}
+              aria-pressed={unpaidBu === b}
             >
               {b} ({unpaidByBu[b].unpaid.length}명)
             </button>
@@ -282,8 +267,7 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
 
         {/* 목록 */}
         {unpaidByBu[unpaidBu].unpaid.length === 0 && unpaidByBu[unpaidBu].completed.length === 0 ? (
-          <div className="card p-8 text-center text-slate-400">
-            <div className="text-3xl mb-2">🎉</div>
+          <div className="card empty-note">
             <p className="font-medium">{unpaidBu} 신청자가 없습니다.</p>
           </div>
         ) : (
@@ -303,7 +287,7 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
                 {unpaidByBu[unpaidBu].unpaid.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-3 py-4 text-center text-slate-400 text-xs">
-                      🎉 미납자가 없습니다!
+                      미납자가 없습니다.
                     </td>
                   </tr>
                 ) : (
@@ -317,7 +301,7 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
                       </td>
                       {isDesktop && <td className="px-2 sm:px-3 py-2 text-slate-500 text-xs">{p.phone || "-"}</td>}
                       <td className="px-2 sm:px-3 py-2">
-                        <span className="text-[length:var(--role-meta)] sm:text-xs bg-slate-100 text-slate-500 px-1.5 sm:px-2 py-0.5 rounded-full border border-slate-200">
+                        <span className="tag tag-gray">
                           미처리
                         </span>
                       </td>
@@ -346,15 +330,15 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
                     {isDesktop && <td className="px-2 sm:px-3 py-2 text-slate-400 text-xs">{p.phone || "-"}</td>}
                     <td className="px-2 sm:px-3 py-2">
                       {status === "blue" ? (
-                        <span className="text-[length:var(--role-meta)] sm:text-xs bg-blue-100 text-blue-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-blue-200">
+                        <span className="tag tag-blue">
                           입금완료
                         </span>
                       ) : status === "orange" ? (
-                        <span className="text-[length:var(--role-meta)] sm:text-xs bg-orange-100 text-orange-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-orange-200">
+                        <span className="tag tag-orange">
                           부분참
                         </span>
                       ) : (
-                        <span className="text-[length:var(--role-meta)] sm:text-xs bg-red-100 text-red-600 px-1.5 sm:px-2 py-0.5 rounded-full border border-red-200">
+                        <span className="tag tag-red">
                           신청취소
                         </span>
                       )}
@@ -417,7 +401,7 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
         <div className="mb-8">
           <h3 className="text-sm font-bold text-slate-500 mb-2 flex items-center gap-2">
             미해결
-            <span className="px-2 py-0.5 rounded-full text-xs bg-amber-100 text-amber-700 border border-amber-200">
+            <span className="tag tag-yellow">
               {unresolved.length}건
             </span>
           </h3>
@@ -600,14 +584,12 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
 
       {unresolved.length === 0 && payments.length > 0 && (
         <div className="card p-6 text-center mb-6">
-          <div className="text-2xl mb-1">✅</div>
           <p className="text-slate-500 text-sm">미해결 미매칭 건이 없습니다!</p>
         </div>
       )}
 
       {payments.length === 0 && (
-        <div className="card p-10 text-center text-slate-400">
-          <div className="text-4xl mb-3">💳</div>
+        <div className="card empty-note">
           <p className="font-medium">미매칭 입금 건이 없습니다</p>
           <p className="text-sm mt-1">학부모 성함으로 입금된 건이 있으면 위 양식으로 등록하세요.</p>
         </div>
@@ -618,7 +600,7 @@ export default function UnmatchedPaymentsTab({ retreat }: { retreat: Retreat }) 
         <div>
           <h3 className="text-sm font-bold text-slate-500 mb-2 flex items-center gap-2">
             매칭 완료
-            <span className="px-2 py-0.5 rounded-full text-xs bg-green-100 text-green-700 border border-green-200">
+            <span className="tag tag-green">
               {resolved.length}건
             </span>
           </h3>

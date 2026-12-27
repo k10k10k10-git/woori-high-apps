@@ -223,42 +223,37 @@ export default function AutoAssignConfigPanel({
   return (
     <div className="card p-4 space-y-4 text-sm sticky top-4 max-h-[calc(100vh-5rem)] overflow-y-auto">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-slate-700 flex items-center gap-1.5">🎲 자동 조편성</h3>
-        <button onClick={onCollapse} className="text-slate-600 hover:text-slate-500 text-xs">◀ 접기</button>
+        <h3 className="font-bold text-slate-700 flex items-center gap-1.5">자동 조편성</h3>
+        <button onClick={onCollapse} className="text-slate-600 hover:text-slate-500 text-xs">접기</button>
       </div>
 
-      <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-2.5">
+      <div className="border-t border-slate-200 pt-3">
         <div className="flex items-center gap-2">
           <button type="button" onClick={onSaveConfig} disabled={configLoading || configSaving}
             className="btn-secondary btn-sm text-xs disabled:opacity-50">
-            {configLoading ? "⏳ 설정 불러오는 중" : configSaving ? "⏳ 설정 저장 중" : "💾 설정 저장"}
+            {configLoading ? "설정 불러오는 중" : configSaving ? "설정 저장 중" : "설정 저장"}
           </button>
-          <span className="text-xs text-emerald-700">조장·규칙·고려 관계를 이 수련회에 저장</span>
+          <span className="text-xs text-slate-500">조장·규칙·고려 관계를 이 수련회에 저장</span>
         </div>
         {configNotice && <p className="mt-1.5 text-xs text-emerald-700" role="status">✓ {configNotice}</p>}
         {configError && <p className="mt-1.5 text-xs text-red-700" role="alert">⚠ {configError}</p>}
       </div>
 
-      <fieldset className="rounded-lg border border-sky-200 bg-sky-50 p-2.5">
-        <legend className="px-1 text-xs font-semibold text-sky-800">조편성 범위</legend>
-        <div className="grid grid-cols-3 gap-1" role="group" aria-label="자동 조편성 범위">
+      <fieldset className="border-t border-slate-200 pt-3">
+        <legend className="pr-2 text-sm font-semibold text-slate-800">조편성 범위</legend>
+        <div className="segment" role="group" aria-label="자동 조편성 범위">
           {([
             { value: "all" as const, label: "전체" },
             { value: "1부" as const, label: "1부만" },
             { value: "2부" as const, label: "2부만" },
           ]).map(option => (
             <button key={option.value} type="button" aria-pressed={scope === option.value}
-              onClick={() => setScope(option.value)}
-              className={`rounded-md border px-2 py-1.5 text-xs font-semibold transition-colors ${
-                scope === option.value
-                  ? "border-sky-500 bg-white text-sky-700 shadow-sm"
-                  : "border-transparent text-sky-500 hover:bg-white/70"
-              }`}>
+              onClick={() => setScope(option.value)}>
               {option.label}
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-sky-700">
+        <p className="mt-2 text-xs leading-relaxed text-slate-500">
           {scope === "all"
             ? "1부와 2부를 모두 새로 편성합니다."
             : `${scope}만 새로 편성하고 ${scope === "1부" ? "2부" : "1부"}의 현재 조편성은 그대로 유지합니다.`}
@@ -331,7 +326,7 @@ export default function AutoAssignConfigPanel({
       </div>
 
       {/* 선택 적용 알고리즘 */}
-      <div className="bg-blue-50 rounded-lg p-3 text-xs text-blue-700">
+      <div className="border-t border-slate-200 pt-3 text-xs text-slate-600">
         <p className="font-semibold mb-2">선택 적용 알고리즘</p>
         <div className="space-y-1.5">
           {([
@@ -349,12 +344,12 @@ export default function AutoAssignConfigPanel({
                     else setRules(r => ({ ...r, [key]: e.target.checked }));
                   }} />
                 <span className={!checked ? "line-through opacity-50" : ""}>{label}</span>
-                <span className="ml-auto text-blue-700 text-xs shrink-0">택1</span>
+                <span className="ml-auto text-slate-500 text-xs shrink-0">택1</span>
               </label>
             );
           })}
           {/* 최소 2반 (독립 규칙) */}
-          <label className="flex items-start gap-2 cursor-pointer pt-1 border-t border-blue-100 mt-1">
+          <label className="flex items-start gap-2 cursor-pointer pt-1 border-t border-slate-200 mt-1">
             <input type="checkbox" checked={rules.minTwoClasses} className="rounded shrink-0 mt-0.5"
               onChange={e => setRules(r => ({ ...r, minTwoClasses: e.target.checked }))} />
             <span className={rules.minTwoClasses ? "" : "line-through opacity-50"}>
@@ -586,7 +581,7 @@ export default function AutoAssignConfigPanel({
         <div className="space-y-1 mb-2 max-h-28 overflow-y-auto">
           {teacherStudentConflicts.length === 0 && <p className="text-xs text-slate-600 italic">없음</p>}
           {teacherStudentConflicts.map((c, i) => (
-            <div key={i} className="flex items-center gap-1 text-xs bg-purple-50 rounded px-2 py-1">
+            <div key={i} className="flex items-center gap-1 text-xs bg-slate-50 rounded px-2 py-1">
               <span className="text-purple-700 font-medium">{c.a}</span>
               <span className="text-slate-600">↔</span>
               <span className="text-purple-700 font-medium">{c.b}</span>
@@ -616,7 +611,7 @@ export default function AutoAssignConfigPanel({
         <div className="space-y-1 mb-2 max-h-28 overflow-y-auto">
           {classConflicts.length === 0 && <p className="text-xs text-slate-600 italic">없음</p>}
           {classConflicts.map((c, i) => (
-            <div key={i} className="flex items-center gap-1 text-xs bg-teal-50 rounded px-2 py-1">
+            <div key={i} className="flex items-center gap-1 text-xs bg-slate-50 rounded px-2 py-1">
               <span className="text-teal-700 font-medium">{classLabel(c.a)}</span>
               <span className="text-slate-600">↔</span>
               <span className="text-teal-700 font-medium">{classLabel(c.b)}</span>
@@ -696,7 +691,7 @@ export default function AutoAssignConfigPanel({
         <div className="space-y-1 mb-2 max-h-28 overflow-y-auto">
           {classAffinities.length === 0 && <p className="text-xs text-slate-600 italic">없음</p>}
           {classAffinities.map((c, i) => (
-            <div key={i} className="flex items-center gap-1 text-xs bg-amber-50 rounded px-2 py-1">
+            <div key={i} className="flex items-center gap-1 text-xs bg-slate-50 rounded px-2 py-1">
               <span className="text-amber-700 font-medium">{classLabel(c.a)}</span>
               <span className="text-slate-600">+</span>
               <span className="text-amber-700 font-medium">{classLabel(c.b)}</span>
@@ -785,12 +780,12 @@ export default function AutoAssignConfigPanel({
       <button onClick={onRun} disabled={running || !targetHasStudents || relationErrors.length > 0 || hasLeaderClassDuplicates}
         className="btn-primary w-full justify-center text-sm">
         {running
-          ? "⏳ 계산 중..."
+          ? "계산 중..."
           : relationErrors.length > 0 || hasLeaderClassDuplicates
             ? "🚫 모순을 해결해주세요"
             : scope === "all"
-              ? "🎲 전체 자동 배정 실행"
-              : `🎲 ${scope}만 자동 배정 실행`}
+              ? "전체 자동 배정 실행"
+              : `${scope}만 자동 배정 실행`}
       </button>
     </div>
   );

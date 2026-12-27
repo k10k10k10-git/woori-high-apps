@@ -320,7 +320,7 @@ async function handleSave() {
     { total: 0, 전참: 0, 부분참: 0, 불참: 0 }
   );
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div>
@@ -330,7 +330,7 @@ async function handleSave() {
         </div>
       )}
       {/* Controls */}
-      <div className="space-y-2 sm:space-y-0 mb-4">
+      <div className="mb-4 space-y-3">
         {/* 상단: 통계 + 검색 */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm mr-1">
@@ -347,20 +347,16 @@ async function handleSave() {
         </div>
         {/* 중단: 필터 */}
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div className="flex gap-1 overflow-x-auto scrollbar-hide">
+          <div className="segment segment-fit">
             {["전체", "1부", "2부", "스탭"].map(f => (
               <button key={f} onClick={() => setBuFilter(f)}
-                className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${
-                  buFilter === f ? "bg-sky-600 text-white border-sky-600" : "border-slate-200 text-slate-500 hover:bg-slate-50"
-                }`}>{f}</button>
+                aria-pressed={buFilter === f}>{f}</button>
             ))}
           </div>
-          <div className="flex gap-1 overflow-x-auto scrollbar-hide">
+          <div className="segment segment-fit">
             {["전체", "전참", "부분참", "불참"].map(f => (
               <button key={f} onClick={() => setStatusFilter(f)}
-                className={`px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap ${
-                  statusFilter === f ? "bg-sky-600 text-white border-sky-600" : "border-slate-200 text-slate-500 hover:bg-slate-50"
-                }`}>{f}</button>
+                aria-pressed={statusFilter === f}>{f}</button>
             ))}
           </div>
         </div>
@@ -580,8 +576,7 @@ async function handleSave() {
       {/* Table */}
       <div className="card overflow-x-auto" style={{ WebkitOverflowScrolling: "touch" }}>
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">
-            <div className="text-3xl mb-2">👨‍🏫</div>
+          <div className="empty-note">
             <p>교사 데이터가 없습니다.</p>
             <p className="text-sm mt-1">교사 추가 버튼을 눌러 입력하세요.</p>
           </div>

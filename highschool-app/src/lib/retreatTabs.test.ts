@@ -44,7 +44,7 @@ describe("행정사이트 탭 분류 계약", () => {
 
     expect(supplies).toContain("물품 (행정물품 비용)");
     expect(supplies).toContain("물품 예산 (행정물품 비용)");
-    expect(adminSupplies).toContain('"행정물품": "🗂️"');
+    expect(adminSupplies).toContain("ADMIN_SUPPLY_KINDS.map");
     expect(types).toContain('ADMIN_SUPPLY_KINDS = ["행정물품", "의약품"]');
   });
 });

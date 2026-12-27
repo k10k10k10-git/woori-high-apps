@@ -117,20 +117,20 @@ export default function RoomAutoAssignPanel({
   }
 
   return (
-    <section className="card p-4 mb-4 border border-violet-100">
+    <section className="panel">
       <button type="button" className="w-full flex items-center justify-between text-left"
         onClick={() => setOpen(value => !value)}>
         <span>
-          <span className="font-bold text-slate-800">🛏️ 자동 방배정</span>
+          <span className="font-bold text-slate-800">자동 방배정</span>
           <span className="ml-2 text-xs text-slate-400">고정 규칙 · 30회 최적화</span>
         </span>
-        <span className="text-xs text-slate-400">{open ? "▲ 접기" : "▼ 열기"}</span>
+        <span className="text-xs text-slate-400">{open ? "접기" : "열기"}</span>
       </button>
 
       {open && (
         <div className="mt-4 space-y-4">
           <div className="grid lg:grid-cols-[1fr_22rem] gap-4">
-            <div className="rounded-xl bg-slate-50 p-4 text-xs text-slate-600 leading-6">
+            <div className="text-sm text-slate-600 leading-6">
             <p className="font-semibold text-slate-700 mb-1">항상 적용되는 하드 규칙</p>
             <p>✓ 같은 반 학생끼리 배정, 반이 사용하는 모든 방은 같은 건물·같은 정원</p>
             <p>✓ 모든 반 담당 교사는 반드시 자기 반 학생이 있는 방에 함께 배정</p>
@@ -143,10 +143,10 @@ export default function RoomAutoAssignPanel({
             </div>
 
             <div className="space-y-3">
-            <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+            <label className="flex cursor-pointer items-start gap-2 py-1">
               <input
                 type="checkbox"
-                className="mt-0.5 h-4 w-4 accent-violet-600"
+                className="mt-0.5 h-4 w-4"
                 checked={settings.includeStaff}
                 onChange={event => setSettings(prev => ({ ...prev, includeStaff: event.target.checked }))}
               />
@@ -176,11 +176,11 @@ export default function RoomAutoAssignPanel({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button type="button" className="btn-secondary justify-center" disabled={configLoading || configSaving}
                 onClick={() => void saveConfig()}>
-                {configSaving ? "저장 중..." : "💾 설정 저장"}
+                {configSaving ? "저장 중..." : "설정 저장"}
               </button>
               <button type="button" className="btn-primary justify-center" disabled={!canPreview || configLoading}
                 onClick={() => onPreview(settings)}>
-                🎲 30회 시뮬레이션
+                30회 시뮬레이션
               </button>
             </div>
             {configNotice && <p className="text-[length:var(--role-meta)] text-green-600">✓ {configNotice}</p>}
@@ -191,7 +191,7 @@ export default function RoomAutoAssignPanel({
             </div>
           </div>
 
-          <div className="rounded-xl border border-violet-100 bg-violet-50/40 p-4">
+          <div className="border-t border-slate-200 pt-4">
             <div className="flex flex-col sm:flex-row sm:items-end gap-2">
               <label className="flex-1 text-xs font-medium text-slate-600">
                 특정 반
@@ -226,9 +226,9 @@ export default function RoomAutoAssignPanel({
             {settings.classPins.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {settings.classPins.map(pin => (
-                  <span key={pin.classKey} className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white px-3 py-1 text-xs text-violet-700">
+                  <span key={pin.classKey} className="tag tag-gray gap-2">
                     {classByKey.get(pin.classKey)?.label ?? pin.classKey} → {roomById.get(pin.roomId) ? roomLabel(roomById.get(pin.roomId)!) : pin.roomId}
-                    <button type="button" className="text-violet-400 hover:text-red-500" aria-label={`${pin.classKey} 고정 해제`}
+                    <button type="button" className="text-slate-500 hover:text-red-500" aria-label={`${pin.classKey} 고정 해제`}
                       onClick={() => removeClassPin(pin.classKey)}>×</button>
                   </span>
                 ))}

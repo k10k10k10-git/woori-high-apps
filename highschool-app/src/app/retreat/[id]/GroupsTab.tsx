@@ -700,7 +700,7 @@ export default function GroupsTab({ retreat }: Props) {
     markDirty();
   }
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
   if (loadError) return (
     <div className="card p-6 text-center">
       <p className="text-red-500 font-medium mb-2">⚠ 데이터를 불러오지 못했습니다</p>

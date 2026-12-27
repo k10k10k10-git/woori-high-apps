@@ -85,3 +85,35 @@ li + li > .row-item::before { position: absolute; inset: 0 8px auto; border-top:
 .line-grid > li { min-width: 0; border-bottom: 1px solid var(--color-border); }
 .line-grid > li > .row-item::before { display: none; }
 @media (max-width: 767px) { .line-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* 내용 너비만큼만 차지하는 고르기. 좁은 화면에서는 옆으로 민다. */
+.segment-fit { width: fit-content; max-width: 100%; grid-auto-columns: max-content; overflow-x: auto; scrollbar-width: none; }
+.segment-fit::-webkit-scrollbar { display: none; }
+.segment-fit button { min-height: 32px; white-space: nowrap; }
+@media (pointer: coarse) { .segment-fit button { min-height: 40px; } }
+
+.metric-strip--wide { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* 요약 숫자 한 칸 */
+.metric-label { display: flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: var(--role-sub); }
+.metric-label i { width: 10px; height: 10px; flex: none; border-radius: 3px; }
+.metric-value { display: block; margin-top: 4px; color: var(--color-text-primary); font-size: var(--role-metric); font-weight: var(--role-strong); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.metric-value small { margin-left: 2px; color: var(--color-text-secondary); font-size: var(--role-sub); font-weight: var(--role-regular); }
+.metric-note { margin-top: 4px; color: var(--color-text-secondary); font-size: var(--role-meta); line-height: 1.5; }
+
+/* 갈래별 수량을 한 면에 줄지어 보여 준다. */
+.panel-tallies { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 16px 32px; }
+.panel-tallies h3 { color: var(--color-text-secondary); font-size: var(--role-sub); font-weight: var(--role-regular); }
+.tally-row { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 8px; font-size: var(--role-body); font-variant-numeric: tabular-nums; }
+.tally-row > div { display: flex; align-items: baseline; gap: 6px; }
+.tally-row span { color: var(--color-text-secondary); }
+.tally-row strong { font-weight: var(--role-strong); }
+
+/* 빈 화면 안내: 그림 없이 왼쪽 한 줄 */
+.empty-note { padding: 20px 16px; color: var(--color-text-secondary); font-size: var(--role-body); line-height: 1.6; text-align: left; }
+
+@media (max-width: 767px) {
+  .metric-strip:not(.metric-strip--wide) { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  .metric-strip > * { padding: 12px 14px; }
+  .panel-tallies { grid-template-columns: minmax(0, 1fr); }
+}

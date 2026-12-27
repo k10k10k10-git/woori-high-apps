@@ -363,12 +363,12 @@ export default function MedicalLogTab({ retreat }: Props) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="text-sm text-slate-600">총 <strong>{stats.total}</strong>건</span>
           {stats.hospital > 0 && (
-            <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200 font-semibold">
+            <span className="tag tag-red">
               병원 이송 {stats.hospital}건
             </span>
           )}
           {stats.medList.map(([med, cnt]) => (
-            <span key={med} className="text-xs px-2 py-0.5 rounded-full border border-slate-200 text-slate-600">
+            <span key={med} className="tag tag-gray">
               {med} <span className="font-semibold" style={{ color: "var(--color-primary)" }}>{cnt}</span>
             </span>
           ))}
@@ -412,7 +412,6 @@ export default function MedicalLogTab({ retreat }: Props) {
       {/* 일지 목록 */}
       {logs.length === 0 ? (
         <div className="card p-12 text-center">
-          <div className="text-3xl mb-2">💊</div>
           <p className="text-slate-500 text-sm">아직 의료 기록이 없습니다.</p>
           <p className="text-slate-400 text-xs mt-1">증상을 호소하는 친구가 오면 기록해두세요.</p>
         </div>
@@ -435,7 +434,7 @@ export default function MedicalLogTab({ retreat }: Props) {
                 </>
               ) : (
                 <div className="flex items-start gap-3">
-                  <span className={`text-xs px-2 py-0.5 rounded-full border font-semibold shrink-0 mt-0.5 text-center ${outcomeColor(log.outcome)}`}
+                  <span className={`tag shrink-0 mt-0.5 text-center ${outcomeColor(log.outcome)}`}
                     style={{ minWidth: "6.5rem" }}>
                     {log.outcome}
                   </span>
@@ -453,8 +452,7 @@ export default function MedicalLogTab({ retreat }: Props) {
                     {log.medicines.length > 0 && (
                       <div className="flex flex-wrap gap-1 mb-1.5">
                         {log.medicines.map(m => (
-                          <span key={m} className="text-xs px-2 py-0.5 rounded-full border text-white"
-                            style={{ background: "var(--color-primary)", borderColor: "var(--color-primary)" }}>
+                          <span key={m} className="tag tag-green">
                             {m}
                           </span>
                         ))}
