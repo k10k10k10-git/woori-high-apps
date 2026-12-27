@@ -124,7 +124,7 @@ function PaymentInstructions({ account }: { account?: string }) {
       <h3>회비 납부 방법</h3>
       <ol>
         {account && <li><strong>납부계좌</strong> {account}</li>}
-        <li><strong>입금자명</strong> ‘부 - 학년 - 반 - 학생 이름’ 순서로 붙여 써서 이체해 주세요. 예시 <strong>111가상학생</strong></li>
+        <li><strong>입금자명</strong> ‘부 - 학년 - 반 - 학생 이름’ 순서로 붙여 써서 이체해 주세요. 예시 <strong>111양현서</strong></li>
       </ol>
     </div>
   );
