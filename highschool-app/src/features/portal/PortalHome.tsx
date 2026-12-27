@@ -46,6 +46,9 @@ import { selectRetreatForWork } from "@/lib/retreatSelection";
 import { describeTeamRoles, activeTeamKeys, canAccessOperationsCenter, canEditTeam } from "@/features/teams/teamModel";
 import styles from "./PortalHome.module.css";
 
+/** 홈에서 먼저 보이는 챙길 일정 수. 나머지는 더 보기로 펼친다. */
+const ATTENTION_PREVIEW = 4;
+
 export default function PortalHome() {
   const { user, roles } = useAuth();
   // 계정·역할 전환에는 조회 결과와 공유 일정 초안을 함께 폐기한다.
@@ -74,6 +77,7 @@ function PortalHomeWorkspace() {
   const [milestones, setMilestones] = useState<Milestone[]>([]);
   const [scheduleDraft, setScheduleDraft] = useState<{ id?: string; date: string; title: string; kind: SharedCalendarItem["kind"] } | null>(null);
   const canEditSchedule = canEditArea("retreat-admin", roles) || iguardScopeOf(roles) === "all";
+  const [showAllAttention, setShowAllAttention] = useState(false);
   const [today] = useState(seoulDateKey);
   const monthlyMinistry = getMonthlyMinistry(Number(today.slice(5, 7)));
   const dailyMessage = dailyMinistryMessage(today);
@@ -242,11 +246,12 @@ function PortalHomeWorkspace() {
   });
 
   const attentionActions = homeActions.filter((item) => item.urgency !== "upcoming");
+  const visibleAttention = showAllAttention ? attentionActions : attentionActions.slice(0, ATTENTION_PREVIEW);
   const upcomingActions = buildHomeActions(calendarItems.filter((item) => item.date > today), today, 3);
   const retreatContext = retreatListStatus === "error" || retreatPeriodStatus === "error"
     ? "수련회를 확인할 수 없습니다"
     : !retreatListStatus || !retreatPeriodStatus ? "수련회를 확인하는 중입니다…"
-    : currentRetreat ? `${currentRetreat.year}년 ${currentRetreat.name}` : "등록된 수련회가 없습니다";
+    : currentRetreat ? (currentRetreat.name.includes(String(currentRetreat.year)) ? currentRetreat.name : `${currentRetreat.year}년 ${currentRetreat.name}`) : "등록된 수련회가 없습니다";
   const otherWork = [
     ...(operationsAllowed ? [{ href: semesterCalendarHref, icon: "operations" as const, label: "학기 운영", context: semesterListStatus === "error" ? "학기를 확인할 수 없습니다" : !semesterListStatus ? "학기를 확인하는 중입니다…" : currentSemester?.meta.title ?? "등록된 학기가 없습니다" }] : []),
     ...(sundayTeams.length > 0 ? [{ href: sundayHref, icon: "teams" as const, label: sundayTitle, context: sundayDescription }] : []),
@@ -335,36 +340,38 @@ function PortalHomeWorkspace() {
         {loadError && <div className="team-first-alert mb-5" role="alert">{dataError ? "일부 사역 일정과 업무를 확인하지 못했습니다. 다시 불러오거나 사용 안내를 확인해 주세요." : "변경 내용을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."}{dataError && <button className="btn-secondary" onClick={() => setSubscriptionGeneration((value) => value + 1)}>다시 불러오기</button>}<Link className="btn-secondary" href="/library/help#connection">연결 문제 도움말</Link></div>}
 
         <section className="page-hero home-hero">
-          <h1 className="page-title"><span className="block">{friendlyName},</span><span className="block">{dailyMessage.encouragement}</span></h1>
-          <p className="page-description">{dailyMessage.verse.text} {dailyMessage.verse.reference}</p>
+          <h1 className="page-title">{friendlyName}, 안녕하세요</h1>
+          <p className="page-description">{dailyMessage.encouragement} <span className="home-verse">{dailyMessage.verse.text} {dailyMessage.verse.reference}</span></p>
         </section>
 
         <section aria-label="내 업무">
           <HomeStart entry={homeEntry} accountEmail={user.email} roleLabel={describeTeamRoles(roles, teamMemberships)} viewOnly={!!assignedSundayTeam && !canEditTeam(assignedSundayTeam, roles, teamMemberships)} />
-          {otherWork.length > 0 && (
-            <section className="panel" aria-labelledby="home-other-work-title">
-              <div className="panel-head"><h2 id="home-other-work-title">다른 담당 업무</h2></div>
-              <div className="row-list">{otherWork.map((item) => (
-                <Link key={item.href} href={item.href} className="row-item">
-                  <MinistryIcon name={item.icon} className="row-icon" />
-                  <span className="row-text"><strong>{item.label}</strong><small>{item.context}</small></span>
-                  <ArrowRight size={18} className="row-arrow" aria-hidden="true" />
-                </Link>
-              ))}</div>
-            </section>
-          )}
         </section>
 
-        <div className="panel-cols">
+        <div className="panel-cols home-cols">
           <section className="panel" aria-labelledby="home-attention-title">
-            <div className="panel-head"><h2 id="home-attention-title">오늘의 공유 일정</h2><span>{calendarFailed ? "일부 조회 실패" : calendarPending ? "확인 중" : `${attentionActions.length}건`}</span></div>
-            <p className="panel-note">고등부가 함께 보는 일정과 미완료 준비입니다.</p>
-            <div className="row-list">{attentionActions.length > 0 ? attentionActions.map((item) => {
+            <div className="panel-head"><h2 id="home-attention-title">챙길 공유 일정</h2><span>{calendarFailed ? "일부 조회 실패" : calendarPending ? "확인 중" : `${attentionActions.length}건`}</span></div>
+            <div className="row-list">{attentionActions.length > 0 ? visibleAttention.map((item) => {
               const content = <><span className={`home-action-date home-action-date--${item.urgency}`}>{item.dayLabel}</span><span className="row-text"><strong>{item.title}</strong><small>{item.meta}</small></span>{item.href && <ArrowRight size={18} className="row-arrow" aria-hidden="true" />}</>;
               return item.href ? <Link key={item.id} href={item.href} className="row-item">{content}</Link> : <div key={item.id} className="row-item">{content}</div>;
             }) : <p role={calendarFailed ? "alert" : calendarPending ? "status" : undefined} className="panel-note">{calendarFailed ? "일부 공유 일정을 확인하지 못했습니다." : calendarPending ? "공유 일정을 확인하는 중입니다…" : "오늘의 공유 일정이나 기한이 지난 준비가 없습니다."}</p>}</div>
+            {attentionActions.length > ATTENTION_PREVIEW && <button type="button" className="panel-more" aria-expanded={showAllAttention} onClick={() => setShowAllAttention((value) => !value)}>{showAllAttention ? "접기" : `${attentionActions.length - ATTENTION_PREVIEW}건 더 보기`}</button>}
           </section>
-          <section className="panel" aria-label="다음 일정">{upcomingActions.length > 0 || (!calendarPending && !calendarFailed) ? <HomeAgendaSummary actions={upcomingActions} /> : <><div className="panel-head"><h2>다음 공유 일정</h2></div><p className="panel-note" role={calendarFailed ? "alert" : "status"}>{calendarFailed ? "일부 일정을 확인하지 못했습니다." : "일정을 확인하는 중입니다…"}</p></>}</section>
+          <div className="min-w-0">
+            {otherWork.length > 0 && (
+              <section className="panel" aria-labelledby="home-other-work-title">
+                <div className="panel-head"><h2 id="home-other-work-title">다른 담당 업무</h2></div>
+                <div className="row-list">{otherWork.map((item) => (
+                  <Link key={item.href} href={item.href} className="row-item">
+                    <MinistryIcon name={item.icon} className="row-icon" />
+                    <span className="row-text"><strong>{item.label}</strong><small>{item.context}</small></span>
+                    <ArrowRight size={18} className="row-arrow" aria-hidden="true" />
+                  </Link>
+                ))}</div>
+              </section>
+            )}
+            <section className="panel" aria-label="다음 일정">{upcomingActions.length > 0 || (!calendarPending && !calendarFailed) ? <HomeAgendaSummary actions={upcomingActions} /> : <><div className="panel-head"><h2>다음 공유 일정</h2></div><p className="panel-note" role={calendarFailed ? "alert" : "status"}>{calendarFailed ? "일부 일정을 확인하지 못했습니다." : "일정을 확인하는 중입니다…"}</p></>}</section>
+          </div>
         </div>
 
         <details className="panel panel-details"><summary>전체 일정 보기·관리</summary>{calendarPending && calendarItems.length === 0 ? <p role="status">공유 사역 일정을 확인하는 중입니다…</p> : calendarFailed && calendarItems.length === 0 ? <p role="alert">일부 일정을 불러오지 못했습니다. 다시 불러오기를 눌러 주세요.</p> : <SharedMinistryCalendar

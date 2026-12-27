@@ -893,7 +893,7 @@ input::placeholder, textarea::placeholder { color: var(--color-text-faint); opac
   grid-row: 1;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 4px;
 }
 .portal-compact-action {
   display: inline-flex;
@@ -903,22 +903,23 @@ input::placeholder, textarea::placeholder { color: var(--color-text-faint); opac
   gap: 5px;
   border: 0;
   border-radius: var(--role-radius-control);
-  background: var(--role-fill);
+  background: transparent;
   padding: 0 12px;
-  color: var(--color-text-primary);
+  color: var(--color-text-secondary);
   font-size: var(--role-meta);
-  font-weight: var(--role-strong);
+  font-weight: var(--role-regular);
   transition: color var(--duration-fast), background var(--duration-fast), border-color var(--duration-fast);
 }
 .portal-compact-action:hover {
-  background: var(--role-fill-hover);
+  background: var(--role-fill);
 }
-/* 계정 진입점(마이페이지)이 보기·테마 토글과 같은 무게로 읽히지 않게 한다. */
-.portal-compact-action--account {
-  color: var(--color-text-primary);
-  font-weight: var(--role-strong);
-}
-.portal-compact-action--quiet { background: transparent; color: var(--color-text-muted); }
+/* 맨 윗줄은 메뉴보다 조용해야 한다: 상자 없이 두고 이름만 진하게 읽히게 한다. */
+.portal-account-hint { color: var(--color-text-muted); }
+.portal-compact-action--quiet { color: var(--color-text-muted); }
+.portal-account-row .view-mode-toggle { margin-right: 4px; background: transparent; }
+.portal-account-row .theme-toggle { background: transparent; color: var(--color-text-secondary); }
+.portal-account-row .theme-toggle:hover { background: var(--role-fill); }
+.portal-account-row .theme-toggle__glyph { width: 18px; height: 18px; }
 /* 두세 가지 중 하나를 고르는 자리 — 옅은 면 위의 알약. */
 .view-mode-toggle {
   display: inline-flex;
@@ -943,15 +944,14 @@ input::placeholder, textarea::placeholder { color: var(--color-text-faint); opac
   font-weight: var(--role-regular);
   white-space: nowrap;
 }
-.view-mode-toggle button[aria-pressed="true"] { position: relative; isolation: isolate; color: var(--color-primary); font-weight: var(--role-strong); }
+.view-mode-toggle button[aria-pressed="true"] { position: relative; isolation: isolate; color: var(--color-text-primary); font-weight: var(--role-strong); }
 .view-mode-toggle button[aria-pressed="true"]::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 3px 0;
+  inset: 5px 0;
   border-radius: 999px;
-  background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
+  background: var(--role-fill);
 }
 .view-mode-toggle button:hover { color: var(--color-text-primary); }
 .portal-content-frame { min-width: 0; }
@@ -1186,7 +1186,7 @@ main .text-slate-400 { color: var(--color-text-faint); }
 /* 홈 일정의 남은 날짜 배지 */
 .home-action-date {
   display: inline-flex;
-  min-width: 48px;
+  min-width: 52px;
   min-height: 24px;
   flex: none;
   align-items: center;
@@ -1199,7 +1199,8 @@ main .text-slate-400 { color: var(--color-text-faint); }
   font-weight: var(--role-strong);
   font-variant-numeric: tabular-nums;
 }
-.home-action-date--overdue { background: var(--tone-danger-soft); color: var(--tone-danger-ink); }
+/* 지난 일정이 여러 건이어도 화면 전체가 경고로 읽히지 않게 글자색으로만 알린다. */
+.home-action-date--overdue { color: var(--tone-danger-ink); }
 .home-action-date--today { background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
 
 /* 새 화면의 입력 요소도 기존 토큰과 같은 키·포커스 규칙을 사용한다. */
@@ -1369,7 +1370,7 @@ a.calendar-entry:hover p { color: var(--color-primary); }
 }
 
 @media (max-width: 640px) {
-  .page-container { padding-block: 20px 40px; }
+  .page-container { padding-block: 16px 40px; }
   .workspace-main { padding-block: 16px 40px; }
   .page-hero { padding: 0 0 16px; }
   .surface-panel { border-radius: var(--role-radius-box); }

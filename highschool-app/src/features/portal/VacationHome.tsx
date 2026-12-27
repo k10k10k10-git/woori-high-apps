@@ -4,7 +4,7 @@
 // 데이터 로딩·권한 게이트·저장은 기존 라우트가 담당한다.
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { ArrowRight, CalendarBlank, CaretDown, Check, LockKey, X } from "@phosphor-icons/react";
+import { ArrowRight, CalendarBlank, CaretDown, Check, LockKey, Trash } from "@phosphor-icons/react";
 import RetreatCalendarPanel from "@/app/RetreatCalendarPanel";
 import type { Retreat } from "@/lib/types";
 import { canAccessArea, canCreateRetreat, canEditArea, type MinistryRoles } from "./accessPolicy";
@@ -87,12 +87,12 @@ export default function VacationHome({
             <div className={styles.list}>
               {retreats.map((retreat) => <article key={retreat.id} className={styles.retreatRow} data-selected={selected?.id === retreat.id}>
                 <button className={styles.retreatButton} type="button" aria-pressed={selected?.id === retreat.id} onClick={() => onSelect(retreat.id)}>
-                  <div className={styles.retreatMeta}><span>{retreat.year}년</span>{lockedIds?.has(retreat.id) && <span><LockKey size={13} aria-hidden="true" />PIN 잠금</span>}</div>
+                  {(!retreat.name.includes(String(retreat.year)) || lockedIds?.has(retreat.id)) && <div className={styles.retreatMeta}>{!retreat.name.includes(String(retreat.year)) && <span>{retreat.year}년</span>}{lockedIds?.has(retreat.id) && <span><LockKey size={13} aria-hidden="true" />PIN 잠금</span>}</div>}
                   <span className={styles.retreatName}>{retreat.name}</span>
                   <p>{periodLabel(retreat.id, periods)}</p>
                   <span className={styles.choose}>{selected?.id === retreat.id ? "선택한 수련회" : "업무 선택"}<ArrowRight size={17} aria-hidden="true" /></span>
                 </button>
-                {mode === "admin" && onDelete && <button type="button" className={styles.deleteButton} onClick={() => onDelete(retreat.id, retreat.name)} aria-label={`${retreat.name} 삭제`}><X aria-hidden="true" size={17} /></button>}
+                {mode === "admin" && onDelete && <button type="button" className={styles.deleteButton} onClick={() => onDelete(retreat.id, retreat.name)} aria-label={`${retreat.name} 삭제`}><Trash aria-hidden="true" size={18} /></button>}
               </article>)}
             </div>
           </section>}

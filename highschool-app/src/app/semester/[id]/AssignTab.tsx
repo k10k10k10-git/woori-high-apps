@@ -226,7 +226,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                       onClick={() => setStaffOpenTeamId(staffOpen ? null : t.id)}
                       className="btn-secondary btn-sm"
                     >
-                      스탭 {staff.length}명 <span className="font-normal text-slate-500">{staffOpen ? "▲" : "▼"}</span>
+                      스탭 {staff.length}명 <span className="font-normal text-slate-500"><span className="caret" data-open={staffOpen} aria-hidden="true" /></span>
                     </button>
                   )}
                   <button
@@ -390,7 +390,7 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
                       onClick={() => setDetailStaffOpen((value) => !value)}
                     >
                       {section.label}
-                      <span className="font-normal text-slate-400">{detailStaffOpen ? "접기 ▲" : "펼치기 ▼"}</span>
+                      <span className="font-normal text-slate-400">{detailStaffOpen ? "접기" : "펼치기"} <span className="caret" data-open={detailStaffOpen} aria-hidden="true" /></span>
                     </button>
                   ) : (
                     <p className="mb-1.5 text-xs font-semibold text-slate-500">{section.label}</p>

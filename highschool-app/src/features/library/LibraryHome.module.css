@@ -24,6 +24,15 @@
 .list li > div > a { overflow: hidden; font-size: var(--role-body); font-weight: var(--role-strong); text-overflow: ellipsis; white-space: nowrap; }
 .list li > div > a:hover { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
 .list small { color: var(--color-text-secondary); font-size: var(--role-sub); }
+/* 넓은 화면: 세 안내를 나란히 두고 버튼은 글 바로 아래에 붙인다. */
+@media (min-width: 901px) {
+  .entries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .entry { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-content: start; align-items: start; gap: 4px 12px; padding: 0 16px; }
+  .entry:first-child { padding-left: 0; }
+  .entry:last-child { padding-right: 0; }
+  .entries > .entry + .entry { border-top: 0; border-left: 1px solid var(--color-border); }
+  .entry a { grid-column: 2; justify-self: start; min-height: 36px; }
+}
 @media (max-width: 640px) {
   .entry { flex-wrap: wrap; padding-block: 12px 4px; }
   .entry > div { flex: 1 1 200px; }

@@ -146,7 +146,7 @@
   .team-workspace-header { margin-bottom: 12px; }
   body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .team-first-page,
-  .team-term-page { padding: 12px var(--page-gutter) 40px; }
+  .team-term-page { padding: 16px var(--page-gutter) 40px; }
   .team-first-page-header { align-items: flex-start; }
   .team-directory .row-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) 18px; gap: 4px 12px; }
   .team-directory .row-arrow { grid-column: 3; grid-row: 1; }

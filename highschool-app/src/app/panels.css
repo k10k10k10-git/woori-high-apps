@@ -118,3 +118,26 @@ li + li > .row-item::before { position: absolute; inset: 0 8px auto; border-top:
   .metric-strip > * { padding: 12px 14px; }
   .panel-tallies { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 목록이 면의 끝에 놓일 때: 줄 안쪽 여백만큼 당겨 위아래 여백을 옆 여백과 같게 한다. */
+.panel > .row-list:first-child { margin-top: -8px; }
+.panel > .row-list:last-child { margin-bottom: -8px; }
+
+/* 넓은 화면에서 짧은 목록은 두 줄로 나란히 놓는다. 화살표가 글에서 멀어지지 않는다. */
+@media (min-width: 901px) {
+  .wide-rows > .row-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .wide-rows > .row-list > .row-item:nth-child(2)::before { display: none; }
+  .wide-rows > .row-list > .row-item:only-child { grid-column: 1 / -1; }
+  .home-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+}
+
+/* 먼저 볼 몇 줄만 보이고 나머지를 펼치는 자리 */
+.panel-more { width: calc(100% + 16px); min-height: 44px; margin: 4px -8px -8px; border-radius: var(--role-radius-control); color: var(--color-text-secondary); font-size: var(--role-sub); font-weight: var(--role-strong); }
+.panel-more:hover { background: var(--color-surface-hover); }
+.panel-more:focus-visible { outline: 3px solid var(--color-primary); outline-offset: -1px; }
+
+/* 접기·펼치기 화살표는 글자(▲▼) 대신 이 모양 하나만 쓴다. */
+.caret { display: inline-block; width: 7px; height: 7px; margin: 0 2px 0 4px; border-right: 1.5px solid; border-bottom: 1.5px solid; transform: translateY(-3px) rotate(45deg); }
+.caret[data-open="true"] { transform: translateY(1px) rotate(225deg); }
+
+.home-verse { display: block; }

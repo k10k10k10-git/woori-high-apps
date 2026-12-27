@@ -140,8 +140,8 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                     <span className="flex items-center gap-2 text-[length:var(--role-meta)] font-normal text-slate-400">
                       {s.avoidPairs?.trim() && <span>분리 조건 있음</span>}
                       {s.pinnedFront?.trim() && <span>맨앞 고정 있음</span>}
-                      <span className="group-open:hidden">펼치기 ▾</span>
-                      <span className="hidden group-open:inline">접기 ▴</span>
+                      <span className="group-open:hidden">펼치기 <span className="caret" aria-hidden="true" /></span>
+                      <span className="hidden group-open:inline">접기 <span className="caret" data-open="true" aria-hidden="true" /></span>
                     </span>
                   </summary>
                   <div className="space-y-3 pb-3">
