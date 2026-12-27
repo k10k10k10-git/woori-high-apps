@@ -254,10 +254,11 @@ describe("program preparation interaction contract", () => {
     const sections = source("src/app/retreat/[id]/programs/ProgramSections.tsx");
     const runSheet = source("src/app/retreat/[id]/programs/ProgramRunOfShow.tsx");
     const db = source("src/lib/db/programs.ts");
-    expect(sections).toContain("<ProgramRunOfShow");
+    // 순서 목록과 편집 목록을 하나로 합쳤다. 목록이 추가 폼보다 먼저 나온다.
+    expect(sections.match(/<ProgramBlockSummary/g)?.length).toBe(1);
+    expect(sections.indexOf("<ProgramBlockSummary")).toBeLessThan(sections.indexOf('id="program-new-block-name"'));
     expect(sections).toContain("블록 이름");
-    expect(runSheet).toContain("현장 진행 순서");
-    expect(runSheet).toContain("scrollIntoView");
+    expect(runSheet).toContain("<summary");
     expect(runSheet).toContain("program-run-sheet__order");
     expect(runSheet).toContain("한 칸 위로");
     expect(runSheet).toContain("한 칸 아래로");

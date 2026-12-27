@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, MagnifyingGlass } from "@phosphor-icons/react";
+import { ArrowRight, CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { useAuth } from "@/context/AuthContext";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
@@ -61,9 +61,18 @@ function MeetingsWorkspace() {
       : !ready ? <WorkspaceSkeleton label="수련회 목록을 불러오고 있습니다." rows={3} />
         : retreats.length === 0 ? <section className={styles.empty}><h2>등록된 수련회가 없습니다</h2><p>수련회를 등록한 뒤 프로그램 준비에서 회의를 시작할 수 있습니다.</p><Link href="/events" className="btn-primary">수련회 목록으로</Link></section>
           : <>
-            <label className={styles.retreatSelector}><span>회의록을 볼 수련회</span><select className="input" value={selected?.id ?? ""} onChange={(event) => selectRetreat(event.target.value)}><option value="">수련회를 선택하세요</option>{retreats.map((retreat) => <option key={retreat.id} value={retreat.id}>{retreat.year}년 · {retreat.name}</option>)}</select></label>
+            {selected && <label className={styles.retreatSelector}><span>회의록을 볼 수련회</span><select className="input" value={selected?.id ?? ""} onChange={(event) => selectRetreat(event.target.value)}><option value="">수련회를 선택하세요</option>{retreats.map((retreat) => <option key={retreat.id} value={retreat.id}>{retreat.year}년 · {retreat.name}</option>)}</select></label>}
             {selected ? <RetreatMeetingsGate key={selected.id} retreat={selected} onBack={() => selectRetreat("")} />
-              : <section className={styles.empty}><h2>수련회를 먼저 선택하세요</h2><p>선택한 수련회의 프로그램별 회의와 결정 사항이 나타납니다.</p></section>}
+              : <section className={`panel ${styles.picker}`} aria-labelledby="meeting-retreat-picker">
+                <h2 id="meeting-retreat-picker">수련회를 먼저 선택하세요</h2>
+                <p>선택한 수련회의 프로그램별 회의와 결정 사항이 나타납니다.</p>
+                <ul className="row-list">
+                  {retreats.map((retreat) => <li key={retreat.id}><button type="button" className="row-item" onClick={() => selectRetreat(retreat.id)}>
+                    <span className="row-text"><strong>{retreat.name}</strong><small>{retreat.year}년</small></span>
+                    <CaretRight className="row-arrow" aria-hidden="true" size={16} />
+                  </button></li>)}
+                </ul>
+              </section>}
           </>}
   </main>;
 }

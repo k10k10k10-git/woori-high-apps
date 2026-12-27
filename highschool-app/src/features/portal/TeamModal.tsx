@@ -484,7 +484,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                         <p className="font-semibold text-slate-800">{info?.name || "이름 없음"}</p>
                         <p className="truncate text-xs text-slate-400">{info?.email}</p>
                       </div>
-                      <div className="mt-3 flex flex-wrap items-end gap-2">
+                      <div className="mt-3 flex max-w-3xl flex-wrap items-end gap-3">
                         <label className="min-w-0 flex-1 text-[length:var(--role-meta)] font-semibold text-slate-500">
                           학기 역할
                           <select
@@ -498,15 +498,6 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                             ))}
                           </select>
                         </label>
-                        <fieldset className="w-full">
-                          <legend className="mb-1 text-[length:var(--role-meta)] font-semibold text-slate-500">담당 팀</legend>
-                          <div className="flex flex-wrap gap-1.5">
-                            {SUNDAY_MINISTRY_TEAMS.map((team) => {
-                              const checked = (pendingTeamChoice[request.uid] ?? []).includes(team.key);
-                              return <label key={team.key} className="team-membership-choice"><input type="checkbox" checked={checked} disabled={!canManage || busyUid === request.uid} onChange={() => setPendingTeamChoice((current) => ({ ...current, [request.uid]: checked ? (current[request.uid] ?? []).filter((key) => key !== team.key) : [...(current[request.uid] ?? []), team.key] }))} />{team.label}</label>;
-                            })}
-                          </div>
-                        </fieldset>
                         <label className="min-w-0 flex-1 text-[length:var(--role-meta)] font-semibold text-slate-500">
                           방학 역할
                           <select
@@ -520,6 +511,15 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                             ))}
                           </select>
                         </label>
+                        <fieldset className="w-full">
+                          <legend className="mb-1 text-[length:var(--role-meta)] font-semibold text-slate-500">담당 팀</legend>
+                          <div className="flex flex-wrap gap-1.5">
+                            {SUNDAY_MINISTRY_TEAMS.map((team) => {
+                              const checked = (pendingTeamChoice[request.uid] ?? []).includes(team.key);
+                              return <label key={team.key} className="team-membership-choice"><input type="checkbox" checked={checked} disabled={!canManage || busyUid === request.uid} onChange={() => setPendingTeamChoice((current) => ({ ...current, [request.uid]: checked ? (current[request.uid] ?? []).filter((key) => key !== team.key) : [...(current[request.uid] ?? []), team.key] }))} />{team.label}</label>;
+                            })}
+                          </div>
+                        </fieldset>
                         <button
                           disabled={!canManage || busyUid === request.uid || !hasAnyMinistryRole(choice)}
                           title={hasAnyMinistryRole(choice) ? undefined : "학기 또는 방학 역할을 먼저 선택해 주세요."}
@@ -579,36 +579,21 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                     const availableTeams = SUNDAY_MINISTRY_TEAMS.filter((team) => canAccessTeam(team.key, member.roles, member.teamMemberships));
                     return (
                       <article key={member.uid} className={styles.memberCard} aria-label={`${memberLabel(member)} 계정 권한`}>
-                        <div className={styles.identity}>
-                          {editingUid === member.uid ? (
-                            <div className="flex gap-2">
-                              <input className="input min-w-0 flex-1 text-sm" value={draftName} onChange={(event) => setDraftName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void saveName(member)} autoFocus aria-label="표시 이름" />
-                              <button onClick={() => void saveName(member)} className="btn-primary">저장</button>
-                              <button onClick={() => setEditingUid(null)} className="btn-secondary">취소</button>
-                            </div>
-                          ) : (
-                            <>
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                <p className="truncate font-semibold leading-6 text-slate-800">{memberLabel(member)}</p>
-                                {isMe && <span className="shrink-0 rounded-full bg-slate-100 px-2 py-1 text-[length:var(--role-meta)] leading-none text-slate-500">나</span>}
-                                {(member.admin || member.iguard) && (
-                                  <button onClick={() => { setEditingUid(member.uid); setDraftName(member.name); }} className="text-[length:var(--role-meta)] text-slate-400 underline">이름 수정</button>
-                                )}
-                                {canManage && !isMe && (
-                                  <button
-                                    onClick={() => void removeMember(member)}
-                                    disabled={busyUid === member.uid}
-                                    className="text-xs text-slate-500 underline hover:text-red-500 disabled:opacity-50"
-                                  >
-                                    팀원 삭제
-                                  </button>
-                                )}
-                              </div>
-                              {/* admins 노드에는 이메일이 없다 — 본인 계정이면 로그인 정보로 보완한다 */}
-                              <p className={styles.email}>{member.email || (isMe ? user?.email ?? "이메일 정보 없음" : "이메일 정보 없음")}</p>
-                            </>
-                          )}
-                        </div>
+                        <details>
+                        <summary className={styles.memberSummary}>
+                          <span className={styles.memberName}>
+                            <strong>{memberLabel(member)}</strong>
+                            {isMe && <span className="tag tag-gray">나</span>}
+                          </span>
+                          <span className={styles.memberRetreat}>수련회 {RETREAT_ROLE_LABELS[member.roles.retreat]}</span>
+                          <span className={styles.memberTeams} data-missing={!allTeams && availableTeams.length === 0 ? "true" : undefined}>
+                            {allTeams ? "전체 사역팀" : availableTeams.length > 0 ? availableTeams.map((team) => team.label).join(", ") : "담당 팀 없음"}
+                          </span>
+                          <span className="caret" aria-hidden="true" />
+                        </summary>
+                        <div className={styles.memberBody}>
+                        {/* admins 노드에는 이메일이 없다 — 본인 계정이면 로그인 정보로 보완한다 */}
+                        <p className={styles.email}>{member.email || (isMe ? user?.email ?? "이메일 정보 없음" : "이메일 정보 없음")}</p>
                         <div className={styles.baseRoles}>
                           <label className={styles.roleField}>
                             학기 기본 권한
@@ -663,6 +648,24 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                             })}
                           </div>
                         </fieldset>
+                        {editingUid === member.uid ? (
+                          <div className={styles.memberActions}>
+                            <input className="input" value={draftName} onChange={(event) => setDraftName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void saveName(member)} autoFocus aria-label="표시 이름" />
+                            <button type="button" onClick={() => void saveName(member)} className="btn-primary">저장</button>
+                            <button type="button" onClick={() => setEditingUid(null)} className="btn-secondary">취소</button>
+                          </div>
+                        ) : (
+                          <div className={styles.memberActions}>
+                            {(member.admin || member.iguard) && (
+                              <button type="button" onClick={() => { setEditingUid(member.uid); setDraftName(member.name); }} className="btn-secondary">이름 수정</button>
+                            )}
+                            {canManage && !isMe && (
+                              <button type="button" onClick={() => void removeMember(member)} disabled={busyUid === member.uid} className={styles.removeMember}>팀원 삭제</button>
+                            )}
+                          </div>
+                        )}
+                        </div>
+                        </details>
                       </article>
                     );
                   })}

@@ -40,3 +40,6 @@
   .meeting { padding: 16px; }
   .meetingFooter { align-items: flex-start; flex-direction: column; }
 }
+.picker { max-width: 720px; }
+.picker h2 { margin: 0; font-size: var(--role-card); font-weight: var(--role-strong); }
+.picker p { margin: 4px 0 0; color: var(--color-text-secondary); font-size: var(--role-sub); line-height: 1.6; word-break: keep-all; }

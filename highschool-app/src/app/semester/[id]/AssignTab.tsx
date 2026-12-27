@@ -215,8 +215,8 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
           const staffOpen = staffOpenTeamId === t.id;
           return (
             <div key={t.id} className="card overflow-hidden">
-              <div className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold ${t.color}`}>
-                <span>{t.name} <span className="font-normal text-slate-600">{members.length}명</span></span>
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-sm font-semibold">
+                <span><span className={`rounded px-1.5 py-0.5 ${t.color}`}>{t.name}</span> <span className="font-normal text-slate-600">{members.length}명</span></span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {staff.length > 0 && (
                     <button
@@ -319,9 +319,9 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
               const members = [...(byTrainingClass.get(c.id) ?? [])].sort(byApplicant);
               return (
                 <div key={c.id} className="card overflow-hidden">
-                  <div className={`flex items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold ${c.color}`}>
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-sm font-semibold">
                     <span>
-                      {c.name} <span className="font-normal text-slate-600">{members.length}명</span>
+                      <span className={`rounded px-1.5 py-0.5 ${c.color}`}>{c.name}</span> <span className="font-normal text-slate-600">{members.length}명</span>
                       {c.teacher && <span className="ml-1 text-xs font-normal text-slate-500">담당 {c.teacher}</span>}
                     </span>
                     <button

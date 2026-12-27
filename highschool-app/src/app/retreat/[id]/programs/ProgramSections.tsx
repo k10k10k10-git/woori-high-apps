@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { CaretDown, Plus, Trash } from "@phosphor-icons/react";
+import { Plus, Trash } from "@phosphor-icons/react";
 import { useUI } from "@/context/UIContext";
 import ProgramAutosaveField from "./ProgramAutosaveField";
-import ProgramRunOfShow from "./ProgramRunOfShow";
+import { ProgramBlockOrder, ProgramBlockSummary } from "./ProgramRunOfShow";
 import ProgramUndoNotice from "./ProgramUndoNotice";
 import { useProgramUndo } from "./useProgramUndo";
 import {
@@ -509,38 +509,6 @@ export function ProgramPostsSection({
         <span className="program-count">{posts.length}개</span>
       </div>
 
-      {canEdit && (
-        <><div className="program-inline-form">
-          <label className="program-field program-field--wide">
-            <span>활동 이름</span>
-            <input id="program-new-block-name" className="input" disabled={adding} value={name} maxLength={80} placeholder="예: 전체 오프닝 / 물코기 / 코스 이동"
-              onChange={(event) => setName(event.target.value)}
-              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void add(); } }} />
-          </label>
-          <button type="button" className="btn-secondary" disabled={adding || !name.trim()} onClick={() => void add()}>
-            <Plus aria-hidden="true" size={16} /> 추가
-          </button>
-        </div>
-        <details className="program-bulk-paste">
-          <summary>스프레드시트에서 여러 활동 붙여넣기</summary>
-          <div>
-            <p>열 순서: 활동명 · 종류 · 운영 방식 · 장소 · 시작 · 종료 · 담당 (최대 100행)</p>
-            <textarea className="input" rows={6} value={bulkText} onChange={(event) => setBulkText(event.target.value)} placeholder={"활동명\t종류\t운영 방식\t장소\t시작\t종료\t담당\n전체 오프닝\t브리핑·설명\t전체 진행\t본당\t14:00\t14:10\t홍길동"} />
-            {bulkRows.length > 0 && <div className="program-bulk-paste__preview"><strong>{bulkRows.length}개 활동</strong><span>{bulkRows.slice(0, 3).map((row) => row.name).join(" · ")}{bulkRows.length > 3 ? ` 외 ${bulkRows.length - 3}개` : ""}</span></div>}
-            <button type="button" className="btn-primary" disabled={adding || bulkRows.length === 0} onClick={() => void importBulk()}>{adding ? "추가 중…" : `${bulkRows.length}개 활동 추가`}</button>
-          </div>
-        </details></>
-      )}
-
-      <ProgramRunOfShow
-        posts={posts}
-        itemsOf={itemsOf}
-        rolesOf={rolesOf}
-        canEdit={canEdit}
-        busyId={reorderingId}
-        onMove={(postId, direction) => void move(postId, direction)}
-      />
-
       {posts.length === 0 ? (
         <p className="program-task-empty">아직 진행 블록이 없습니다.</p>
       ) : (
@@ -548,15 +516,9 @@ export function ProgramPostsSection({
           {posts.map((post, index) => {
             const requirements = programActivityRequirements(post);
             return (
-            <li key={post.id}>
+            <li key={post.id} className="program-run-sheet__row" data-ordered={canEdit || undefined} aria-busy={reorderingId === post.id || undefined}>
               <details className="program-card" id={`program-block-${post.id}`}>
-                <summary>
-                  <b className="program-card-sequence" aria-hidden="true">{String(index + 1).padStart(2, "0")}</b>
-                  <strong>{post.name}</strong>
-                  <span>{PROGRAM_ACTIVITY_TYPE_META[programActivityType(post)].label} · {PROGRAM_OPERATION_MODE_META[programOperationMode(post)].label} / {PROGRAM_PARTICIPATION_MODE_META[programParticipationMode(post)]}</span>
-                  <em className="program-card-counts">준비물 {itemsOf(post.id).length} / 역할 {rolesOf(post.id).length}</em>
-                  <CaretDown className="program-card-caret" aria-hidden="true" size={17} weight="bold" />
-                </summary>
+                <ProgramBlockSummary post={post} index={index} items={itemsOf(post.id)} roles={rolesOf(post.id)} />
                 <fieldset disabled={!canEdit || busyId === post.id} className="program-card-body">
                   <div className="program-form-grid">
                     <label className="program-field program-field--wide"><span>블록 이름</span>
@@ -716,10 +678,34 @@ export function ProgramPostsSection({
                   )}
                 </fieldset>
               </details>
+              {canEdit && <ProgramBlockOrder name={post.name} index={index} count={posts.length} busy={reorderingId !== null} onMove={(direction) => void move(post.id, direction)} />}
             </li>
             );
           })}
         </ul>
+      )}
+
+      {canEdit && (
+        <><div className="program-inline-form">
+          <label className="program-field program-field--wide">
+            <span>활동 이름</span>
+            <input id="program-new-block-name" className="input" disabled={adding} value={name} maxLength={80} placeholder="예: 전체 오프닝 / 물코기 / 코스 이동"
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void add(); } }} />
+          </label>
+          <button type="button" className="btn-secondary" disabled={adding || !name.trim()} onClick={() => void add()}>
+            <Plus aria-hidden="true" size={16} /> 추가
+          </button>
+        </div>
+        <details className="program-bulk-paste">
+          <summary>스프레드시트에서 여러 활동 붙여넣기</summary>
+          <div>
+            <p>열 순서: 활동명 · 종류 · 운영 방식 · 장소 · 시작 · 종료 · 담당 (최대 100행)</p>
+            <textarea className="input" rows={6} value={bulkText} onChange={(event) => setBulkText(event.target.value)} placeholder={"활동명\t종류\t운영 방식\t장소\t시작\t종료\t담당\n전체 오프닝\t브리핑·설명\t전체 진행\t본당\t14:00\t14:10\t홍길동"} />
+            {bulkRows.length > 0 && <div className="program-bulk-paste__preview"><strong>{bulkRows.length}개 활동</strong><span>{bulkRows.slice(0, 3).map((row) => row.name).join(" · ")}{bulkRows.length > 3 ? ` 외 ${bulkRows.length - 3}개` : ""}</span></div>}
+            <button type="button" className="btn-primary" disabled={adding || bulkRows.length === 0} onClick={() => void importBulk()}>{adding ? "추가 중…" : `${bulkRows.length}개 활동 추가`}</button>
+          </div>
+        </details></>
       )}
 
       {undo.pending && (

@@ -9,6 +9,10 @@ for (const theme of ["light", "dark"]) {
     await page.goto(`/?scenario=actualAccounts&state=admin&theme=${theme}`);
     await expect(page.getByRole("heading", { name: "계정·권한" })).toBeVisible();
     const unlinked = page.getByRole("article", { name: "합성 미연결 스탭 계정 권한" });
+    // 팀원은 한 줄로 보이고, 줄을 펼쳐야 권한 조작이 나온다.
+    await expect(unlinked.getByText("담당 팀 없음")).toBeVisible();
+    await expect(unlinked.getByRole("combobox").first()).toBeHidden();
+    for (const row of await page.locator("article > details > summary").all()) await row.click();
     await expect(unlinked.getByText(/담당 팀 연결이 필요합니다/)).toBeVisible();
     await expect(unlinked.getByRole("combobox", { name: "합성 미연결 스탭 학기 역할" })).toHaveValue("barnabas");
     await expect(unlinked.getByRole("combobox", { name: "합성 미연결 스탭 바나바팀 담당" })).toHaveValue("");
