@@ -27,7 +27,13 @@ export function subscribeToApplicationResponseSheets(retreatId: string, callback
 
 export async function getApplicationResponseParticipants(retreatId: string, formId: string) {
   const snapshot = await get(ref(db, formResponsesPath(retreatId, formId)));
-  return participantsFromApplicationResponses(readApplicationResponses(snapshot.val()));
+  return participantsFromApplicationResponses(readApplicationResponses(snapshot.val()), formId);
+}
+
+export async function getApplicationResponse(retreatId: string, formId: string, responseId: string) {
+  if (!isApplicationId(formId) || !isApplicationId(responseId)) return undefined;
+  const snapshot = await get(ref(db, `${formResponsesPath(retreatId, formId)}/${responseId}`));
+  return readApplicationResponses({ [responseId]: snapshot.val() })[0];
 }
 
 export function subscribeToApplicationResponses(retreatId: string, formId: string, callback: (rows: ApplicationResponse[]) => void, onError: () => void) {

@@ -19,6 +19,8 @@ export interface ClassData {
   students: Record<string, Student>;
 }
 
+export type ParticipantResponseLink = { formId: string; responseId: string };
+
 export interface Participant {
   name: string;
   gender: string;
@@ -30,6 +32,7 @@ export interface Participant {
   phone?: string | null;
   pPhone?: string | null;
   extra?: string; // 특이사항
+  applicationResponse?: ParticipantResponseLink; // 비공개 참가자 연락처 경로에서만 보관
   // 시트 원본 전체 열(주민등록번호 등 고정 필드로 못 뽑아낸 값 포함) — 시트 파싱 직후에만 존재.
   // {h: 헤더, v: 값} 쌍 배열 — 시트 헤더엔 Firebase 키 금지 문자(./#/[] 등)가 흔해 Record 키로는 저장 불가.
   // ⚠ 참가자 저장(retreats/{id}/participants, 이가드도 읽는 공용 경로)에는 절대 넣지 말 것 —

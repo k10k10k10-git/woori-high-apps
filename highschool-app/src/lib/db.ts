@@ -3,6 +3,7 @@
 export { subscribeToConnection } from "./db/core";
 export * from "./db/retreats";
 export * from "./db/participants";
+export * from "./db/unmatchedApplication";
 export * from "./db/groupsRooms";
 export * from "./db/autoAssignConfig";
 export * from "./db/roomAutoAssignConfig";

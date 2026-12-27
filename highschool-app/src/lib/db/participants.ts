@@ -57,7 +57,8 @@ async function backupParticipantBundle(retreatId: string, minIntervalMs = 10 * 6
  */
 export async function saveParticipants(
   retreatId: string,
-  participants: Record<string, Participant>
+  participants: Record<string, Participant>,
+  duplicates?: SyncDuplicateGroup[],
 ): Promise<void> {
   if (!await backupParticipantBundle(retreatId)) {
     throw new Error("참가자 명단 백업에 실패하여 저장을 중단했습니다.");
@@ -66,6 +67,7 @@ export async function saveParticipants(
   await update(ref(db), stripUndefined({
     [paths.participants(retreatId)]: publicParticipants,
     [paths.participantContacts(retreatId)]: Object.keys(contacts).length > 0 ? contacts : null,
+    ...(duplicates && { [paths.syncDuplicates(retreatId)]: duplicates.length ? duplicates : null }),
   }));
 }
 
@@ -113,9 +115,6 @@ export async function restoreParticipantsBackup(retreatId: string, backupKey: st
 }
 
 // ── Sync Meta (중복 신청 등 동기화 결과 저장) ─────────────
-export async function saveSyncDuplicates(retreatId: string, duplicates: SyncDuplicateGroup[]): Promise<void> {
-  await set(ref(db, paths.syncDuplicates(retreatId)), duplicates.length > 0 ? stripUndefined(duplicates) : null);
-}
 export async function getSyncDuplicates(retreatId: string): Promise<SyncDuplicateGroup[]> {
   const snap = await get(ref(db, paths.syncDuplicates(retreatId)));
   if (!snap.exists()) return [];
@@ -142,11 +141,12 @@ export async function getParticipantsWithContacts(retreatId: string): Promise<Re
 }
 
 /** 특정 참가자 1명의 경로만 덮어쓰기 — 중복 신청 중 다른 항목을 선택했을 때 사용 (전체 participants 덮어쓰기 금지) */
-export async function updateParticipant(retreatId: string, key: string, data: Participant): Promise<void> {
+export async function updateParticipant(retreatId: string, key: string, data: Participant, duplicates?: SyncDuplicateGroup[]): Promise<void> {
   const { publicValue, privateValue } = splitParticipant(data);
   await update(ref(db), stripUndefined({
     [paths.participant(retreatId, key)]: publicValue,
     [paths.participantContact(retreatId, key)]: privateValue,
+    ...(duplicates && { [paths.syncDuplicates(retreatId)]: duplicates.length ? duplicates : null }),
   }));
 }
 
