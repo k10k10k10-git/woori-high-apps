@@ -114,16 +114,15 @@ describe("온라인 수련회 신청 접수", () => {
     expect((await submit()).status).toBe(403);
   });
 
-  it.each(["yes", "no"])("보험 선택이 %s일 때 비공개 응답 한 건만 저장하고 재시도를 기존 접수로 반환한다", async (insurance) => {
-    const submitted = { ...answers, insurance };
-    const first = await submit(submitted);
+  it("보험 미신청은 비공개 응답 한 건만 저장하고 재시도를 기존 접수로 반환한다", async () => {
+    const first = await submit();
     expect(first.status).toBe(201);
     expect(await first.json()).toEqual({ receipt: "348714D2" });
     expect(first.headers.get("cache-control")).toContain("no-store");
-    expect((await submit({ ...submitted, guardianPhone: "010-0000-0000" })).status).toBe(200);
-    expect((await submit({ ...submitted, name: "다른학생" })).status).toBe(409);
+    expect((await submit({ ...answers, guardianPhone: "010-0000-0000" })).status).toBe(200);
+    expect((await submit({ ...answers, name: "다른학생" })).status).toBe(409);
     expect([...storage.keys()]).toEqual([formPath, responsePath]);
-    expect(storage.get(responsePath)).toMatchObject({ name: "예시학생", guardianPhone: "010-0000-0000", insurance });
+    expect(storage.get(responsePath)).toMatchObject({ name: "예시학생", guardianPhone: "010-0000-0000", insurance: "no" });
   });
 
   it("같은 접수 ID를 다른 신청서에 사용해도 응답을 서로 섞지 않는다", async () => {
@@ -155,18 +154,19 @@ describe("온라인 수련회 신청 접수", () => {
     expect(storage.size).toBe(1);
   });
 
-  it("신규 수련회의 여러 신청서에서 개별 승인 ID 없이 종료일까지 보험 번호를 접수한다", async () => {
+  it("기존 및 신규 신청서에서 별도 표시 없이 일정 종료일까지 보험 번호를 접수한다", async () => {
     const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
     vi.stubEnv("RETREAT_INSURANCE_ENABLED", "true");
     vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }).toString());
-    expect(await getPublishedForm("sample", formId)).not.toHaveProperty("insuranceRetainedUntil");
     expect(insuranceSettings("sample", formId)).toBeNull();
 
-    const automaticForm = { ...form, dates: "2026-07-24~2026-07-26", insuranceNumberEnabled: true };
+    storage.set("retreats/sample/periods", { summer: { startDate: "2026-07-24", endDate: "2026-07-26" } });
+    const existingForm = { ...commonForm, dates: "7월 24일부터 26일까지", paymentSchedule: "등록비 안내" };
+    const newForm = { ...form, dates: "2026-07-24~2026-07-26" };
     const selected = { ...answers, insurance: "yes" };
     const example = "000000-0000000";
-    for (const target of [formId, otherFormId]) {
-      storage.set(`retreatsPrivate/sample/applicationForms/${target}`, automaticForm);
+    for (const [target, savedForm] of [[formId, existingForm], [otherFormId, newForm]] as const) {
+      storage.set(`retreatsPrivate/sample/applicationForms/${target}`, savedForm);
       const published = await getPublishedForm("sample", target);
       expect(published?.insuranceRetainedUntil).toBe("2026-07-26T14:59:59.999Z");
       const settings = insuranceSettings("sample", target, published?.insuranceRetainedUntil);
@@ -178,6 +178,14 @@ describe("온라인 수련회 신청 접수", () => {
       expect(saved).toMatchObject({ encryptedInsurance: { ...insurance, consentedAt: Date.now() } });
       expect(JSON.stringify(saved)).not.toContain(example);
     }
+
+    const previousId = "40aa33c7-bfaa-4a25-9fd3-647517b18cb4";
+    const previousPath = `retreatsPrivate/sample/applicationResponses/${formId}/${previousId}`;
+    const previous = { ...selected, guardianPhone: "010-0000-0000", submittedAt: Date.now() };
+    storage.set(previousPath, previous);
+    expect((await submit(selected, undefined, formId, { id: previousId })).status).toBe(200);
+    expect((await submit({ ...selected, name: "다른학생" }, undefined, formId, { id: previousId })).status).toBe(400);
+    expect(storage.get(previousPath)).toBe(previous);
 
     const reveal = () => exportInsurance(new Request("https://app.example/api/retreat-applications/insurance-export", {
       method: "POST",
@@ -194,15 +202,21 @@ describe("온라인 수련회 신청 접수", () => {
     expect((await submit(selected, undefined, otherFormId)).status).toBe(403);
   });
 
-  it("신규 신청서에서 암호화 설정이나 종료일을 확인할 수 없으면 보험 미신청 응답만 받는다", async () => {
+  it("암호화 설정이나 종료일을 확인할 수 없으면 보험 미신청 응답만 받는다", async () => {
     const selected = { ...answers, insurance: "yes" };
-    storage.set(formPath, { ...form, dates: "2026-07-24~2026-07-26", insuranceNumberEnabled: true });
+    storage.set(formPath, { ...form, dates: "2026-07-24~2026-07-26" });
     expect((await submit(selected)).status).toBe(403);
-    storage.set(formPath, { ...form, dates: "일정 미정", insuranceNumberEnabled: true });
+    storage.set(formPath, { ...form, dates: "일정 미정" });
     expect((await getPublishedForm("sample", formId))?.insuranceRetainedUntil).toBeNull();
     expect((await submit(selected)).status).toBe(403);
     expect((await submit()).status).toBe(201);
     expect(storage.get(responsePath)).not.toHaveProperty("encryptedInsurance");
+  });
+
+  it("옛 신청서 일정이 텍스트이면 연결된 수련회의 종료일을 사용한다", async () => {
+    storage.set(formPath, { ...commonForm, dates: "기존 일정 안내", paymentSchedule: "등록비 안내" });
+    storage.set("retreats/sample/endDate", "2026-07-26");
+    expect((await getPublishedForm("sample", formId))?.insuranceRetainedUntil).toBe("2026-07-26T14:59:59.999Z");
   });
 
   it("승인된 신청서에서 동의한 암호문만 저장하고 수련회 행정팀에만 복호화한 번호를 준다", async () => {

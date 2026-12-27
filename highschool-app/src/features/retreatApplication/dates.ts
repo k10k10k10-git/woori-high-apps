@@ -21,6 +21,11 @@ export function readApplicationDateRange(value: string): [string, string] | null
     ? [start, end] : null;
 }
 
+export function readApplicationEndDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return readApplicationDateRange(value)?.[1] ?? readApplicationDates(value)?.at(-1) ?? null;
+}
+
 export function formatApplicationDates(value: string, style: "numeric" | "with-weekday" = "numeric"): string {
   const format = (iso: string) => {
     const date = new Date(`${iso}T00:00:00Z`);
