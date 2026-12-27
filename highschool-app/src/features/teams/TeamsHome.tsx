@@ -28,7 +28,7 @@ export default function TeamsHome() {
         {SUNDAY_MINISTRY_TEAMS.map((team) => <Link key={team.key} href={`/teams/${team.key}`} prefetch={keys.includes(team.key) ? undefined : false} className="row-item">
           <span className="team-directory-mark" aria-hidden="true">{team.label.slice(0, 1)}</span>
           <span className="row-text"><h2>{team.label}</h2><small>{team.status === "planned" ? "상시 운영 화면은 준비 중입니다. 연결된 학기의 명단과 기록은 팀 안에서 확인할 수 있습니다." : team.hint}</small></span>
-          <span className="team-directory-tags">{team.status === "planned" && <span className="tag tag-gray">준비 중</span>}<span className={`tag ${keys.includes(team.key) ? "tag-green" : "tag-gray"}`}>{keys.includes(team.key) ? membershipLabel(teamMemberships[team.key]) : "권한 필요"}</span></span>
+          <span className="team-directory-tags">{team.status === "planned" && <span className="tag tag-gray">기획 중</span>}<span className={`tag ${keys.includes(team.key) ? "tag-green" : "tag-gray"}`}>{keys.includes(team.key) ? membershipLabel(teamMemberships[team.key]) : "권한 필요"}</span></span>
           <ArrowRight size={18} className="row-arrow" aria-hidden="true" />
         </Link>)}
       </div>
