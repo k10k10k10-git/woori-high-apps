@@ -78,7 +78,7 @@ type TeamMember = {
 };
 
 const SEMESTER_CHIP: Record<SemesterRole, string> = {
-  superAdmin: "bg-slate-900 text-white",
+  superAdmin: "bg-emerald-100 text-emerald-800",
   pastor: "bg-emerald-100 text-emerald-800",
   leader: "bg-teal-100 text-teal-800",
   adminTeam: "bg-sky-100 text-sky-800",
@@ -92,7 +92,7 @@ const SEMESTER_CHIP: Record<SemesterRole, string> = {
 };
 
 const RETREAT_CHIP: Record<RetreatRole, string> = {
-  superAdmin: "bg-slate-900 text-white",
+  superAdmin: "bg-emerald-100 text-emerald-800",
   pastor: "bg-emerald-100 text-emerald-800",
   leader: "bg-teal-100 text-teal-800",
   adminTeam: "bg-sky-100 text-sky-800",
@@ -418,7 +418,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
           <button onClick={onClose} className="compact-icon-control rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="닫기"><X aria-hidden="true" size={18} weight="bold" /></button>
         </header>}
 
-        <div className="space-y-6 p-5 sm:p-6">
+        <div className={embedded ? "space-y-6" : "space-y-6 p-5 sm:p-6"}>
           {loadError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             <p>팀원 정보를 확인하지 못했습니다: {loadError}</p>
             <p className="mt-1">모든 역할 정보를 확인한 뒤 팀원 관리가 열립니다.</p>
@@ -432,14 +432,14 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
           )}
 
           {ready && <>
-          <details className="rounded-xl border border-slate-200 px-4">
-            <summary className="cursor-pointer py-3 text-sm font-semibold text-slate-800">역할 안내 <span className="ml-2 text-xs font-normal text-slate-500">학기·방학 역할별 권한과 인원</span></summary>
-            <div className="space-y-5 pb-4">
+          <details className="panel-details">
+            <summary><span>역할 안내 <span className="ml-2 text-sm font-normal text-slate-500">학기·방학 역할별 권한과 인원</span></span></summary>
+            <div className="space-y-4">
           <section>
-            <h3 className="mb-2 font-bold text-slate-800">학기 역할 <span className="text-xs font-normal text-slate-400">학기 운영 · 팀/주일 운영</span></h3>
+            <h3 className="mb-1 font-semibold">학기 역할 <span className="text-xs font-normal text-slate-400">학기 운영 · 팀/주일 운영</span></h3>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {ASSIGNABLE_SEMESTER_ROLES.filter((role) => role !== "none").map((role) => (
-                <div key={role} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2">
+                <div key={role} className="flex items-center gap-2 py-1.5">
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta)] font-bold leading-none ${SEMESTER_CHIP[role]}`}>{SEMESTER_ROLE_LABELS[role]}</span>
                   <span className="text-[length:var(--role-meta)] leading-snug text-slate-500">{semesterAccessHint(role)}</span>
                   <span className="ml-auto shrink-0 text-xs font-bold text-slate-400">{semesterCounts.get(role) ?? 0}명</span>
@@ -449,10 +449,10 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
           </section>
 
           <section>
-            <h3 className="mb-2 font-bold text-slate-800">방학 역할 <span className="text-xs font-normal text-slate-400">수련회 행정 · 현장</span></h3>
+            <h3 className="mb-1 font-semibold">방학 역할 <span className="text-xs font-normal text-slate-400">수련회 행정 · 현장</span></h3>
             <div className="grid gap-1.5 sm:grid-cols-2">
               {ASSIGNABLE_RETREAT_ROLES.filter((role) => role !== "none").map((role) => (
-                <div key={role} className="flex items-center gap-2 rounded-xl border border-slate-100 px-3 py-2">
+                <div key={role} className="flex items-center gap-2 py-1.5">
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta)] font-bold leading-none ${RETREAT_CHIP[role]}`}>{RETREAT_ROLE_LABELS[role]}</span>
                   <span className="text-[length:var(--role-meta)] leading-snug text-slate-500">{RETREAT_ROLE_HINTS[role]}</span>
                   <span className="ml-auto shrink-0 text-xs font-bold text-slate-400">{retreatCounts.get(role) ?? 0}명</span>
@@ -466,20 +466,20 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
 
           <section>
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-bold text-slate-800">승인 대기</h3>
+              <h3 className="text-lg font-semibold">승인 대기</h3>
               <span className="text-xs text-slate-400">역할을 고른 뒤 승인합니다.</span>
             </div>
             {pending.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 py-7 text-center text-sm text-slate-400">대기 중인 요청이 없습니다.</div>
+              <div className="py-2 text-sm text-slate-500">대기 중인 요청이 없습니다.</div>
             ) : (
-              <div className="space-y-2">
+              <div className="line-list">
                 {pending.map((request) => {
                   const info = request.admin ?? request.iguard;
                   const choice = pendingRoleChoice[request.uid] ?? NO_ROLES;
                   const setChoice = (next: Partial<MinistryRoles>) =>
                     setPendingRoleChoice((current) => ({ ...current, [request.uid]: { ...choice, ...next } }));
                   return (
-                    <div key={request.uid} className="rounded-xl border border-slate-200 p-3">
+                    <div key={request.uid} className="py-4">
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-800">{info?.name || "이름 없음"}</p>
                         <p className="truncate text-xs text-slate-400">{info?.email}</p>
@@ -488,7 +488,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                         <label className="min-w-0 flex-1 text-[length:var(--role-meta)] font-semibold text-slate-500">
                           학기 역할
                           <select
-                            className="input text-xs"
+                            className="input"
                             value={choice.semester}
                             disabled={!canManage || busyUid === request.uid}
                             onChange={(event) => setChoice({ semester: event.target.value as SemesterRole })}
@@ -510,7 +510,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                         <label className="min-w-0 flex-1 text-[length:var(--role-meta)] font-semibold text-slate-500">
                           방학 역할
                           <select
-                            className="input text-xs"
+                            className="input"
                             value={choice.retreat}
                             disabled={!canManage || busyUid === request.uid}
                             onChange={(event) => setChoice({ retreat: event.target.value as RetreatRole })}
@@ -524,7 +524,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                           disabled={!canManage || busyUid === request.uid || !hasAnyMinistryRole(choice)}
                           title={hasAnyMinistryRole(choice) ? undefined : "학기 또는 방학 역할을 먼저 선택해 주세요."}
                           onClick={() => void approvePending(request)}
-                          className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                          className="btn-primary"
                         >
                           승인
                         </button>
@@ -534,7 +534,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                             if (request.admin) await denyRetreatRequest(request.uid);
                             if (request.iguard) await denyIguardPending(request.uid);
                           }, "요청을 거절했습니다.")}
-                          className="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-500 disabled:opacity-50"
+                          className="btn-secondary"
                         >
                           거절
                         </button>
@@ -549,7 +549,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
           <section>
             <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h3 className="font-bold text-slate-800">승인된 팀원</h3>
+                <h3 className="text-lg font-semibold">승인된 팀원</h3>
                 <p className="mt-1 text-xs text-slate-500">기본 권한은 사이트 이용 범위, 담당 사역팀은 실제로 맡은 팀입니다.</p>
               </div>
               <label className="team-member-search">
@@ -562,13 +562,13 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                 />
               </label>
             </div>
-            <div className="space-y-5">
+            <div className="space-y-6">
               {filteredMembers.length === 0 && (
-                <div className="rounded-xl border border-dashed border-slate-200 py-7 text-center text-sm text-slate-400">{members.length === 0 ? "승인된 팀원이 없습니다." : "검색 결과가 없습니다."}</div>
+                <div className="py-2 text-sm text-slate-500">{members.length === 0 ? "승인된 팀원이 없습니다." : "검색 결과가 없습니다."}</div>
               )}
               {memberGroups.map((group) => (
-                <div key={group.role} className="space-y-2">
-                  <div className="flex items-center gap-2 border-b border-slate-100 pb-1.5">
+                <div key={group.role}>
+                  <div className="flex items-center gap-2 border-b border-[var(--color-border)] pb-2">
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-[length:var(--role-meta)] font-bold leading-none ${SEMESTER_CHIP[group.role]}`}>{SEMESTER_ROLE_LABELS[group.role]}</span>
                     <span className="text-xs font-semibold text-slate-400">{group.list.length}명</span>
                   </div>
@@ -583,8 +583,8 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                           {editingUid === member.uid ? (
                             <div className="flex gap-2">
                               <input className="input min-w-0 flex-1 text-sm" value={draftName} onChange={(event) => setDraftName(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void saveName(member)} autoFocus aria-label="표시 이름" />
-                              <button onClick={() => void saveName(member)} className="rounded-lg bg-slate-900 px-3 text-xs font-bold text-white">저장</button>
-                              <button onClick={() => setEditingUid(null)} className="rounded-lg border border-slate-200 px-3 text-xs text-slate-500">취소</button>
+                              <button onClick={() => void saveName(member)} className="btn-primary">저장</button>
+                              <button onClick={() => setEditingUid(null)} className="btn-secondary">취소</button>
                             </div>
                           ) : (
                             <>
@@ -613,7 +613,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                           <label className={styles.roleField}>
                             학기 기본 권한
                             <select
-                              className="input text-xs"
+                              className="input"
                               aria-label={`${memberLabel(member)} 학기 역할`}
                               value={member.roles.semester}
                               disabled={!canManage || isMe || busyUid === member.uid}
@@ -628,7 +628,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                           <label className={styles.roleField}>
                             수련회 기본 권한
                             <select
-                              className="input text-xs"
+                              className="input"
                               aria-label={`${memberLabel(member)} 방학 역할`}
                               value={member.roles.retreat}
                               disabled={!canManage || isMe || busyUid === member.uid}
@@ -675,7 +675,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
     </>
   );
 
-  if (embedded) return <div className="rounded-2xl border border-slate-200 bg-white">{content}</div>;
+  if (embedded) return <div className="panel team-accounts">{content}</div>;
   return (
     <OverlayShell
       label="팀원 관리"

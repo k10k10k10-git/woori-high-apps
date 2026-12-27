@@ -384,8 +384,8 @@ table th {
   font-size: var(--role-sub) !important;
   min-height: 36px;
 }
-@media (pointer: coarse) {
-  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-sm, .input, .form-control) { min-height: 44px; }
+@media (max-width: 900px), (pointer: coarse) {
+  :is(.btn-primary, .btn-secondary, .btn-danger, .btn-sm) { min-height: 44px; }
 }
 
 /* ════════════════════════════════════════════════════
@@ -829,12 +829,6 @@ input::placeholder, textarea::placeholder { color: var(--color-text-faint); opac
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 12px;
-}
-
-.section-kicker {
-  color: var(--color-primary);
-  font-size: var(--role-meta);
-  font-weight: var(--role-strong);
 }
 
 .section-title {
@@ -1365,6 +1359,8 @@ main .text-slate-400 { color: var(--color-text-faint); }
 }
 .form-control:hover { border-color: var(--color-text-muted); }
 .form-control:focus { border-color: var(--color-primary); outline: 2px solid var(--color-primary); outline-offset: 2px; }
+/* 입력칸의 터치 높이. .input·.form-control 기본값(PC 36px)보다 뒤에 있어야 이긴다. */
+@media (max-width: 900px), (pointer: coarse) { .input, .form-control { min-height: 44px; } }
 
 .connectivity-banner {
   position: fixed;
@@ -1408,8 +1404,6 @@ a.calendar-entry:hover p { color: var(--color-primary); }
   background: currentColor;
   box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 12%, transparent);
 }
-
-
 
 @media (max-width: 900px) {
   .app-page { min-height: calc(100vh - 60px); }
@@ -1550,104 +1544,6 @@ a.calendar-entry:hover p { color: var(--color-primary); }
 /* ════════════════════════════════════════════════════
    사역 가이드 — 운영 문서를 읽는 화면은 장식보다 탐색성과 긴 글 가독성을 우선한다.
 ════════════════════════════════════════════════════ */
-.ministry-guide-page { background: linear-gradient(180deg, #f1f7f4 0, var(--color-bg) 330px); }
-.ministry-guide-hero {
-  display: grid;
-  min-height: 230px;
-  align-items: end;
-  gap: 28px;
-  border-radius: var(--role-radius-box);
-  background: #102b23;
-  padding: 38px 42px;
-  color: white;
-  box-shadow: var(--shadow-md);
-  grid-template-columns: minmax(0, 1fr) minmax(340px, .72fr);
-}
-.ministry-guide-hero .page-eyebrow { color: #8ae5c1; }
-.ministry-guide-hero .page-title { color: white; }
-.ministry-guide-hero .page-description { color: #bdcec7; }
-.ministry-guide-theme {
-  display: grid;
-  align-content: center;
-  gap: 8px;
-  border-radius: var(--role-radius-box);
-  background: rgba(255,255,255,.08);
-  padding: 22px 24px;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
-}
-.ministry-guide-theme strong { font-size: var(--role-card); line-height: 1.5; }
-.ministry-guide-theme p { color: #b9cbc3; font-size: var(--role-meta); line-height: 1.7; }
-.guide-status { width: fit-content; border-radius: 999px; background: #e5f7f0; padding: 5px 9px; color: #087a57; font-size: var(--role-meta); font-weight: var(--role-strong); }
-.ministry-guide-theme .guide-status { background: rgba(138,229,193,.12); color: #8ae5c1; }
-.guide-privacy-note { display: flex; margin-top: 16px; align-items: flex-start; gap: 10px; border-radius: var(--role-radius-box); background: #fff9e9; padding: 14px 17px; color: #745a1a; font-size: var(--role-meta); line-height: 1.65; box-shadow: inset 0 0 0 1px rgba(185,121,18,.14); }
-.guide-month-panel { margin-top: 28px; padding: 26px; }
-.guide-section-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
-.guide-section-heading > div > p:last-child { margin-top: 6px; color: var(--color-text-muted); font-size: var(--role-meta); line-height: 1.6; }
-.guide-year-heading { display: flex; align-items: center; gap: 9px; }
-.guide-year-heading button { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 1px solid var(--color-border); border-radius: var(--role-radius-control); background: var(--color-surface); color: var(--color-text-secondary); cursor: pointer; font-size: var(--role-section); line-height: 1; transition: border-color var(--duration-fast), color var(--duration-fast), background var(--duration-fast); }
-.guide-year-heading button:hover { border-color: #84c9b2; background: #edf7f3; color: var(--color-primary); }
-.guide-month-tabs { display: grid; margin-top: 22px; grid-template-columns: repeat(12, minmax(48px, 1fr)); gap: 6px; }
-.guide-month-tabs button { min-height: 40px; border: 0; border-radius: var(--role-radius-control); background: #f3f6f4; color: var(--color-text-muted); cursor: pointer; font-size: var(--role-meta); font-weight: var(--role-strong); transition: background var(--duration-fast), color var(--duration-fast), transform var(--duration-fast); }
-.guide-month-tabs button:hover { background: #e4efe9; color: var(--color-primary); }
-.guide-month-tabs button[aria-selected="true"] { background: var(--color-primary); color: var(--color-primary-contrast); box-shadow: var(--shadow-primary); }
-.guide-month-brief { display: grid; margin-top: 14px; align-items: center; gap: 24px; border-radius: var(--role-radius-box); background: #edf7f3; padding: 22px 24px; grid-template-columns: 82px minmax(220px, .8fr) minmax(0, 1fr); }
-.guide-month-number { color: var(--color-primary); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-month-number span { margin-right: 2px; font-size: var(--role-metric); font-weight: var(--role-strong); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
-.guide-field-label { display: block; margin-bottom: 5px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); letter-spacing: .06em; }
-.guide-month-brief h3 { font-size: var(--role-body); line-height: 1.5; }
-.guide-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.guide-chip-list span { border-radius: 999px; background: white; padding: 7px 10px; color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); box-shadow: var(--shadow-xs); }
-.guide-chip-list .guide-empty-chip { color: var(--color-text-faint); font-weight: var(--role-strong); }
-.guide-search { display: flex; width: min(310px, 100%); min-height: 42px; align-items: center; gap: 8px; border-radius: var(--role-radius-box); background: white; padding: 0 13px; box-shadow: inset 0 0 0 1px var(--color-border), var(--shadow-xs); }
-.guide-search span { color: var(--color-text-faint); font-size: var(--role-card); }
-.guide-search input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--color-text-primary); font-size: var(--role-meta); }
-.guide-category-tabs { display: flex; margin-top: 18px; flex-wrap: wrap; gap: 7px; }
-.guide-category-tabs button { min-height: 38px; border: 0; border-radius: 999px; background: #e9efec; padding: 8px 14px; color: var(--color-text-secondary); cursor: pointer; font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-category-tabs button[data-active="true"] { background: #17201d; color: white; }
-.guide-card-grid { display: grid; margin-top: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.guide-card { position: relative; overflow: hidden; border-radius: var(--role-radius-box); background: white; padding: 25px; box-shadow: 0 0 0 1px rgba(18,28,24,.04), var(--shadow-sm); }
-.guide-tone-blue { --guide-tone: #3b82f6; --guide-soft: #eff6ff; --guide-ink: #2457b8; }
-.guide-tone-green { --guide-tone: #10a779; --guide-soft: #eaf8f3; --guide-ink: #087a57; }
-.guide-tone-violet { --guide-tone: #7c6ee6; --guide-soft: #f1efff; --guide-ink: #5a4fbd; }
-.guide-tone-amber { --guide-tone: #d79a2b; --guide-soft: #fff7e5; --guide-ink: #966510; }
-.guide-tone-rose { --guide-tone: #d96b79; --guide-soft: #fff0f2; --guide-ink: #af4554; }
-.guide-card-topline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.guide-card-topline span:first-child { border-radius: 999px; background: var(--guide-soft); padding: 5px 8px; color: var(--guide-ink); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-card-topline span:last-child { overflow: hidden; color: var(--color-text-faint); font-size: var(--role-meta); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
-.guide-card > h3, .guide-card > div > h3 { margin-top: 18px; font-size: var(--role-card); letter-spacing: -.02em; }
-.guide-card-summary { margin-top: 7px; color: var(--color-text-muted); font-size: var(--role-meta); line-height: 1.7; }
-.guide-card-block { margin-top: 20px; }
-.guide-card-block h4 { margin-bottom: 9px; color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-card-block ul { display: grid; margin: 0; padding: 0; gap: 7px; list-style: none; }
-.guide-card-block li { position: relative; padding-left: 13px; color: var(--color-text-secondary); font-size: var(--role-meta); line-height: 1.65; }
-.guide-card-block li::before { position: absolute; top: .68em; left: 1px; width: 4px; height: 4px; border-radius: 50%; background: var(--guide-tone); content: ""; }
-.guide-card-checklist { border-radius: var(--role-radius-box); background: var(--guide-soft); padding: 14px 15px; }
-.guide-card-checklist ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.guide-card-checklist li { display: flex; padding: 0; align-items: flex-start; gap: 6px; color: var(--guide-ink); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-card-checklist li::before { display: none; }
-.guide-card-checklist li span { flex: 0 0 auto; }
-.guide-card-caution { margin-top: 14px; border-radius: var(--role-radius-control); background: #fff8e7; padding: 10px 12px; color: #7f611a; font-size: var(--role-meta); line-height: 1.6; }
-.guide-edit-panel { display: grid; margin-top: 14px; gap: 14px; border-radius: var(--role-radius-box); background: #edf7f3; padding: 22px 24px; }
-.guide-edit-panel label > span, .guide-editor-fields label > span { display: block; margin: 0 0 6px 2px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-card-editor { grid-column: 1 / -1; }
-.guide-editor-fields { display: grid; margin-top: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
-.guide-editor-fields label:nth-child(n+4) { grid-column: 1 / -1; }
-.guide-tools-grid { display: grid; align-items: start; grid-template-columns: minmax(0, 1.35fr) minmax(320px, .65fr); gap: 16px; }
-.guide-tool-card { padding: 26px; }
-.guide-form-grid { display: grid; margin-top: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
-.guide-form-grid label > span { display: block; margin: 0 0 5px 2px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-form-grid input { width: 100%; min-height: 42px; border: 0; border-radius: var(--role-radius-control); background: #f4f7f5; padding: 10px 12px; outline: 0; color: var(--color-text-primary); font-size: var(--role-meta); box-shadow: inset 0 0 0 1px transparent; }
-.guide-form-grid input:focus { background: white; box-shadow: inset 0 0 0 1.5px var(--color-primary); }
-.guide-notice-preview { position: relative; margin-top: 14px; border-radius: var(--role-radius-box); background: #102b23; padding: 20px; color: white; }
-.guide-notice-preview pre { min-height: 180px; margin: 0; padding-right: 100px; color: #e3eee9; font: 400 12px/1.75 "Pretendard Variable", Pretendard, sans-serif; white-space: pre-wrap; word-break: keep-all; }
-.guide-notice-preview .btn-primary { position: absolute; right: 14px; bottom: 14px; background: white; color: #102b23; box-shadow: none; }
-.guide-question-list { display: grid; margin: 22px 0 0; padding: 0; gap: 9px; list-style: none; }
-.guide-question-list li { display: grid; align-items: start; gap: 10px; border-radius: var(--role-radius-box); background: #f4f7f5; padding: 14px; grid-template-columns: 25px 1fr; }
-.guide-question-list span { display: grid; width: 25px; height: 25px; place-items: center; border-radius: var(--role-radius-control); background: #dff4ec; color: var(--color-primary); font-size: var(--role-meta); font-weight: var(--role-strong); }
-.guide-question-list p { color: var(--color-text-secondary); font-size: var(--role-meta); line-height: 1.65; }
-.guide-review-principles { margin-top: 16px; border-radius: var(--role-radius-box); background: #fff8e7; padding: 17px; }
-.guide-review-principles h3 { color: #715516; font-size: var(--role-meta); }
-.guide-review-principles ul { display: grid; margin: 10px 0 0; padding-left: 16px; gap: 7px; color: #80672e; font-size: var(--role-meta); line-height: 1.55; }
 
 /* ── 주일 행정팀 출석부 (학생 앱 소유 원장 읽기 전용) ── */
 .sunday-attendance-book { overflow: hidden; padding: 0; }
@@ -1691,35 +1587,7 @@ a.calendar-entry:hover p { color: var(--color-primary); }
 .sunday-attendance-legend span { border-radius: 999px; padding: 5px 8px; font-size: var(--role-meta); }
 .sunday-attendance-empty-state { padding: 70px 22px; color: var(--color-text-faint); text-align: center; font-size: var(--role-meta); }
 
-@media (max-width: 900px) {
-  .ministry-guide-hero, .guide-tools-grid { grid-template-columns: 1fr; }
-  .guide-month-tabs { grid-template-columns: repeat(6, minmax(48px, 1fr)); }
-  .guide-month-brief { grid-template-columns: 70px 1fr; }
-  .guide-month-brief > div:last-child { grid-column: 1 / -1; }
-}
-
 @media (max-width: 640px) {
-  .ministry-guide-hero { min-height: 0; border-radius: var(--role-radius-box); padding: 26px 20px; }
-  .ministry-guide-theme { padding: 18px; }
-  .guide-month-panel, .guide-tool-card { padding: 20px 16px; }
-  .guide-section-heading { align-items: stretch; flex-direction: column; }
-  .guide-search { width: 100%; }
-  .guide-month-tabs { overflow-x: auto; grid-template-columns: repeat(12, 52px); padding-bottom: 4px; }
-  .guide-month-brief { padding: 18px; grid-template-columns: 1fr; }
-  .guide-edit-panel { padding: 18px; }
-  .guide-month-brief > div:last-child { grid-column: auto; }
-  .guide-card-grid { grid-template-columns: 1fr; }
-  .guide-card { padding: 22px 19px; }
-  .guide-card-topline { align-items: flex-start; flex-direction: column; }
-  .guide-card-topline span:last-child { width: 100%; text-align: left; white-space: normal; }
-  .guide-form-grid { grid-template-columns: 1fr; }
-  .guide-form-grid .sm\:col-span-2 { grid-column: auto; }
-  .guide-notice-preview pre { min-height: 230px; padding: 0 0 54px; }
-  .guide-card-checklist ul { grid-template-columns: 1fr; }
-  .guide-editor-fields { grid-template-columns: 1fr; }
-  .guide-editor-fields label { grid-column: auto; }
-  .guide-year-heading { justify-content: space-between; }
-  .guide-year-heading h2 { text-align: center; }
   .sunday-attendance-toolbar { align-items: stretch; flex-direction: column; padding: 16px; }
   .sunday-attendance-filters { display: grid; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sunday-attendance-filters label, .sunday-attendance-filters .form-control, .sunday-attendance-segment { width: 100%; min-width: 0; }

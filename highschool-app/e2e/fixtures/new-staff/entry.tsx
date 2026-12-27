@@ -41,6 +41,7 @@ import "@/app/palette.css";
 import "@/app/type-roles.css";
 import "@/app/panels.css";
 import "@/app/landing.css";
+import "@/app/ministry-guide.css";
 import "@/app/operations-tables.css";
 import "@/app/portal-surfaces.css";
 import "@/app/theme-compat.css";

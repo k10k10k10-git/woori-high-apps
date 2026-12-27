@@ -190,22 +190,24 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
         <button
           onClick={() => setEditing(row)}
           disabled={!canEdit}
-          className="w-full rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-left text-sm transition disabled:cursor-default"
+          className="row-item w-full disabled:cursor-default"
         >
+          <span className="row-text">
           <span className="flex items-center justify-between gap-2">
             <span className="min-w-0">
-              <span className="font-medium text-slate-800">{row.name}</span>
+              <span className="font-semibold">{row.name}</span>
               <span className="ml-1.5 text-xs text-slate-400">{bucket.label}</span>
             </span>
-            <span className="shrink-0 text-xs text-slate-500">
+            <span className={`tag shrink-0 ${team ? "tag-green" : "tag-gray"}`}>
               {team?.name ?? (choice1 ? `지망: ${choice1.name}` : app?.trainingOnly ? "훈련만" : "접수됨")}
             </span>
           </span>
           {/* 교사·스탭은 훈련 대상도, 보호자 연락처 대상도 아니다 - 빈 칸으로 두지 말고 아예 감춘다. */}
-          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[length:var(--role-meta)] text-slate-500">
+          <span className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-slate-500">
             {!staffRow && <span>훈련 {trainingClass?.name ?? (app?.trainingOnly ? "신청" : "미신청")}</span>}
             <span>본인 {contact.phone || "-"}</span>
             {!staffRow && <span>보호자 {contact.parentPhone || "-"}</span>}
+          </span>
           </span>
         </button>
       </li>
@@ -254,7 +256,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
                   key={appKey}
                   onClick={() => setEditing(row)}
                   disabled={!canEdit && !app}
-                  className="rounded-xl border border-slate-200 px-3 py-2 text-left transition hover:border-emerald-300 hover:bg-emerald-50/50 disabled:cursor-default"
+                  className="rounded-lg bg-[var(--color-surface-hover)] px-3 py-2 text-left transition hover:bg-[var(--color-surface-strong)] disabled:cursor-default"
                 >
                   <strong className="text-sm">{row.name}</strong>
                   <span className="ml-2 text-xs text-slate-400">{bucket.label}</span>
@@ -283,7 +285,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
           </h3>
           <button
             type="button"
-            className="min-h-10 shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700"
+            className="btn-secondary shrink-0"
             aria-expanded={!rosterCollapsed}
             aria-controls="intake-applied-list"
             onClick={() => setRosterCollapsed((value) => !value)}
@@ -295,7 +297,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
         <div id="intake-applied-list">
         {!rosterCollapsed && (
           <>
-            <ul className="grid gap-1.5 sm:grid-cols-2">
+            <ul className="line-grid">
               {appliedStudents.map(renderAppliedCard)}
               {applied.length === 0 && (
                 <li className="text-sm text-slate-400">아직 접수된 신청이 없습니다. 위에서 이름을 검색해 접수하세요.</li>
@@ -319,7 +321,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
                 </button>
                 <div id="intake-staff-list">
                   {!staffCollapsed && (
-                    <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">{appliedStaff.map(renderAppliedCard)}</ul>
+                    <ul className="line-grid">{appliedStaff.map(renderAppliedCard)}</ul>
                   )}
                 </div>
               </div>

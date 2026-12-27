@@ -114,9 +114,9 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
             <h3 className="font-semibold text-slate-800">자료 보관</h3>
             <p className="mt-0.5 text-xs text-slate-400">파일을 직접 올리거나 기존 드라이브·문서 링크를 연결합니다.</p>
           </div>
-          <div className="flex shrink-0 whitespace-nowrap rounded-xl bg-slate-100 p-1 text-xs font-semibold">
-            <button disabled={uploading} onClick={() => { setMode("file"); saveFeedback.reset("add"); }} className={`rounded-lg px-3 py-1.5 ${mode === "file" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500"}`}>파일 업로드</button>
-            <button disabled={uploading} onClick={() => { setMode("link"); saveFeedback.reset("add"); }} className={`rounded-lg px-3 py-1.5 ${mode === "link" ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500"}`}>링크 연결</button>
+          <div className="segment shrink-0 whitespace-nowrap">
+            <button disabled={uploading} onClick={() => { setMode("file"); saveFeedback.reset("add"); }} aria-pressed={mode === "file"}>파일 업로드</button>
+            <button disabled={uploading} onClick={() => { setMode("link"); saveFeedback.reset("add"); }} aria-pressed={mode === "link"}>링크 연결</button>
           </div>
         </div>
         <fieldset disabled={uploading || loadError} className="grid gap-2 sm:grid-cols-[auto_1fr_1.2fr_auto]">
@@ -167,9 +167,9 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
         <SaveFeedback state={saveFeedback.state} idleLabel={mode === "file" ? "파일 저장을 누르면 업로드됩니다" : "링크 저장을 누르면 저장됩니다"} dirtyLabel={mode === "file" ? "미저장 · 파일 저장을 눌러 주세요" : "미저장 · 링크 저장을 눌러 주세요"} />
       </div>}
 
-      <ul className="grid sm:grid-cols-2 gap-2">
+      <ul className="panel line-list">
         {links.map((l) => (
-          <li key={l.id} className="card p-3">
+          <li key={l.id} className="py-2.5">
             <div className="flex items-center gap-2">
             {l.deletionPending ? <div className="flex-1 min-w-0"><strong className="text-sm">{l.title}</strong><p className="text-sm text-slate-600">삭제 처리 중인 자료입니다.{canEdit ? " 삭제 다시 시도로 마무리할 수 있습니다." : " 담당자가 삭제를 마무리하고 있습니다."}</p></div> : <a href={l.url} target="_blank" rel="noreferrer" className="flex-1 min-w-0 hover:underline">
               <div className="text-sm font-medium truncate">{l.title}</div>
@@ -191,7 +191,7 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
             {deleteError?.id === l.id && <p role="alert" className="mt-2 text-sm text-red-700">{deleteError.message}</p>}
           </li>
         ))}
-        {!loadError && links.length === 0 && <li className="col-span-full rounded-2xl border border-dashed border-slate-200 px-4 py-12 text-center text-sm text-slate-600"><p>아직 보관된 자료가 없습니다. {canEdit ? "위에서 파일을 올리거나 기존 시트·문서·폴더 링크를 연결해 주세요." : operationsBaseHref ? "학기 운영 자료 보관에서 공용 자료를 등록할 수 있습니다." : "자료가 필요하면 담당 교역자 또는 행정팀에 학기 공용 자료 등록을 요청해 주세요."}</p>{!canEdit && operationsBaseHref && <Link className="btn-secondary mt-3" href={`${operationsBaseHref}/archive`}>학기 자료 등록하러 가기</Link>}</li>}
+        {!loadError && links.length === 0 && <li className="py-3 text-sm text-slate-600"><p>아직 보관된 자료가 없습니다. {canEdit ? "위에서 파일을 올리거나 기존 시트·문서·폴더 링크를 연결해 주세요." : operationsBaseHref ? "학기 운영 자료 보관에서 공용 자료를 등록할 수 있습니다." : "자료가 필요하면 담당 교역자 또는 행정팀에 학기 공용 자료 등록을 요청해 주세요."}</p>{!canEdit && operationsBaseHref && <Link className="btn-secondary mt-3" href={`${operationsBaseHref}/archive`}>학기 자료 등록하러 가기</Link>}</li>}
       </ul>
     </div>
   );

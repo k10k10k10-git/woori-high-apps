@@ -120,14 +120,13 @@ export default function SuggestionClient() {
   return (
     <div className="app-page">
       <main className="page-container">
-        <section className="page-hero mb-7">
-          <p className="page-eyebrow">PRODUCT FEEDBACK</p>
+        <section className="page-hero">
           <h1 className="page-title">사이트 건의사항</h1>
           <p className="page-description">오류 상황과 원하는 결과를 한 번에 정리해 개발 담당자에게 전달합니다.</p>
         </section>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-          <section className="surface-panel p-5 sm:p-7">
+          <section className="panel">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="제안 유형"><select value={draft.kind} onChange={(event) => update("kind", event.target.value)} className="form-control"><option>사이트 건의사항</option><option>오류 제보</option><option>사용법 문의</option><option>디자인 제안</option></select></Field>
               <Field label="화면 분류"><select value={draft.category} onChange={(event) => update("category", event.target.value)} className="form-control"><option>통합 홈</option><option>학기 운영</option><option>팀·주일 운영</option><option>수련회 행정</option><option>수련회 이가드</option><option>팀원·권한</option><option>기타</option></select></Field>
@@ -142,10 +141,9 @@ export default function SuggestionClient() {
             <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-slate-50 px-4 text-sm text-slate-700"><input type="checkbox" checked={draft.anonymous} onChange={(event) => update("anonymous", event.target.checked)} className="h-4 w-4" />작성자 이름을 익명으로 표시</label>
           </section>
 
-          <aside className="surface-panel self-start p-5 sm:p-6 xl:sticky xl:top-24">
-            <p className="section-kicker">PREVIEW</p>
-            <h2 className="mt-1 text-lg font-bold">전송할 내용</h2>
-            <pre className="mt-4 max-h-[480px] whitespace-pre-wrap overflow-y-auto rounded-xl bg-slate-950 p-4 text-[length:var(--role-meta)] leading-5 text-slate-200">{report}</pre>
+          <aside className="panel self-start xl:sticky xl:top-24">
+            <h2 className="text-lg font-bold">전송할 내용</h2>
+            <pre className="mt-4 max-h-[480px] whitespace-pre-wrap overflow-y-auto rounded-lg bg-[var(--color-surface-hover)] p-4 font-sans text-sm leading-6 text-slate-700">{report}</pre>
             <button type="button" disabled={!canPrepare || sending} onClick={() => void sendReport()} className="btn-primary mt-4 w-full justify-center disabled:opacity-40">{sending ? "전송 중…" : "전송"}</button>
             {message && <p role="status" className={`mt-3 rounded-lg px-3 py-2 text-xs ${messageType === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>{message}</p>}
             <p className="mt-4 text-[length:var(--role-meta)] leading-5 text-slate-500">전송한 내용은 통합관리자 마이페이지의 요청사항에 쌓입니다. 해결되면 다음 로그인 때 알림을 받습니다.</p>

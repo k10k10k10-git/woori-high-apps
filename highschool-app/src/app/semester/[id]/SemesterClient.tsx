@@ -236,8 +236,8 @@ function SemesterClientContent({ semesterId, initialTab }: { semesterId: string;
         )}
         {!teamOverviewOnly && praiseHref && <aside className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: "var(--color-border)", background: "var(--color-surface)" }} aria-label="찬양팀 업무 연결"><strong className="text-sm">{teamById.get(requestedTeam)?.name ?? "찬양팀"} 학기 명단</strong><Link className="btn-secondary" href={praiseHref}>찬양팀 이번 모임으로</Link></aside>}
         <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-          <div>{!teamOverviewOnly && <p className="section-kicker">{tabLabel(activeTab)}</p>}<h2 className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">{teamOverviewOnly ? "사역팀 전체 명단·출석" : TAB_TITLES[activeTab]}</h2></div>
-          <p className="mt-2 text-xs text-slate-400 sm:mt-0">{!teamOverviewOnly && `신청 ${applications.filter((item) => item.status !== "취소").length}명 · `}사역팀 {teams.length}개{!teamOverviewOnly && ` · 훈련 반 ${trainingClasses.length}개`} · 주차 {sessions.filter((session) => session.type !== "휴강").length}주{sessions.some((session) => session.type === "휴강") ? ` · 휴강 ${sessions.filter((session) => session.type === "휴강").length}일` : ""}</p>
+          <h2 className="page-title">{teamOverviewOnly ? "사역팀 전체 명단·출석" : TAB_TITLES[activeTab]}</h2>
+          <p className="text-sm text-slate-500">{!teamOverviewOnly && `신청 ${applications.filter((item) => item.status !== "취소").length}명 · `}사역팀 {teams.length}개{!teamOverviewOnly && ` · 훈련 반 ${trainingClasses.length}개`} · 주차 {sessions.filter((session) => session.type !== "휴강").length}주{sessions.some((session) => session.type === "휴강") ? ` · 휴강 ${sessions.filter((session) => session.type === "휴강").length}일` : ""}</p>
         </div>
         <div role={teamOverviewOnly ? undefined : "tabpanel"} id="tab-content-panel" className="min-h-[360px]">
           {!canEdit && <ReadOnlyBanner what={teamOverviewOnly ? "사역팀 전체 명단과 출석·수료" : "학기 사역 자료"} why={teamOverviewOnly ? "담당 팀 출석 수정은 해당 팀의 학기 화면에서 할 수 있습니다." : "편집은 중앙 학기 운영 권한이 필요합니다."} />}

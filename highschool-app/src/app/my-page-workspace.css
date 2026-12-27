@@ -1,5 +1,6 @@
 /* 출석부와 같은 작업 구조. 색상과 서체는 통합사이트의 사역 화면을 따른다. */
-.mypage-workspace {
+/* 활동 로그처럼 마이페이지 밖(운영센터)에서도 같은 부품을 쓰므로 색 이름은 화면 전체에 둔다. */
+html:root {
   --mp-bg: var(--color-surface);
   --mp-sidebar: var(--color-bg);
   --mp-hover: var(--color-surface-hover);
@@ -10,6 +11,8 @@
   --mp-selected: var(--color-selected-bg);
   --mp-danger: var(--color-danger);
   --mp-radius: var(--role-radius-box);
+}
+.mypage-workspace {
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr);
   width: min(1320px, calc(100vw - 48px));

@@ -129,15 +129,14 @@ export default function MinistryGuidePage() {
   }
 
   return (
-    <div className="app-page ministry-guide-page">
-      <main className="page-container pb-16">
-        <section className="ministry-guide-hero">
+    <div className="app-page">
+      <main className="page-container">
+        <section className="page-hero">
           <div className="min-w-0">
-            <p className="page-eyebrow">MINISTRY GUIDE</p>
             <h1 className="page-title">사역 가이드</h1>
-            <p className="page-description max-w-3xl">흩어진 사역 문서에서 반복되는 운영 원칙을 실제 현장에서 바로 확인할 수 있도록 정리했습니다.</p>
+            <p className="page-description">흩어진 사역 문서에서 반복되는 운영 원칙을 실제 현장에서 바로 확인할 수 있도록 정리했습니다.</p>
           </div>
-          <div className="ministry-guide-theme">
+          <div className="guide-theme">
             <span className="guide-status">{MINISTRY_THEME.status}</span>
             <strong>{MINISTRY_THEME.title}</strong>
             <p>{MINISTRY_THEME.verse}</p>
@@ -145,15 +144,13 @@ export default function MinistryGuidePage() {
         </section>
 
         <div className="guide-privacy-note" role="note">
-          <span aria-hidden="true">🔒</span>
           <p><strong>운영 원칙만 담습니다.</strong> 학생 실명·연락처·주소·가정 및 건강 특이사항은 이 가이드에 입력하지 마세요.</p>
         </div>
         {(loadError || message) && <div className={`mt-4 rounded-xl px-4 py-3 text-sm ${loadError ? "bg-amber-50 text-amber-800" : "bg-emerald-50 text-emerald-800"}`} role="status">{loadError || message}</div>}
 
-        <section className="surface-panel guide-month-panel">
+        <section className="panel">
           <div className="guide-section-heading">
             <div>
-              <p className="section-kicker">YEARLY RHYTHM</p>
               <div className="guide-year-heading">
                 <button type="button" aria-label="이전 연도" onClick={() => { setSelectedYear((year) => year - 1); setMonthDraft(null); setMessage(null); }}>‹</button>
                 <h2 className="section-title">{selectedYear} 월별 사역 흐름</h2>
@@ -189,8 +186,8 @@ export default function MinistryGuidePage() {
 
         <section className="mt-7">
           <div className="guide-section-heading">
-            <div><p className="section-kicker">DEPARTMENT GUIDELINES</p><h2 className="section-title">부서 운영 가이드 라인</h2><p>해야 할 일뿐 아니라 왜 그렇게 운영하는지도 함께 확인하고 수정할 수 있습니다.</p></div>
-            <label className="guide-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="예: 결석, 수련회, 정산" aria-label="가이드 검색" /></label>
+            <div><h2 className="section-title">부서 운영 가이드 라인</h2><p>해야 할 일뿐 아니라 왜 그렇게 운영하는지도 함께 확인하고 수정할 수 있습니다.</p></div>
+            <label className="guide-search"><input type="search" className="input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="예: 결석, 수련회, 정산" aria-label="가이드 검색" /></label>
           </div>
           <div className="guide-category-tabs" aria-label="가이드 범주">
             {CATEGORIES.map((item) => <button key={item} type="button" data-active={category === item ? "true" : undefined} onClick={() => setCategory(item)}>{item}</button>)}
@@ -201,7 +198,7 @@ export default function MinistryGuidePage() {
                 ? <GuideEditor key={section.id} section={sectionDraft} saving={savingKey !== null} onChange={setSectionDraft} onCancel={() => setSectionDraft(null)} onSave={() => void saveSection()} />
                 : <GuideCard key={section.id} section={section} canEdit={canEditGuide} onEdit={() => { setSectionDraft({ ...section, principles: [...section.principles], checklist: [...section.checklist] }); setMessage(null); }} />)}
             </div>
-          ) : <div className="surface-panel mt-4 p-10 text-center text-sm text-slate-500">검색 조건에 맞는 가이드가 없습니다.</div>}
+          ) : <div className="panel mt-4 text-slate-500">검색 조건에 맞는 가이드가 없습니다.</div>}
         </section>
       </main>
     </div>
@@ -210,9 +207,9 @@ export default function MinistryGuidePage() {
 
 function GuideCard({ section, canEdit, onEdit }: { section: MinistryGuideSection; canEdit: boolean; onEdit: () => void }) {
   return (
-    <article className={`guide-card ${CATEGORY_TONE[section.category]}`}>
+    <article className={`panel guide-card ${CATEGORY_TONE[section.category]}`}>
       <div className="guide-card-topline"><span>{section.category}</span><span>근거 · {section.sourceNote}</span></div>
-      <div className="flex items-start justify-between gap-3"><h3>{section.title}</h3>{canEdit && <button type="button" className="btn-secondary btn-sm mt-4 shrink-0" onClick={onEdit}>수정</button>}</div>
+      <div className="flex items-start justify-between gap-3"><h3>{section.title}</h3>{canEdit && <button type="button" className="btn-secondary btn-sm mt-2 shrink-0" onClick={onEdit}>수정</button>}</div>
       <p className="guide-card-summary">{section.summary}</p>
       <div className="guide-card-block"><h4>운영 원칙</h4><ul>{section.principles.map((item) => <li key={item}>{item}</li>)}</ul></div>
       <div className="guide-card-block guide-card-checklist"><h4>체크리스트</h4><ul>{section.checklist.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul></div>
@@ -223,7 +220,7 @@ function GuideCard({ section, canEdit, onEdit }: { section: MinistryGuideSection
 
 function GuideEditor({ section, saving, onChange, onCancel, onSave }: { section: MinistryGuideSection; saving: boolean; onChange: (value: MinistryGuideSection) => void; onCancel: () => void; onSave: () => void }) {
   return (
-    <article className={`guide-card guide-card-editor ${CATEGORY_TONE[section.category]}`}>
+    <article className={`panel guide-card guide-card-editor ${CATEGORY_TONE[section.category]}`}>
       <div className="guide-card-topline"><span>{section.category}</span><span>부서 운영 가이드 수정</span></div>
       <div className="guide-editor-fields">
         <label><span>제목</span><input className="form-control" maxLength={60} value={section.title} onChange={(event) => onChange({ ...section, title: event.target.value })} /></label>

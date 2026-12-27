@@ -9,7 +9,11 @@ describe("인터페이스 촉감·접근성 계약", () => {
     const css = source("src/app/globals.css");
     expect(css).toMatch(/\.btn-primary,\n\.btn-secondary,\n\.btn-danger \{[^}]*min-height: 36px;/);
     expect(css).toMatch(/\.btn-sm \{[^}]*min-height: 36px;/);
-    expect(css).toMatch(/@media \(pointer: coarse\) \{\s*:is\(\.btn-primary, \.btn-secondary, \.btn-danger, \.btn-sm, \.input, \.form-control\) \{ min-height: 44px; \}/);
+    expect(css).toMatch(/@media \(max-width: 900px\), \(pointer: coarse\) \{\s*:is\(\.btn-primary, \.btn-secondary, \.btn-danger, \.btn-sm\) \{ min-height: 44px; \}/);
+    // 입력칸의 44px은 기본값(36px) 선언보다 뒤에 있어야 실제로 적용된다.
+    const touchInput = css.indexOf("@media (max-width: 900px), (pointer: coarse) { .input, .form-control { min-height: 44px; } }");
+    expect(touchInput).toBeGreaterThan(css.indexOf("\n.input {"));
+    expect(touchInput).toBeGreaterThan(css.indexOf("\n.form-control {"));
     expect(css).toMatch(/\.portal-account-row\s*\{[^}]*display:\s*flex;[^}]*min-height:\s*40px;/);
     expect(css).toContain(".portal-compact-action {\n  display: inline-flex;\n  min-height: 40px;");
     expect(css).toContain(".view-mode-toggle button {\n  display: inline-flex;\n  min-height: 40px;");
