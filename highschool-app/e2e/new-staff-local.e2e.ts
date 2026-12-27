@@ -1104,6 +1104,7 @@ test("보강 회귀: 실제 커리큘럼 실패 초안은 팀 전환·읽기 재
   await plan.press("Tab");
   await expect(page.getByRole("button", { name: "2026-10-10 계획 다시 저장" })).toBeVisible();
   await page.getByRole("tab", { name: "미디어팀", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "미디어팀", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("textbox", { name: "미디어팀 이번 학기 목표" })).toHaveValue("합성 미디어 목표");
   await expect(plan).not.toHaveValue("보존할 회차 계획");
   await page.getByRole("tab", { name: "찬양팀", exact: true }).click();
@@ -1202,7 +1203,10 @@ test("보강 회귀: 실제 자료 삭제는 부분 실패·새로고침·자료
   const remove = page.getByRole("button", { name: "합성 보관 파일 삭제", exact: true });
   await remove.focus(); await page.keyboard.press("Enter");
   const confirm = page.getByRole("dialog", { name: "'합성 보관 파일' 자료를 삭제할까요?", exact: true });
+  // 확인 창이 열려 포커스를 받은 것을 본 뒤 닫는다. 창이 늦게 열리면 Esc가 먼저 지나간다.
+  await expect(confirm.getByRole("button", { name: "취소", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
   await expect(remove).toBeFocused();
   expect(await page.evaluate(() => window.__NEW_STAFF_QA__.writes)).toEqual([]);
   await remove.click();
