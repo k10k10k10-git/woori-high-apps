@@ -8,7 +8,7 @@
 }
 
 .header { margin-bottom: 20px; }
-.header h3 { margin: 0 0 8px; font-size: var(--text-xl); font-weight: var(--role-strong); letter-spacing: -.02em; }
+.header h3 { margin: 0 0 8px; font-size: var(--text-xl); font-weight: var(--role-strong);}
 .header p { max-width: 72ch; margin: 0; color: var(--color-text-muted); }
 .facts { display: grid; grid-template-columns: .7fr 1fr 1fr; gap: 20px; padding: 18px 0; margin: 0; border-block: 1px solid var(--color-border); }
 .facts > div { min-width: 0; }

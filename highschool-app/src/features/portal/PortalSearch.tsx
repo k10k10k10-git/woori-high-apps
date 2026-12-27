@@ -272,7 +272,7 @@ function PersonDetail({ profile, onBack, onClose, pending }: { profile: PersonPr
         {yearGroups.length > 0 && activeGroup ? (
           <div>
             <div className="mb-4 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm">
-              <div className="flex min-w-max gap-1" role="tablist" aria-label="연도별 인물 기록">
+              <div className="segment segment-fit" role="tablist" aria-label="연도별 인물 기록">
                 {yearGroups.map((group) => (
                   <button
                     key={group.year}
@@ -280,10 +280,9 @@ function PersonDetail({ profile, onBack, onClose, pending }: { profile: PersonPr
                     role="tab"
                     aria-selected={group.year === activeGroup.year}
                     onClick={() => setSelectedYear(group.year)}
-                    className={`rounded-lg px-5 py-2.5 text-sm font-extrabold transition ${group.year === activeGroup.year ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"}`}
                   >
                     {group.label}
-                    <span className={`ml-1.5 text-[length:var(--role-meta)] ${group.year === activeGroup.year ? "text-slate-300" : "text-slate-400"}`}>{group.records.length}건</span>
+                    <span className="ml-1.5 text-[length:var(--role-meta)] text-[var(--color-text-muted)]">{group.records.length}건</span>
                   </button>
                 ))}
               </div>

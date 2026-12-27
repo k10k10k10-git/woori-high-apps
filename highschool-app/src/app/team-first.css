@@ -24,7 +24,7 @@
   font-size: var(--role-page);
   font-weight: var(--role-strong);
   line-height: 1.3;
-  letter-spacing: -.01em;
+
 }
 
 .team-first-page-header p:last-child,
@@ -174,12 +174,12 @@
   .team-context-note { align-items: flex-start; flex-direction: column; }
   /* 떠 있는 둥근 막대. 항목과 순서는 위쪽 메뉴와 같다. */
   .portal-mobile-bottom-nav { position: fixed; z-index: 58; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; display: grid; height: 64px; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: center; border: 1px solid var(--color-border); border-radius: 32px; background: var(--color-surface); padding: 0 4px; box-shadow: var(--shadow-lg); }
-  .portal-mobile-bottom-nav a { display: grid; min-width: 0; height: 54px; place-items: center; align-content: center; gap: 2px; border-radius: 27px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); letter-spacing: -.02em; white-space: nowrap; }
+  .portal-mobile-bottom-nav a { display: grid; min-width: 0; height: 54px; place-items: center; align-content: center; gap: 2px; border-radius: 27px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong);white-space: nowrap; }
   .portal-mobile-bottom-nav a[aria-current="page"] { background: var(--color-selected-bg); color: var(--color-selected-text); }
 }
 
 /* 320px 폭에서도 여섯 이름이 잘리지 않게 양옆 여백만 줄인다. */
-@media (max-width: 374px) { .portal-mobile-bottom-nav { right: 4px; left: 4px; padding: 0; } .portal-mobile-bottom-nav a { letter-spacing: -.05em; } }
+@media (max-width: 374px) { .portal-mobile-bottom-nav { right: 4px; left: 4px; padding: 0; } .portal-mobile-bottom-nav a {} }
 #team-work-actions { scroll-margin-top: 100px; }
 
 /* 권한 안내·오류 회복은 상세 화면의 크기와 테마가 달라도 같은 기준으로 읽힌다. */

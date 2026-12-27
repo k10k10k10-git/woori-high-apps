@@ -5,29 +5,29 @@
 .header .muted { display: block; margin-top: 4px; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--color-border); border-radius: var(--role-radius-box); overflow: hidden; background: var(--color-surface); }
-.summary > div { min-width: 0; padding: 20px; border-right: 1px solid var(--color-border); }
+.summary > div { min-width: 0; padding: 16px; border-right: 1px solid var(--color-border); }
 .summary > div:last-child { border-right: 0; }
-.summary dt { color: var(--color-text-secondary); font-size: var(--role-sub); font-weight: var(--role-strong); }
-.summary dd { margin-top: 10px; font-size: clamp(18px, 1.7vw, 25px); font-weight: var(--role-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.summary dt { color: var(--color-text-secondary); font-size: var(--role-sub); }
+.summary dd { margin-top: 4px; font-size: var(--role-metric); font-weight: var(--role-strong); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .summary .actions { margin-top: 6px; gap: 14px; }
-.balance { background: var(--color-surface-hover); }
 .income { color: var(--color-primary); }
 .muted, .optional { color: var(--color-text-secondary); font-size: var(--role-meta); line-height: 1.7; }
 .optional { font-weight: 400; margin-left: 6px; }
 .textButton { min-height: 36px; color: var(--color-primary); font-size: var(--role-meta); font-weight: var(--role-strong); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .workQueue { display: flex; gap: 8px; flex-wrap: wrap; }
-.workQueue button { min-height: 44px; display: flex; gap: 14px; align-items: center; padding: 10px 16px; border: 1px solid var(--color-control-border); border-radius: var(--role-radius-control); background: var(--color-surface); font-size: var(--role-sub); cursor: pointer; }
+.workQueue button { min-height: 36px; display: flex; gap: 8px; align-items: center; padding: 6px 14px; border: 1px solid transparent; border-radius: var(--role-radius-control); background: var(--role-fill); font-size: var(--role-sub); cursor: pointer; }
 .workQueue button[aria-pressed="true"] { background: var(--color-selected-bg); color: var(--color-selected-text); border-color: var(--color-selected-bg); }
 .ledger { border: 1px solid var(--color-border); border-radius: var(--role-radius-box); background: var(--color-surface); min-width: 0; overflow: hidden; }
 .filters { display: grid; grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(100px, 1fr)); gap: 12px; padding: 20px; }
 .filters label, .formGrid label, .field { display: grid; gap: 6px; font-size: var(--role-sub); font-weight: var(--role-strong); min-width: 0; }
-.filters input, .filters select, .form input, .form select { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--color-control-border); border-radius: var(--role-radius-control); background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: var(--role-body); font-weight: 400; }
+.filters input, .form input { width: 100%; min-width: 0; min-height: 36px; padding: 6px 12px; border: 1px solid var(--color-control-border); border-radius: var(--role-radius-control); background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: var(--role-body); font-weight: 400; }
+.filters select, .form select { width: 100%; min-width: 0; }
 .filters input::placeholder, .form input::placeholder { color: var(--color-text-muted); }
 .listHeader { padding: 0 20px 12px; font-size: var(--role-sub); }
 .scroll { overflow-x: auto; max-width: 100%; }
 .table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--role-sub); }
 .table thead { background: var(--color-surface-hover); color: var(--color-text-secondary); font-size: var(--role-meta); }
-.table th, .table td { padding: 14px 16px; border-top: 1px solid var(--color-border); vertical-align: middle; }
+.table th, .table td { padding: 10px 16px; border-top: 1px solid var(--color-border); vertical-align: middle; }
 .table thead th { font-weight: var(--role-strong); white-space: nowrap; }
 .table th[scope="row"] { font-weight: var(--role-strong); min-width: 160px; max-width: 340px; overflow-wrap: anywhere; }
 .table small, .details small { display: block; color: var(--color-text-secondary); margin-top: 5px; font-size: var(--role-meta); font-weight: 400; }
@@ -37,20 +37,23 @@
 .entryName:hover { color: var(--color-primary); text-decoration: underline; }
 .statuses { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 6px; font-size: var(--role-meta); line-height: 1.6; }
 .statuses > span { display: inline-flex; white-space: nowrap; }
-.settled, .pending, .cancelledBadge, .evidenceNeeded { padding: 2px 7px; border-radius: var(--role-radius-cell); font-weight: var(--role-strong); }
-.settled { color: var(--color-primary); background: var(--color-surface-hover); }
-.pending { color: var(--color-text-primary); border: 1px solid var(--color-control-border); }
+.settled, .pending, .cancelledBadge, .evidenceNeeded { padding: 2px 10px; border-radius: 999px; font-weight: var(--role-strong); }
+.settled { color: var(--tone-accent-ink); background: var(--tone-accent-soft); }
+.pending { color: var(--tone-warn-ink); background: var(--tone-warn-soft); }
 .evidenceNeeded, .cancelledBadge { color: var(--color-danger); background: var(--color-danger-bg); }
 .cancelled .entryName { text-decoration: line-through; }
 .breakdown { border: 1px solid var(--color-border); border-radius: var(--role-radius-box); background: var(--color-surface); min-width: 0; }
-.breakdown > summary { min-height: 48px; padding: 14px 18px; font-size: var(--role-sub); font-weight: var(--role-strong); cursor: pointer; }
+.breakdown > summary { min-height: 48px; padding: 14px 18px; font-size: var(--role-sub); font-weight: var(--role-strong); display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; }
+.breakdown > summary::-webkit-details-marker { display: none; }
+.breakdown > summary::after { width: 8px; height: 8px; flex: none; border-right: 2px solid var(--color-text-secondary); border-bottom: 2px solid var(--color-text-secondary); content: ""; transform: translateY(-2px) rotate(45deg); }
+.breakdown[open] > summary::after { transform: translateY(2px) rotate(225deg); }
 .breakdownGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 16px 16px; }
 .breakdownGrid .table { font-size: var(--role-meta); }
 .breakdownGrid .table th, .breakdownGrid .table td { padding: 10px 8px; white-space: nowrap; }
 .breakdownGrid .table th[scope="row"] { min-width: 0; }
-.empty, .state { padding: 36px 20px; text-align: center; color: var(--color-text-secondary); background: var(--color-surface); border-radius: var(--role-radius-box); font-size: var(--role-body); line-height: 1.75; }
-.empty h3 { font-size: var(--role-card); font-weight: var(--role-strong); margin-bottom: 16px; }
-.state button { margin: 16px auto 0; }
+.empty, .state { padding: 20px; color: var(--color-text-secondary); background: var(--color-surface); border-radius: var(--role-radius-box); font-size: var(--role-body); line-height: 1.75; }
+.empty h3 { font-size: var(--role-card); font-weight: var(--role-strong); margin-bottom: 12px; }
+.state button { margin-top: 12px; }
 .error { padding: 12px 14px; border: 1px solid var(--color-danger-border); border-radius: var(--role-radius-control); background: var(--color-danger-bg); color: var(--color-danger); font-size: var(--role-sub); line-height: 1.65; overflow-wrap: anywhere; }
 .pagination { display: flex; gap: 16px; align-items: center; justify-content: center; padding: 16px; border-top: 1px solid var(--color-border); font-size: var(--role-sub); }
 .mobile { display: none; }
@@ -86,6 +89,7 @@
 .history ul { margin: 10px 0 0; padding-left: 18px; list-style: disc; font-size: var(--role-meta); line-height: 1.75; overflow-wrap: anywhere; }
 .workspace button:focus-visible, .workspace summary:focus-visible, .workspace input:focus-visible, .workspace select:focus-visible, .panel button:focus-visible, .panel input:focus-visible, .panel select:focus-visible, .smallPanel input:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
 .workspace button:disabled, .panel button:disabled, .panel input:disabled, .panel select:disabled, .smallPanel button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 900px), (pointer: coarse) { .filters :is(input, select), .form :is(input, select), .workQueue button, .textButton { min-height: 44px; } }
 @media (max-width: 1000px) { .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); } .search { grid-column: 1 / -1; } .summary > div { padding: 16px; } .breakdownGrid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
   .workspace { gap: 16px; }

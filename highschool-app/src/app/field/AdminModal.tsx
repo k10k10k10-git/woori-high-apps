@@ -54,7 +54,7 @@ export default function AdminModal({ onClose, retreats, locks, adminId }: AdminM
       panelClassName="card modal-card max-h-[88dvh] w-full max-w-xl overflow-y-auto p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-slate-800">🔐 관리자</h3>
+            <h3 className="text-lg font-bold text-slate-800">관리자</h3>
             <p className="mt-0.5 text-xs text-slate-400">수련회별 PIN 잠금</p>
           </div>
           <button onClick={onClose} className="compact-icon-control text-slate-400 hover:text-slate-600" aria-label="닫기"><X aria-hidden="true" size={17} weight="bold" /></button>

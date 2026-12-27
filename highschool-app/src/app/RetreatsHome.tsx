@@ -256,8 +256,8 @@ function RetreatsWorkspace() {
             {/* 현장 화면과 같은 잠금 도구 — 여기서 잠가도 이가드까지 함께 잠긴다 */}
             {canManageLocks && (
               <button onClick={() => setShowLockAdmin(true)} aria-label="수련회 PIN 잠금 관리"
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800">
-                🔐 <span className="hidden sm:inline">관리자</span>
+                className="btn-secondary btn-sm">
+                PIN 잠금 관리
               </button>
             )}
           </>

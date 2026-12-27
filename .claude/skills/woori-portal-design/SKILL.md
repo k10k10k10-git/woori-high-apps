@@ -49,8 +49,8 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 리매핑 대상이 아니라서 다크가 따라오지 못하고, `theme-compat.css`가 그 유틸리티를
 이기려고 `!important`를 써야 한다(2026-09-02에 그렇게 쌓인 5개를 걷어냈다).
 
-- 색은 **CSS에서 토큰으로** 정한다 → `globals.css`의 `--domain-*`류
-- 화면은 **의미 클래스만** 붙인다 → `.home-domain-chip--semester`, `.ministry-area--retreat`
+- 색은 **CSS에서 토큰으로** 정한다 → `globals.css`의 `--color-*`·`--tone-*`
+- 화면은 **의미 클래스만** 붙인다 → `.tag-green`, `.row-item`, `.panel`
 - 컴포넌트 규칙은 `globals.css`가 아니라 **`portal-surfaces.css`** 같은 표면 파일에
 - `cssArchitecture.test.ts`의 **색 계약** 테스트가 TSX의 임의값 hex를 0건으로 강제한다
 
@@ -130,7 +130,7 @@ Tailwind 색 이름(`bg-emerald-50` 등)은 `palette.css`가 같은 다섯 갈�
 | `.tag` + `.tag-green/blue/red/yellow/orange/purple/gray` | 상태 태그 |
 | `.modal-backdrop` / `.modal-card` / `.overlay-shell` | 모달·오버레이 |
 | `.page-container` / `.page-hero` / `.page-title` / `.section-heading` | 페이지 뼈대 |
-| `.stat-value` / `.stat-label` / `.num` | 지표. `.num`은 `tabular-nums` |
+| `.metric-strip` / `.metric-label` / `.metric-value` / `.num` | 지표. `.num`은 `tabular-nums` |
 | `.table-header` / `.retreat-roster-table` | 표 |
 | `.workspace-tabs` / `.workspace-tab` | 밑줄 탭 바 |
 | `.workspace-wrap` / `.workspace-main` | 위쪽 메뉴와 같은 폭의 업무 화면 틀 |

@@ -5,7 +5,7 @@
 .mobileChoice { display:none!important; }
 .selectPerson { display:flex!important; align-items:center; gap:10px; min-height:44px; font-size:var(--role-sub); cursor:pointer; }
 .selectPerson input { width:18px; height:18px; accent-color:var(--color-primary); }
-.bulk { display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding:16px; background:var(--color-surface-subtle,var(--color-surface)); border:1px solid var(--praise-line); border-radius:var(--role-radius-control); margin-bottom:16px; }
+.bulk { display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding:16px; background:var(--color-surface-hover); border-radius:var(--role-radius-control); margin-bottom:16px; }
 .bulk label { display:grid; gap:6px; font-size:var(--role-sub); }
 .bulk select { min-height:44px; font-size:var(--role-body); max-width:100%; }
 .board :global(.praise-staff-chips > span) { color:var(--color-text-primary); background:var(--color-surface-subtle,var(--color-surface)); border:1px solid var(--praise-line); font-size:var(--role-sub); }
@@ -13,7 +13,7 @@
 .board :global(.praise-group-distribution > div) { grid-template-columns:40px minmax(0,1fr); }
 .board :global(.praise-group-staff-heading) { font-size:var(--role-sub); }
 .compact :global(.praise-stage-zone-people) { display:grid; grid-template-columns:minmax(0,1fr); }
-.compact :global(.praise-stage-person) { grid-template-columns:minmax(80px,1fr) minmax(0,1fr) auto; justify-items:stretch; align-items:center; border:0; border-bottom:1px solid #738e81; border-radius:0; padding:12px 0; }
+.compact :global(.praise-stage-person) { grid-template-columns:minmax(80px,1fr) minmax(0,1fr) auto; justify-items:stretch; align-items:center; border:0; border-bottom:1px solid var(--color-border); border-radius:0; padding:12px 0; }
 .compact :global(.praise-stage-row) { grid-template-columns:minmax(0,1fr); }
 .compact :global(.praise-stage-person select) { max-width:none; min-height:44px; font-size:var(--role-body); }
 .compact :global(.praise-stage-person strong) { font-size:var(--role-body); }

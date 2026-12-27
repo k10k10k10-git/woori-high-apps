@@ -206,10 +206,10 @@ export default function WorshipSeatingTab({ canEdit }: { canEdit: boolean }) {
         </div>
         <div>
           <span className="mb-1 block text-xs font-semibold text-slate-500">예배</span>
-          <div className="flex gap-1" role="group" aria-label="예배 부 선택">
+          <div className="segment segment-fit" role="group" aria-label="예배 부 선택">
             {SERVICES.map((value) => (
               <button key={value} type="button" onClick={() => { setService(value); setDraft(null); }}
-                aria-pressed={service === value} className={service === value ? "btn-primary" : "btn-secondary"}>{value}부</button>
+                aria-pressed={service === value}>{value}부</button>
             ))}
           </div>
         </div>
