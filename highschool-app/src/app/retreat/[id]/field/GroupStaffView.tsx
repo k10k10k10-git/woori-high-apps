@@ -178,8 +178,7 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
 
   if (groups.length === 0) {
     return (
-      <div className="card p-8 text-center text-slate-400">
-        <div className="text-3xl mb-2">🧩</div>
+      <div className="card empty-note">
         <p>행정 사이트에 <strong>조편성</strong>이 아직 없습니다. 조가 만들어지면 여기서 조스탭을 배정할 수 있습니다.</p>
       </div>
     );
@@ -244,9 +243,9 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
           </div>
         </div>
         <div className="mb-2 flex flex-wrap gap-x-3 gap-y-0 text-[length:var(--role-meta)] text-slate-400">
-          <span>🟣 분홍 = 현재 조</span>
-          <span>🔵 파란 점 = 배정됨</span>
-          <span>⚪ 회색 점 = 미배정</span>
+          <span>초록 = 현재 조</span>
+          <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-500" />파란 점 = 배정됨</span>
+          <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300" />회색 점 = 미배정</span>
           <span><strong className="text-slate-500">볼드</strong> = 선발대</span>
           <span className="text-red-400">빨간색 = 후발대</span>
         </div>

@@ -47,7 +47,7 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
   return (
     <div>
       <section className="card overflow-hidden">
-        <div className="grid grid-cols-[minmax(120px,0.35fr)_minmax(220px,1fr)_auto] gap-2 border-b border-slate-200 bg-slate-900 px-3 py-2 text-xs font-semibold text-white">
+        <div className="grid grid-cols-[minmax(120px,0.35fr)_minmax(220px,1fr)_auto] gap-2 table-header border-b border-slate-200 px-3 py-2">
           <span>구역</span><span>포스트</span><span className="w-14 text-center">관리</span>
         </div>
         {posts.map(post => (

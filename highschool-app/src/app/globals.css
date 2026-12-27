@@ -1116,7 +1116,7 @@ html[data-view-preview="true"] body { overflow: hidden; background: var(--color-
   gap: 2px;
   margin-inline: var(--page-gutter);
   margin-bottom: 8px;
-  border-radius: 999px;
+  border-radius: var(--role-radius-control);
   background: var(--role-fill);
   padding: 3px;
 }
@@ -1125,7 +1125,7 @@ html[data-view-preview="true"] body { overflow: hidden; background: var(--color-
 .iguard-mobile-tabs button {
   min-width: 0;
   min-height: 44px;
-  border-radius: 999px;
+  border-radius: 6px;
   padding: 6px 4px;
   font-size: var(--role-sub);
   font-weight: var(--role-regular);
@@ -1135,16 +1135,16 @@ html[data-view-preview="true"] body { overflow: hidden; background: var(--color-
 .iguard-mobile-tabs button { color: var(--color-text-secondary); }
 .iguard-mobile-tabs button[aria-selected="true"] {
   background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
-  color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-control-border);
+  color: var(--color-text-primary);
   font-weight: var(--role-strong);
 }
 .mobile-workspace-tabs button { color: var(--color-text-muted); }
 .mobile-workspace-tabs button:hover { color: var(--color-text-primary); }
 .mobile-workspace-tabs button[aria-selected="true"] {
   background: var(--color-surface);
-  box-shadow: inset 0 0 0 1px var(--color-primary);
-  color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-control-border);
+  color: var(--color-text-primary);
   font-weight: var(--role-strong);
 }
 .mobile-subtabs {

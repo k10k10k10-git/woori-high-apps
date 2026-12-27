@@ -108,7 +108,7 @@ export default function RoomsView({ groups, rooms, buses, meals, staff, groupSta
   }
 
   if (groups.length === 0) return (
-    <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">🛏️</div><p>조편성 데이터가 없습니다.</p><p className="text-xs mt-1.5 text-slate-300">행정 사이트에서 조편성·방배정이 완료되면 자동으로 나타납니다.</p></div>
+    <div className="card empty-note"><p>조편성 데이터가 없습니다.</p><p className="text-xs mt-1.5 text-slate-300">행정 사이트에서 조편성·방배정이 완료되면 자동으로 나타납니다.</p></div>
   );
 
   return (
@@ -165,24 +165,24 @@ export default function RoomsView({ groups, rooms, buses, meals, staff, groupSta
               <InfoRow label="조장" cls="text-emerald-600">{d.leader.length ? d.leader.join(", ") : <span className="text-slate-300">-</span>}</InfoRow>
               <InfoRow label="스탭" cls="text-slate-600">{d.staff.length ? d.staff.join(", ") : <span className="text-slate-300">-</span>}</InfoRow>
               {d.dayVisitors.length > 0 && (
-                <InfoRow label="당일참석" cls="text-violet-600">
+                <InfoRow label="당일참석" cls="text-slate-600">
                   <span className="flex flex-wrap gap-1">
                     {d.dayVisitors.map((visitor, index) => (
-                      <span key={`${visitor.name}-${index}`} className="rounded border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-xs text-violet-700">
+                      <span key={`${visitor.name}-${index}`} className="tag tag-purple">
                         {visitor.name} · {visitor.day ?? "?"}일차
                       </span>
                     ))}
                   </span>
                 </InfoRow>
               )}
-              <InfoRow label="GBS 장소" cls="text-indigo-600">{d.gbs ? d.gbs : <span className="text-slate-300">-</span>}</InfoRow>
+              <InfoRow label="GBS 장소" cls="text-slate-600">{d.gbs ? d.gbs : <span className="text-slate-300">-</span>}</InfoRow>
               <RoomRow label="남자 숙소" cls="text-emerald-700" chips={[...d.nam, ...d.etc]} />
               <RoomRow label="여자 숙소" cls="text-rose-500" chips={d.yeo} />
-              <InfoRow label="버스" cls="text-sky-600">
+              <InfoRow label="버스" cls="text-slate-600">
                 {d.buses.length ? (
                   <span className="flex flex-wrap gap-1.5">
                     {d.buses.map((b, i) => (
-                      <span key={i} className="px-1.5 py-0.5 rounded text-xs bg-sky-50 text-sky-700 border border-sky-200">
+                      <span key={i} className="tag tag-blue">
                         {b.day}일차 {b.busNo}호차{b.gender ? `(${b.gender})` : ""}
                       </span>
                     ))}

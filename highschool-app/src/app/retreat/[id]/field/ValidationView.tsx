@@ -55,12 +55,12 @@ export default function ValidationView({ staff, schedule, posts, movements }: Pr
     <div className="space-y-5">
       <section aria-labelledby="validation-errors-title">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 id="validation-errors-title" className="text-sm font-semibold text-slate-700">🔴 실제 오류 · {issues.length}건</h2>
+          <h2 id="validation-errors-title" className="text-sm font-semibold text-slate-700">실제 오류 · {issues.length}건</h2>
           <span className="text-xs text-slate-400">순간이동·명단 불일치</span>
         </div>
         {issues.length === 0 ? (
-          <div className="card border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-700">
-            ✅ 겹치는 동선과 명단 불일치가 없습니다.
+          <div className="card p-4 text-sm text-slate-600">
+            겹치는 동선과 명단 불일치가 없습니다.
           </div>
         ) : (
           <div className="space-y-2">
@@ -73,15 +73,15 @@ export default function ValidationView({ staff, schedule, posts, movements }: Pr
 
       <section aria-labelledby="unassigned-staff-title">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 id="unassigned-staff-title" className="text-sm font-semibold text-slate-700">🟠 미배치 스탭 · {unassigned.length}명</h2>
+          <h2 id="unassigned-staff-title" className="text-sm font-semibold text-slate-700">미배치 스탭 · {unassigned.length}명</h2>
           <span className="text-xs text-slate-400">동선 배정 0회</span>
         </div>
         {unassigned.length === 0 ? (
-          <div className="card p-4 text-sm text-emerald-700">모든 스탭에게 한 번 이상 동선이 배정되어 있습니다.</div>
+          <div className="card p-4 text-sm text-slate-600">모든 스탭에게 한 번 이상 동선이 배정되어 있습니다.</div>
         ) : (
           <div className="card flex flex-wrap gap-2 p-4">
             {unassigned.map(stat => (
-              <span key={stat.staffId} className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm text-amber-800">
+              <span key={stat.staffId} className="tag tag-yellow">
                 {stat.name}
               </span>
             ))}
@@ -91,7 +91,7 @@ export default function ValidationView({ staff, schedule, posts, movements }: Pr
 
       <section aria-labelledby="assignment-count-title">
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 id="assignment-count-title" className="text-sm font-semibold text-slate-700">🔵 스탭별 동선 배정 횟수</h2>
+          <h2 id="assignment-count-title" className="text-sm font-semibold text-slate-700">스탭별 동선 배정 횟수</h2>
           <span className="text-xs text-slate-400">많은 순서 · 총 {movements.length}건</span>
         </div>
         {assigned.length === 0 ? (
@@ -101,7 +101,7 @@ export default function ValidationView({ staff, schedule, posts, movements }: Pr
             {assigned.map(stat => (
               <div key={stat.staffId} className="flex items-center justify-between gap-3 bg-white px-3 py-3">
                 <span className="min-w-0 truncate text-sm font-medium text-slate-700">{stat.name}</span>
-                <span className="shrink-0 rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700">
+                <span className="shrink-0 text-sm text-slate-500">
                   동선 {stat.movementCount}회 · 일정 {stat.blockCount}개
                 </span>
               </div>

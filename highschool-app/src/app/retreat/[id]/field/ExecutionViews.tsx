@@ -40,12 +40,12 @@ function useClock() {
 }
 function TextBlock({ title, children, tone = "slate" }: { title: string; children: string; tone?: "slate" | "accent" | "amber" }) {
   const cls = tone === "accent"
-    ? "bg-emerald-50 border-emerald-100 text-emerald-800"
+    ? "text-slate-800"
     : tone === "amber"
-      ? "bg-amber-50 border-amber-100 text-amber-800"
-      : "bg-white border-slate-100 text-slate-700";
+      ? "rounded-lg bg-amber-50 p-3 text-amber-800"
+      : "text-slate-700";
   return (
-    <div className={`rounded-lg border p-3 ${cls}`}>
+    <div className={`${cls}`}>
       <div className="mb-1 text-xs font-semibold opacity-70">{title}</div>
       <div className="text-xs whitespace-pre-line leading-relaxed">{children}</div>
     </div>
@@ -187,7 +187,7 @@ export function CueCardView({
   }, [initialVisibleBlockId, timelinePhase]);
 
   if (staff.length === 0 || schedule.length === 0) return (
-    <div className="card p-8 text-center text-slate-400"><IdentificationCard aria-hidden="true" className="mx-auto mb-2" size={30} weight="regular" />
+    <div className="card empty-note"><IdentificationCard aria-hidden="true" className="mx-auto mb-2" size={30} weight="regular" />
       <p>스탭·스탭 전체 큐싯·동선 매트릭스를 먼저 입력하면<br />여기에 개인 큐카드가 자동 생성됩니다.</p></div>
   );
 
@@ -279,8 +279,8 @@ export function CueCardView({
                     <div key={move.id}>
                       <div className="flex items-center gap-1.5 text-sm font-semibold text-slate-800"><MapPinLine aria-hidden="true" size={16} />{postName(move.postId)}</div>
                       <div className="mt-1 flex flex-wrap gap-1.5">
-                        {move.round && <span className={`px-2 py-0.5 rounded-full text-xs ${move.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{move.round}</span>}
-                        {move.note && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">{move.note}</span>}
+                        {move.round && <span className={`tag ${move.round === "선밥" ? "tag-green" : "tag-yellow"}`}>{move.round}</span>}
+                        {move.note && <span className="tag tag-green">{move.note}</span>}
                       </div>
                     </div>
                   ))}
@@ -332,8 +332,8 @@ export function CueCardView({
               nextMoves.map(move => (
                 <span key={move.id} className="inline-flex flex-wrap items-center gap-1">
                   <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 font-semibold text-slate-700"><MapPinLine aria-hidden="true" size={14} />{postName(move.postId)}</span>
-                  {move.round && <span className={`rounded-full px-2 py-0.5 ${move.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{move.round}</span>}
-                  {move.note && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">{move.note}</span>}
+                  {move.round && <span className={`tag ${move.round === "선밥" ? "tag-green" : "tag-yellow"}`}>{move.round}</span>}
+                  {move.note && <span className="tag tag-green">{move.note}</span>}
                 </span>
               ))
             ) : (
@@ -408,7 +408,7 @@ export function CueCardView({
                               {blockMoves.length ? `위치 · ${blockMoves.map(move => postName(move.postId)).join(" · ")}` : "조와 함께"}
                             </span>
                             {blockMoves[0]?.round && (
-                              <span className={`shrink-0 rounded px-1.5 py-0.5 ${blockMoves[0].round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                              <span className={`tag ${blockMoves[0].round === "선밥" ? "tag-green" : "tag-yellow"}`}>
                                 {blockMoves[0].round}
                               </span>
                             )}
@@ -427,7 +427,7 @@ export function CueCardView({
                               {blockMoves.map(move => (
                                 <div key={move.id} className="flex flex-wrap items-center gap-x-1.5 font-semibold text-slate-800">
                                   <MapPinLine aria-hidden="true" size={15} />{postName(move.postId)}
-                                  {move.round && <span className={`ml-2 px-1.5 py-0.5 rounded text-xs ${move.round === "선밥" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{move.round}</span>}
+                                  {move.round && <span className={`tag ${move.round === "선밥" ? "tag-green" : "tag-yellow"}`}>{move.round}</span>}
                                   {move.note && <span className="ml-2 text-xs font-normal text-emerald-700">• {move.note}</span>}
                                 </div>
                               ))}
@@ -508,12 +508,12 @@ export function PostBoardView({ staff, schedule, posts, movements, retreat, peri
   const currentDate = curDay == null ? null : retreatDateForDay(periods, retreat, curDay);
 
   if (schedule.length === 0) return (
-    <div className="card p-8 text-center text-slate-400"><Radio aria-hidden="true" className="mx-auto mb-2" size={30} weight="regular" /><p>스탭 전체 큐싯·동선을 먼저 입력해주세요.</p></div>
+    <div className="card empty-note"><Radio aria-hidden="true" className="mx-auto mb-2" size={30} weight="regular" /><p>스탭 전체 큐싯·동선을 먼저 입력해주세요.</p></div>
   );
 
   return (
     <div>
-      <div className={`card mb-4 p-4 ${currentBlock ? "border-emerald-300 bg-emerald-50/50" : "border-slate-200"}`}>
+      <div className={`card mb-4 p-4 ${currentBlock ? "border-emerald-300" : "border-slate-200"}`}>
         <div className="flex items-start justify-between gap-3 mb-3">
           <div>
             <div className="mb-1 text-xs font-semibold text-emerald-700">현재 포스트 상황</div>
@@ -535,11 +535,11 @@ export function PostBoardView({ staff, schedule, posts, movements, retreat, peri
             {currentAssigned && currentAssigned.byPost.size > 0 ? (
               <div className="grid gap-2 sm:grid-cols-2">
                 {posts.filter(p => currentAssigned.byPost.has(p.id)).map(p => (
-                  <div key={p.id} className="rounded-lg border border-emerald-100 bg-white p-3">
+                  <div key={p.id} className="border-t border-slate-200 pt-3">
                     <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><MapPinLine aria-hidden="true" size={15} />{p.area ? `[${p.area}] ` : ""}{p.name}</div>
                     <div className="flex flex-wrap gap-1.5">
                       {currentAssigned.byPost.get(p.id)!.map((x, i) => (
-                        <span key={i} className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">
+                        <span key={i} className="tag tag-green">
                           {x.name}{x.round ? ` (${x.round})` : ""}
                         </span>
                       ))}
@@ -548,7 +548,7 @@ export function PostBoardView({ staff, schedule, posts, movements, retreat, peri
                 ))}
               </div>
             ) : (
-              <div className="rounded-lg bg-white border border-slate-100 p-3 text-sm text-slate-500">현재 블록에 배치된 포스트가 없습니다.</div>
+              <div className="border-t border-slate-200 pt-3 text-sm text-slate-500">현재 블록에 배치된 포스트가 없습니다.</div>
             )}
             {currentAssigned && currentAssigned.idle.length > 0 && (
               <div className="mt-3 text-xs text-slate-400">미배치 스탭 · {currentAssigned.idle.map(s => s.name).join(", ")}</div>
@@ -561,13 +561,12 @@ export function PostBoardView({ staff, schedule, posts, movements, retreat, peri
         )}
       </div>
       {/* 일자 선택 */}
-      <div className="flex gap-1 mb-3 flex-wrap">
+      <div className="segment segment-fit mb-3" role="group" aria-label="일차 고르기">
         {days.map(d => (
-          <button key={d} onClick={() => setPickedDay(d)}
-            className={`min-h-10 rounded-lg px-4 text-sm font-medium ${day === d ? "bg-emerald-700 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200"}`}>
+          <button key={d} onClick={() => setPickedDay(d)} aria-pressed={day === d}>
             {(() => {
               const date = retreatDateForDay(periods, retreat, d);
-              return `${d}일차${date ? ` · ${formatShortDate(date)}${curDay === d ? " · 오늘" : ""}` : ""}`;
+              return `${d}일차${curDay === d ? " · 오늘" : date ? ` · ${formatShortDate(date)}` : ""}`;
             })()}
           </button>
         ))}
@@ -599,7 +598,7 @@ export function PostBoardView({ staff, schedule, posts, movements, retreat, peri
                 <div className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-slate-700"><MapPinLine aria-hidden="true" size={15} />{p.area ? `[${p.area}] ` : ""}{p.name}</div>
                 <div className="flex flex-wrap gap-1.5">
                   {assigned.byPost.get(p.id)!.map((x, i) => (
-                    <span key={i} className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs text-emerald-700">
+                    <span key={i} className="tag tag-green">
                       {x.name}{x.round ? ` (${x.round})` : ""}
                     </span>
                   ))}
@@ -608,7 +607,7 @@ export function PostBoardView({ staff, schedule, posts, movements, retreat, peri
             ))}
           </div>
           {[...assigned.byPost.keys()].length === 0 && (
-            <div className="card p-6 text-center text-slate-400 mb-4">이 시간 블록에 배치된 포스트가 없습니다.</div>
+            <div className="card empty-note mb-4">이 시간 블록에 배치된 포스트가 없습니다.</div>
           )}
           {assigned.idle.length > 0 && (
             <div className="card p-3">
@@ -637,7 +636,7 @@ export function LeaderCueView({ schedule, retreat, periods }: {
   const sortedSchedule = useMemo(() => [...schedule].sort(compareBlocks), [schedule]);
 
   if (schedule.length === 0) return (
-    <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">🧑‍🏫</div>
+    <div className="card empty-note">
       <p>타임테이블을 먼저 입력하면<br />여기에 조장 큐싯이 자동 생성됩니다.</p></div>
   );
 
@@ -649,7 +648,7 @@ export function LeaderCueView({ schedule, retreat, periods }: {
 
   return (
     <div>
-      <div className={`card p-4 mb-4 border-2 ${currentBlock ? "border-emerald-300 bg-emerald-50/50" : "border-slate-200"}`}>
+      <div className={`card p-4 mb-4 ${currentBlock ? "border-emerald-300" : "border-slate-200"}`}>
         <div className="flex items-start justify-between gap-3 mb-2">
           <div>
             <div className="text-xs font-semibold text-emerald-700 mb-1">조장 - 지금 할 일</div>
@@ -666,8 +665,8 @@ export function LeaderCueView({ schedule, retreat, periods }: {
           <div className="space-y-2">
             <div className="text-xs text-slate-500">{timeRangeLabel(currentBlock)}</div>
             {currentBlock.leaderNote
-              ? <div className="rounded-lg bg-white border border-emerald-100 p-3 text-sm text-slate-700 whitespace-pre-line leading-relaxed">{currentBlock.leaderNote}</div>
-              : <div className="rounded-lg bg-white border border-slate-100 p-3 text-sm text-slate-400">이 시간대 조장 안내가 없습니다. 조와 함께 움직이세요.</div>}
+              ? <div className="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{currentBlock.leaderNote}</div>
+              : <div className="border-t border-slate-200 pt-3 text-sm text-slate-400">이 시간대 조장 안내가 없습니다. 조와 함께 움직이세요.</div>}
           </div>
         ) : (
           <div className="text-sm text-slate-500">

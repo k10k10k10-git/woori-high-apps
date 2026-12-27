@@ -121,21 +121,21 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
       </div>
 
       {seating.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400"><div className="text-3xl mb-2">🪑</div><p>등록된 자리배치가 없습니다.</p></div>
+        <div className="card empty-note"><p>등록된 자리배치가 없습니다.</p></div>
       ) : (
         <div className="space-y-4">
           {seating.map(s => (
             <div key={s.id} className="card p-4">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-semibold text-slate-700 flex items-center gap-2 flex-wrap">
-                  <span className="px-2 py-0.5 rounded text-xs bg-indigo-100 text-indigo-600">{s.day}일차</span>
+                  <span className="tag tag-gray">{s.day}일차</span>
                   <span>{s.label}</span>
                 </h3>
                 <button onClick={() => delSession(s)} className="text-xs text-slate-300 hover:text-red-400">삭제</button>
               </div>
               <div className="space-y-3">
-                <details className="group rounded-lg border border-slate-100 bg-slate-50">
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm font-semibold text-slate-600 marker:hidden">
+                <details className="group border-y border-slate-200">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold text-slate-600 marker:hidden">
                     <span>자동배정 조건</span>
                     <span className="flex items-center gap-2 text-[length:var(--role-meta)] font-normal text-slate-400">
                       {s.avoidPairs?.trim() && <span>분리 조건 있음</span>}
@@ -144,7 +144,7 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                       <span className="hidden group-open:inline">접기 ▴</span>
                     </span>
                   </summary>
-                  <div className="space-y-3 border-t border-slate-100 p-3">
+                  <div className="space-y-3 pb-3">
                     <div>
                       <label className="text-xs font-semibold text-slate-500 block mb-1">열별 조 수</label>
                       <div className="flex flex-wrap gap-2">
@@ -184,14 +184,14 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                   </div>
                 </details>
                 {(s.zones || []).map((z, zi) => (
-                  <div key={zi} className="border border-slate-100 rounded-lg p-3">
+                  <div key={zi} className="border-b border-slate-200 pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <span className="text-sm font-medium text-slate-600">{z.name} <span className="text-xs text-slate-400">· {(z.groupIds || []).length}개 조</span></span>
                       <div className="flex items-center gap-2">
                         <label className="flex items-center gap-1 text-[length:var(--role-meta)] text-slate-400">
                           자리 점수
                           <input
-                            className="h-10 w-20 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-600 outline-none focus:border-violet-300"
+                            className="h-10 w-20 rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-600 outline-none focus:border-emerald-500"
                             type="number"
                             min={0}
                             step={0.1}
@@ -202,7 +202,7 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                         <button
                           type="button"
                           onClick={() => toggleZoneEditor(s.id, zi)}
-                          className="min-h-10 shrink-0 whitespace-nowrap rounded-md border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-700"
+                          className="min-h-10 shrink-0 whitespace-nowrap btn-secondary btn-sm"
                         >
                           {editingZones.has(`${s.id}:${zi}`) ? "수정 완료" : "조 수정"}
                         </button>
@@ -223,7 +223,7 @@ export default function SeatingView({ retreatId, seating, groups, meals }: { ret
                           onClick={() => toggleGroup(s, zi, g.id)}
                           className={`rounded border px-2.5 py-1.5 text-sm font-semibold ${
                             (z.groupIds || []).includes(g.id)
-                              ? "border-violet-300 bg-violet-100 text-violet-700"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                               : "border-slate-200 bg-white text-slate-400"
                           } disabled:cursor-default`}
                         >
