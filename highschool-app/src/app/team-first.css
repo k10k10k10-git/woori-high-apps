@@ -15,18 +15,16 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
-  padding-bottom: 22px;
-  border-bottom: 1px solid var(--color-border);
 }
 
 .team-first-page-header h1,
 .team-workspace-heading h1,
 .team-term-heading h1 {
-  margin-top: 5px;
   color: var(--color-text-primary);
   font-size: var(--role-page);
   font-weight: var(--role-strong);
-  letter-spacing: -0.04em;
+  line-height: 1.3;
+  letter-spacing: -.01em;
 }
 
 .team-first-page-header p:last-child,
@@ -41,18 +39,17 @@
 .team-first-count,
 .team-role-badge {
   flex: none;
-  border: 1px solid var(--color-border);
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
   border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  padding: 7px 11px;
+  background: var(--color-surface-strong);
+  color: var(--color-text-secondary);
+  padding: 0 9px;
   font-size: var(--role-meta);
   font-weight: var(--role-strong);
 }
 
-.team-directory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-
-.team-directory-card,
 .operations-card,
 .team-action-card,
 .team-term-row,
@@ -60,20 +57,6 @@
 .team-goal-card,
 .team-roster-panel { border: 1px solid var(--color-border); background: var(--color-surface); }
 
-.team-directory-card {
-  display: flex;
-  min-height: 210px;
-  flex-direction: column;
-  justify-content: space-between;
-  border-radius: var(--role-radius-box);
-  padding: 24px;
-  transition: background .16s ease;
-}
-
-.team-directory-card:hover { background: var(--color-surface-hover); }
-
-.team-directory-card__top,
-.team-directory-card footer,
 .team-workspace-heading,
 .team-workspace-heading > div,
 .team-term-heading,
@@ -81,16 +64,14 @@
 .team-roster-panel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .team-workspace-heading > div { justify-content: flex-start; }
 
-.team-directory-mark { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: var(--role-radius-control); background: var(--color-primary); color: var(--color-primary-contrast); font-weight: var(--role-strong); }
-.team-directory-status { border-radius: 999px; background: color-mix(in srgb, var(--color-primary) 10%, transparent); color: var(--color-primary); padding: 5px 8px; font-size: var(--role-meta); font-weight: var(--role-strong); }
-.team-directory-status.is-planned { background: var(--color-surface-hover); color: var(--color-text-muted); }
-.team-directory-card h2,
+.team-directory-mark { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: var(--role-radius-control); background: var(--tone-accent-soft); color: var(--tone-accent-ink); font-weight: var(--role-strong); }
+.team-directory { margin-top: 0; }
+.team-directory h2 { font-size: var(--role-body); font-weight: var(--role-strong); }
+.team-directory-tags { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .operations-card h2,
 .team-action-card h2 { color: var(--color-text-primary); font-size: var(--role-card); font-weight: var(--role-strong); letter-spacing: -0.02em; }
-.team-directory-card p,
 .operations-card p,
 .team-action-card p { margin-top: 5px; color: var(--color-text-muted); font-size: var(--role-sub); line-height: 1.65; }
-.team-directory-card footer { border-top: 1px solid var(--color-border); padding-top: 12px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); }
 
 .team-first-state,
 .team-first-empty { display: grid; min-height: 52vh; place-items: center; align-content: center; gap: 10px; padding: 28px; text-align: center; color: var(--color-text-muted); }
@@ -203,11 +184,12 @@
   .team-first-page,
   .team-term-page { padding: 12px var(--page-gutter) 40px; }
   .team-first-page-header { align-items: flex-start; }
-  .team-directory-grid,
+  .team-directory .row-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) 18px; gap: 4px 12px; }
+  .team-directory .row-arrow { grid-column: 3; grid-row: 1; }
+  .team-directory-tags { grid-column: 2; grid-row: 2; justify-content: flex-start; }
   .operations-grid,
   .team-action-grid,
   .team-overview-grid { grid-template-columns: 1fr; }
-  .team-directory-card { min-height: 164px; }
   .team-workspace-heading,
   .team-term-heading { align-items: flex-start; }
   .team-role-badge { margin-top: 4px; }
@@ -238,8 +220,6 @@
 
 /* 320px 폭에서도 여섯 이름이 잘리지 않게 양옆 여백만 줄인다. */
 @media (max-width: 374px) { .portal-mobile-bottom-nav { right: 4px; left: 4px; padding: 0; } .portal-mobile-bottom-nav a { letter-spacing: -.05em; } }
-@media (min-width: 768px) and (max-width: 980px) { .team-directory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { .team-directory-card { transition: none; } }
 #team-work-actions { scroll-margin-top: 100px; }
 
 /* 권한 안내·오류 회복은 상세 화면의 크기와 테마가 달라도 같은 기준으로 읽힌다. */

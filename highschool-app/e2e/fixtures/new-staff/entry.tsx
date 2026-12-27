@@ -37,14 +37,17 @@ import { praiseFixture } from "@/features/praise/components/praiseTestFixtures";
 import type { PraiseCommand, PraiseView } from "@/features/praise/types";
 import { qa, setQaAuth, useAuth, subscribeTeams, semesterFixture } from "./mocks";
 import "@/app/globals.css";
+import "@/app/palette.css";
 import "@/app/type-roles.css";
+import "@/app/panels.css";
+import "@/app/landing.css";
+import "@/app/operations-tables.css";
 import "@/app/portal-surfaces.css";
 import "@/app/theme-compat.css";
 import "@/app/interaction-controls.css";
-import "@/app/team-first.css";
 import "@/app/program-preparation.css";
-import "@/app/operations-tables.css";
 import "@/app/my-page-workspace.css";
+import "@/app/team-first.css";
 import "@/features/praise/praise.css";
 
 declare global {

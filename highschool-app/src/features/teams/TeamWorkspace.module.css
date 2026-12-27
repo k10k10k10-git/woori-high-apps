@@ -1,38 +1,49 @@
 .overview { margin-bottom: 24px; color: var(--color-text-primary); }
 .overviewHeader { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .overviewHeader h2 { font-size: var(--role-section); font-weight: var(--role-strong); }
-.overviewHeader p { margin-top: 4px; font-size: var(--role-sub); line-height: 1.65; color: var(--color-text-secondary); }
+.overviewHeader p { margin-top: 4px; font-size: var(--role-sub); line-height: 1.6; color: var(--color-text-secondary); }
 .termPicker { display: grid; flex: 1; min-width: min(100%, 240px); max-width: 420px; gap: 6px; color: var(--color-text-secondary); font-size: var(--role-sub); font-weight: var(--role-strong); }
-.termPicker select { width: 100%; min-height: 44px; font-size: var(--role-body); }
-.workActions { display: grid; gap: 16px; margin-bottom: 24px; }
-.weeklyWork { min-height: 104px; }
-.termLinks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.termLink { display: flex; min-width: 0; min-height: 88px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--color-border); border-radius: var(--role-radius-box); padding: 16px; background: var(--color-surface); color: var(--color-text-primary); }
-.termLink h2 { font-size: var(--role-card); font-weight: var(--role-strong); overflow-wrap: anywhere; }
-.termLink p, .termLink > span { margin-top: 4px; font-size: var(--role-sub); line-height: 1.6; color: var(--color-text-secondary); overflow-wrap: anywhere; }
-.termLink svg { flex-shrink: 0; color: var(--color-primary); }
+.termPicker select { width: 100%; font-size: var(--role-body); }
+.workActions { margin-bottom: 24px; }
+
+/* 이번 주 업무 한 줄: 흰 면 하나와 초록 '열기' 하나. */
+.weeklyWork { display: flex; min-height: 88px; align-items: center; justify-content: space-between; gap: 16px; transition: background-color .16s ease; }
+.weeklyWork > div { min-width: 0; }
+.weeklyWork > div > span { color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); }
+.weeklyWork h2 { font-size: var(--role-section); font-weight: var(--role-strong); line-height: 1.35; overflow-wrap: anywhere; }
+.weeklyWork p { margin-top: 2px; color: var(--color-text-secondary); font-size: var(--role-sub); line-height: 1.6; }
+.weeklyOpen { display: inline-flex; min-height: 36px; flex: none; align-items: center; gap: 8px; border-radius: var(--role-radius-control); background: var(--color-primary); padding: 0 16px; color: var(--color-primary-contrast); font-size: var(--role-body); font-weight: var(--role-strong); }
+a.weeklyWork:hover { background: var(--color-surface-hover); }
+a.weeklyWork:hover .weeklyOpen { background: var(--color-primary-hover); }
+
+/* 학기 기록 네 가지: 흰 면 하나를 얇은 선으로 나눈다. */
+.termLinks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: hidden; padding: 0; }
+.termLink { display: flex; min-width: 0; min-height: 68px; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; color: var(--color-text-primary); box-shadow: -1px -1px 0 0 var(--color-border); transition: background-color .16s ease; }
+.termLink h2 { font-size: var(--role-body); font-weight: var(--role-strong); overflow-wrap: anywhere; }
+.termLink p, .termLink > span { font-size: var(--role-sub); line-height: 1.5; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.termLink svg { flex-shrink: 0; color: var(--color-text-secondary); }
 .termLink[aria-disabled="true"] { flex-wrap: wrap; }
-a.termLink:hover { border-color: var(--color-primary); }
-a.termLink:focus-visible, .termPicker select:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
-.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.stat { min-width: 0; padding: 18px; border: 1px solid var(--color-border); border-radius: var(--role-radius-box); background: var(--color-surface); }
-.stat dt { font-size: var(--role-meta); font-weight: var(--role-strong); color: var(--color-text-secondary); }
-.stat dd { margin-top: 10px; font-size: var(--role-metric); font-weight: var(--role-strong); overflow-wrap: anywhere; }
-.stat dd > span { display: block; margin-top: 6px; font-size: var(--role-meta); font-weight: 400; line-height: 1.6; color: var(--color-text-secondary); }
-.overviewContext { display: grid; gap: 8px; margin-top: 12px; padding: 16px 18px; border: 1px solid var(--color-border); border-radius: var(--role-radius-box); background: var(--color-surface); }
-.overviewContext > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; font-size: var(--role-sub); line-height: 1.6; }
+a.termLink:hover { background: var(--color-surface-hover); }
+a.weeklyWork:focus-visible, .termPicker select:focus-visible, .overviewLink:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+a.termLink:focus-visible { outline: 3px solid var(--color-primary); outline-offset: -3px; }
+
+.stat dt { font-size: var(--role-sub); color: var(--color-text-secondary); }
+.stat dd { margin-top: 4px; font-size: var(--role-section); font-weight: var(--role-strong); line-height: 1.35; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.stat dd > span { display: block; margin-top: 4px; font-size: var(--role-sub); font-weight: 400; line-height: 1.5; color: var(--color-text-secondary); }
+.overviewContext { display: grid; margin-top: 16px; }
+.overviewContext > div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding-block: 8px; font-size: var(--role-body); line-height: 1.6; }
+.overviewContext > div + div { border-top: 1px solid var(--color-border); }
 .overviewContext dt { color: var(--color-text-secondary); }
 .overviewContext dd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .overviewLink { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-primary); font-size: var(--role-sub); font-weight: var(--role-strong); text-decoration: underline; text-underline-offset: 3px; }
-.permissionNote { font-size: var(--role-sub); line-height: 1.65; color: var(--color-text-secondary); }
-.overviewState { padding: 18px; border: 1px solid var(--color-border); border-radius: var(--role-radius-box); background: var(--color-surface); font-size: var(--role-sub); line-height: 1.7; }
-.overviewLink:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 3px; }
+.permissionNote { margin-top: 8px; font-size: var(--role-sub); line-height: 1.6; color: var(--color-text-secondary); }
+.overviewState { font-size: var(--role-body); line-height: 1.6; }
 @media (max-width: 767px) {
   .termPicker { max-width: none; }
-  .workActions .weeklyWork { min-height: 104px; padding: 16px; }
-  .termLink { min-height: 56px; padding: 10px 12px; }
+  .overviewHeader { margin-bottom: 12px; }
+  .weeklyWork { margin-bottom: 12px; }
+  .weeklyOpen { min-height: 44px; }
+  .termLink { min-height: 56px; padding: 10px 14px; }
   .termLink p { display: none; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stat:last-child { grid-column: 1 / -1; }
-  .stat { padding: 14px 16px; }
 }
+@media (prefers-reduced-motion: reduce) { .weeklyWork, .termLink { transition: none; } }

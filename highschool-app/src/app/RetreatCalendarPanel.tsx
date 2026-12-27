@@ -423,7 +423,7 @@ export default function RetreatCalendarPanel({
                     onClick={() => { setSelectedDate(dateStr); setEditingId(null); setFormTitle(""); setFormNote(""); }}
                     className={`min-h-20 border-t border-slate-100 p-1.5 text-left align-top transition sm:min-h-24 sm:p-2 ${isSelected ? "calendar-selected" : "hover:bg-slate-50"}`}
                   >
-                    <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${isToday ? "calendar-today text-white" : "text-slate-600"}`}>{day}</span>
+                    <span className={`grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${isToday ? "calendar-today" : "text-slate-600"}`}>{day}</span>
                     <span className="mt-1 grid gap-1">
                       {dayPeriods.filter(dp => dp.isStart).slice(0, 1).map(dp => {
                         const c = periodColor(dp.idx);
@@ -442,24 +442,24 @@ export default function RetreatCalendarPanel({
             </div>
           </div>
 
-          <aside className="calendar-detail-panel rounded-2xl p-4 text-white lg:min-h-full sm:p-5">
+          <aside className="calendar-detail-panel rounded-xl p-4 lg:min-h-full">
             <div>
-              <p className="text-[length:var(--role-meta)] font-semibold tracking-wide text-[var(--color-on-dark-accent)]">{selectedDate.replaceAll("-", ".")}</p>
+              <p className="text-[length:var(--role-meta)] font-semibold text-[var(--color-text-secondary)]">{selectedDate.replaceAll("-", ".")}</p>
               <h3 className="mt-1 text-sm font-bold">전체 일정</h3>
             </div>
 
-            <div className="mt-4 grid gap-2">
+            <div className="mt-2 grid">
               {selectedPeriods.map(({ period }) => {
                 const ownerName = retreats.find(r => r.id === period.retreatId)?.name ?? "수련회";
                 return (
-                  <div key={`selected-period-${period.retreatId}-${period.id}`} className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <span className="text-[length:var(--role-meta)] font-bold text-violet-300">수련회 기간</span>
+                  <div key={`selected-period-${period.retreatId}-${period.id}`} className="calendar-entry">
+                    <span className="text-[length:var(--role-meta)] font-bold text-violet-700">수련회 기간</span>
                     <p className="mt-1 text-xs font-semibold leading-snug">{ownerName}{period.label ? ` · ${period.label}` : ""}</p>
                     {period.theme && <p className="mt-1 text-[length:var(--role-meta)] text-slate-400">📌 {period.theme}</p>}
                     {canEditPeriods && (
                       <div className="mt-2 flex gap-2">
-                        <button onClick={() => openEditPeriod(period)} className="text-[length:var(--role-meta)] text-sky-200 hover:underline">수정</button>
-                        <button onClick={() => handleDeletePeriod(period.retreatId, period.id)} className="text-[length:var(--role-meta)] text-red-300 hover:underline">삭제</button>
+                        <button onClick={() => openEditPeriod(period)} className="btn-secondary btn-sm">수정</button>
+                        <button onClick={() => handleDeletePeriod(period.retreatId, period.id)} className="btn-danger btn-sm">삭제</button>
                       </div>
                     )}
                   </div>
@@ -470,37 +470,37 @@ export default function RetreatCalendarPanel({
                 const c = getMilestoneColor(m);
                 const isEditing = editingId === m.id;
                 return (
-                  <div key={m.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+                  <div key={m.id} className="calendar-entry">
                     {isEditing ? (
                       <div className="grid gap-2">
-                        <input className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white" value={editTitle} onChange={e => setEditTitle(e.target.value)} />
-                        <input type="date" className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white" value={editDate} onChange={e => setEditDate(e.target.value)} />
-                        <input className="rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white" placeholder="메모" value={editNote} onChange={e => setEditNote(e.target.value)} />
-                        <div className="flex gap-2"><button onClick={saveEdit} disabled={editSaving} className="rounded-lg bg-sky-500 px-2.5 py-1.5 text-[length:var(--role-meta)] font-semibold">{editSaving ? "..." : "저장"}</button><button onClick={() => setEditingId(null)} className="text-[length:var(--role-meta)] text-slate-300">취소</button></div>
+                        <input className="input" value={editTitle} onChange={e => setEditTitle(e.target.value)} />
+                        <input type="date" className="input" value={editDate} onChange={e => setEditDate(e.target.value)} />
+                        <input className="input" placeholder="메모" value={editNote} onChange={e => setEditNote(e.target.value)} />
+                        <div className="flex gap-2"><button onClick={saveEdit} disabled={editSaving} className="btn-primary btn-sm">{editSaving ? "..." : "저장"}</button><button onClick={() => setEditingId(null)} className="btn-secondary btn-sm">취소</button></div>
                       </div>
                     ) : (
                       <>
                         <button onClick={() => toggleDone(m)} aria-label={`${m.title} 완료 상태 변경`} className="flex w-full items-start gap-2 text-left">
-                          <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border ${m.done ? `${c.dot} border-transparent` : "border-white/40"}`}>{m.done && <span className="text-[length:var(--role-meta)]">✓</span>}</span>
-                          <span><span className="text-[length:var(--role-meta)] font-bold text-sky-300">준비 일정</span><span className={`mt-1 block text-xs font-semibold ${m.done ? "text-slate-400 line-through" : ""}`}>{m.title}</span>{m.note && <span className="mt-1 block text-[length:var(--role-meta)] text-slate-400">{m.note}</span>}</span>
+                          <span className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border ${m.done ? `${c.dot} border-transparent` : "border-[var(--color-control-border)]"}`}>{m.done && <span className="text-[length:var(--role-meta)]">✓</span>}</span>
+                          <span><span className="text-[length:var(--role-meta)] font-bold text-sky-700">준비 일정</span><span className={`mt-1 block text-xs font-semibold ${m.done ? "text-slate-400 line-through" : ""}`}>{m.title}</span>{m.note && <span className="mt-1 block text-[length:var(--role-meta)] text-slate-400">{m.note}</span>}</span>
                         </button>
-                        <div className="mt-2 flex gap-2"><button onClick={() => { setEditingId(m.id); setEditTitle(m.title); setEditDate(m.targetDate); setEditNote(m.note ?? ""); }} className="text-[length:var(--role-meta)] text-sky-200 hover:underline">수정</button><button onClick={() => handleDeleteMilestone(m.id)} className="text-[length:var(--role-meta)] text-red-300 hover:underline">삭제</button></div>
+                        <div className="mt-2 flex gap-2"><button onClick={() => { setEditingId(m.id); setEditTitle(m.title); setEditDate(m.targetDate); setEditNote(m.note ?? ""); }} className="btn-secondary btn-sm">수정</button><button onClick={() => handleDeleteMilestone(m.id)} className="btn-danger btn-sm">삭제</button></div>
                       </>
                     )}
                   </div>
                 );
               })}
 
-              {selectedPeriods.length === 0 && selectedMilestones.length === 0 && <p className="rounded-xl border border-dashed border-white/15 px-3 py-7 text-center text-[length:var(--role-meta)] text-slate-400">등록된 일정이 없습니다.</p>}
+              {selectedPeriods.length === 0 && selectedMilestones.length === 0 && <p className="py-3 text-sm text-slate-500">등록된 일정이 없습니다.</p>}
             </div>
 
-            <div className="mt-4 border-t border-white/10 pt-4">
-              <p className="mb-2 text-[length:var(--role-meta)] font-semibold text-slate-300">준비 일정 추가</p>
+            <div className="mt-4 border-t border-[var(--color-border)] pt-4">
+              <p className="mb-2 text-[length:var(--role-meta)] font-semibold text-slate-600">준비 일정 추가</p>
               <div className="mb-2 flex flex-wrap gap-1">
-                {PRESET_MILESTONES.filter(t => !selectedMilestones.some(m => m.title === t)).slice(0, 5).map(t => <button key={t} onClick={() => setFormTitle(t)} className={`rounded-full border px-2 py-1 text-[length:var(--role-meta)] ${formTitle === t ? "border-sky-300 bg-sky-400/20 text-sky-200" : "border-white/10 text-slate-400"}`}>{t}</button>)}
+                {PRESET_MILESTONES.filter(t => !selectedMilestones.some(m => m.title === t)).slice(0, 5).map(t => <button key={t} onClick={() => setFormTitle(t)} className={`rounded-full border px-2 py-1 text-[length:var(--role-meta)] ${formTitle === t ? "border-transparent bg-[var(--color-selected-bg)] text-[var(--color-selected-text)]" : "border-[var(--color-border)] text-slate-600"}`}>{t}</button>)}
               </div>
-              <input className="w-full rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white placeholder:text-slate-500" placeholder="일정 이름" value={formTitle} onChange={e => setFormTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAdd()} />
-              <div className="mt-2 flex gap-2"><input className="min-w-0 flex-1 rounded-lg border border-white/10 bg-white/10 px-2.5 py-2 text-xs text-white placeholder:text-slate-500" placeholder="메모 (선택)" value={formNote} onChange={e => setFormNote(e.target.value)} /><button onClick={handleAdd} disabled={!formTitle.trim() || saving} className="rounded-lg bg-sky-500 px-3 py-2 text-[length:var(--role-meta)] font-semibold text-white disabled:opacity-40">{saving ? "..." : "추가"}</button></div>
+              <input className="input" placeholder="일정 이름" value={formTitle} onChange={e => setFormTitle(e.target.value)} onKeyDown={e => e.key === "Enter" && handleAdd()} />
+              <div className="mt-2 flex gap-2"><input className="input min-w-0 flex-1" placeholder="메모 (선택)" value={formNote} onChange={e => setFormNote(e.target.value)} /><button onClick={handleAdd} disabled={!formTitle.trim() || saving} className="btn-secondary">{saving ? "..." : "추가"}</button></div>
             </div>
           </aside>
         </div>

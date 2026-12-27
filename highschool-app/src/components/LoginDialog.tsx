@@ -96,9 +96,9 @@ export default function LoginDialog({ onClose, signInWithGoogle: google = signIn
         </div>
         <p className="text-sm text-slate-500">고등부에 등록한 이메일로 로그인합니다.</p>
 
-        <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="로그인 방법">
-          <button type="button" aria-pressed={mode === "code"} disabled={locked || mailboxless} onClick={() => pick("code")} className={mode === "code" ? "btn-primary justify-center" : "btn-secondary justify-center"}>이메일 코드</button>
-          <button type="button" aria-pressed={mode === "password"} disabled={locked} onClick={() => pick("password")} className={mode === "password" ? "btn-primary justify-center" : "btn-secondary justify-center"}>비밀번호</button>
+        <div className="segment mt-4" role="group" aria-label="로그인 방법">
+          <button type="button" aria-pressed={mode === "code"} disabled={locked || mailboxless} onClick={() => pick("code")}>이메일 코드</button>
+          <button type="button" aria-pressed={mode === "password"} disabled={locked} onClick={() => pick("password")}>비밀번호</button>
         </div>
 
         <form className="mt-4 grid gap-3" onSubmit={submit} noValidate>
