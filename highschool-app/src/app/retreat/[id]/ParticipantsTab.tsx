@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo } from "react";
 import { ArrowsClockwise, CloudArrowDown, Database, ShieldCheck } from "@phosphor-icons/react";
 import { Retreat, Participant, Student, SyncDuplicateGroup } from "@/lib/types";
 import { fetchSheetParticipants } from "@/lib/sheetsParser";
-import { getRetreatStudentsByYear, subscribeToRetreatStudentsByYear, saveParticipants, getParticipants, getParticipantsWithContacts, subscribeToParticipants, subscribeToParticipantsWithContacts, backupParticipants, subscribeToCellColors, saveSyncDuplicates, getSyncDuplicates, updateParticipant, applyRematch, getParticipantsBackups, restoreParticipantsBackup } from "@/lib/db";
+import { getApplicationResponseParticipants, getRetreatStudentsByYear, subscribeToRetreatStudentsByYear, saveParticipants, getParticipants, getParticipantsWithContacts, subscribeToParticipants, subscribeToParticipantsWithContacts, backupParticipants, subscribeToCellColors, saveSyncDuplicates, getSyncDuplicates, updateParticipant, applyRematch, getParticipantsBackups, restoreParticipantsBackup } from "@/lib/db";
 import { findStudent, normalizeName, stripSuffix } from "@/lib/studentMatcher";
 import { LATE_REGISTRANT_COLORS } from "@/lib/constants";
 import { buildRematchPlan, buildSheetSyncPlan, type ParticipantBulkPlan } from "@/lib/participantSyncPreview";
@@ -13,9 +13,11 @@ import { useIsDesktop } from "@/lib/useIsDesktop";
 import DuplicateApplicationsSection from "./DuplicateApplicationsSection";
 import BackupRestoreButton from "./BackupRestoreButton";
 import ParticipantSyncDialog from "./ParticipantSyncDialog";
+import type { RetreatResponseSource } from "@/features/retreatApplication/responses";
 
 interface Props {
   retreat: Retreat;
+  responseSource: RetreatResponseSource;
 }
 
 /** raw(시트 전체 열, 민감정보 포함 가능)를 제거 — 공용 participants 경로에 저장하기 전 항상 거쳐야 함 */
@@ -25,7 +27,7 @@ function stripRaw(p: Participant): Omit<Participant, "raw"> {
   return rest;
 }
 
-export default function ParticipantsTab({ retreat }: Props) {
+export default function ParticipantsTab({ retreat, responseSource }: Props) {
   // 데스크톱 표에는 연락처가 들어 있어 CSS로 숨기지 않고 렌더를 가른다.
   const isDesktop = useIsDesktop();
   const [participants, setParticipants] = useState<Record<string, Participant>>({});
@@ -41,7 +43,10 @@ export default function ParticipantsTab({ retreat }: Props) {
   const [error, setError] = useState("");
   const [duplicates, setDuplicates] = useState<SyncDuplicateGroup[]>([]);
   const [showDuplicates, setShowDuplicates] = useState(false);
-  const [bulkPlan, setBulkPlan] = useState<ParticipantBulkPlan | null>(null);
+  const [preview, setPreview] = useState<{ plan: ParticipantBulkPlan; sheet?: string } | null>(null);
+  const sheetKey = responseSource.kind === "application" ? responseSource.sheet.id
+    : responseSource.kind === "google" ? JSON.stringify([responseSource.sheetId, responseSource.sheetGid]) : undefined;
+  const bulkPlan = preview?.plan.kind === "sheet" && preview.sheet !== sheetKey ? null : preview?.plan;
 
   const [desktopLayout, setDesktopLayout] = useState(isDesktop);
   if (desktopLayout !== isDesktop) {
@@ -93,18 +98,23 @@ export default function ParticipantsTab({ retreat }: Props) {
   }, [isDesktop, retreat.id, retreat.year]);
 
   async function prepareSheetSync() {
-    if (!retreat.sheetId) {
-      setError("먼저 우측 상단의 시트 설정에서 응답 시트를 연결해 주세요.");
+    if (responseSource.kind === "unavailable") {
+      setError(responseSource.message);
       return;
     }
     setSyncing(true);
     setError("");
     try {
       const [source, existing] = await Promise.all([
-        fetchSheetParticipants(retreat.sheetId, retreat.sheetGid),
+        responseSource.kind === "application"
+          ? getApplicationResponseParticipants(retreat.id, responseSource.sheet.id)
+          : fetchSheetParticipants(responseSource.sheetId, responseSource.sheetGid),
         getParticipantsWithContacts(retreat.id),
       ]);
-      setBulkPlan(buildSheetSyncPlan(source, students, existing));
+      if (responseSource.kind === "application" && source.length === 0) {
+        throw new Error("연결한 신청서에 동기화할 응답이 없습니다.");
+      }
+      setPreview({ plan: buildSheetSyncPlan(source, students, existing), sheet: sheetKey });
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "동기화 계획을 만들지 못했습니다.");
     } finally {
@@ -125,7 +135,7 @@ export default function ParticipantsTab({ retreat }: Props) {
       ...stripRaw(chosen),
       studentId: ms?.id ?? null,
       phone: chosen.phone || ms?.phone || null,
-      pPhone: ms?.pPhone ?? null,
+      pPhone: chosen.pPhone || (ms?.pPhone ?? null),
       ...(prevExtra ? { extra: prevExtra } : {}),
     };
     try {
@@ -144,7 +154,7 @@ export default function ParticipantsTab({ retreat }: Props) {
     setError("");
     try {
       const freshStudents = await getRetreatStudentsByYear(retreat.id, retreat.year);
-      setBulkPlan(buildRematchPlan(participants, freshStudents));
+      setPreview({ plan: buildRematchPlan(participants, freshStudents) });
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "재매칭 계획을 만들지 못했습니다.");
     } finally {
@@ -177,7 +187,7 @@ export default function ParticipantsTab({ retreat }: Props) {
         setStudents(bulkPlan.students);
         setError(`✅ 재매칭 완료: ${bulkPlan.summary.matchedCount}/${bulkPlan.summary.nextCount}명 · 변경 ${bulkPlan.summary.changedCount}명`);
       }
-      setBulkPlan(null);
+      setPreview(null);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "명단 반영 중 오류가 발생했습니다.");
     } finally {
@@ -363,10 +373,13 @@ export default function ParticipantsTab({ retreat }: Props) {
         </summary>
         <div className="border-t border-slate-200 p-3 sm:p-4">
           <p className="mb-3 text-xs leading-5 text-slate-500">
-            <strong className="font-semibold text-slate-600">구글시트 동기화</strong>는 신청 응답 시트를 다시 읽어 이 명단을 최신 상태로 맞춥니다.{" "}
+            <strong className="font-semibold text-slate-600">응답 시트 동기화</strong>는 신청 응답 시트를 다시 읽어 이 명단을 최신 상태로 맞춥니다.{" "}
             <strong className="font-semibold text-slate-600">DB 재매칭</strong>은 지금 명단을 학생 출석부와 다시 대조해, 이름이나 반이 바뀌어 끊어진 연결을 이어 붙입니다.{" "}
             둘 다 바뀔 인원을 먼저 보여주고, 승인하면 백업한 뒤 반영합니다.
           </p>
+          {responseSource.kind === "application" && <p className="mb-3 text-xs font-medium text-slate-600">
+            연결된 응답 시트 · {responseSource.sheet.title}
+          </p>}
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <button onClick={prepareRematch} disabled={syncing || Object.keys(participants).length === 0} className="btn-secondary justify-center text-xs sm:text-sm">
               <ArrowsClockwise className={syncing ? "animate-spin" : ""} aria-hidden="true" size={17} />
@@ -374,7 +387,7 @@ export default function ParticipantsTab({ retreat }: Props) {
             </button>
             <button onClick={prepareSheetSync} disabled={syncing} className="btn-primary justify-center text-xs sm:text-sm">
               <CloudArrowDown aria-hidden="true" size={17} weight="duotone" />
-              {syncing ? "계획 계산 중…" : "구글시트 동기화 검토"}
+              {syncing ? "계획 계산 중…" : "응답 시트 동기화 검토"}
             </button>
             <div className="sm:ml-auto">
               <BackupRestoreButton
@@ -415,7 +428,7 @@ export default function ParticipantsTab({ retreat }: Props) {
         <ParticipantSyncDialog
           plan={bulkPlan}
           applying={syncing}
-          onCancel={() => { if (!syncing) setBulkPlan(null); }}
+          onCancel={() => { if (!syncing) setPreview(null); }}
           onApply={() => void applyBulkPlan()}
         />
       )}
@@ -607,7 +620,7 @@ export default function ParticipantsTab({ retreat }: Props) {
         ) : list.length === 0 ? (
           <div className="empty-note">
             <p>참가자가 없습니다.</p>
-            <p className="text-sm mt-1">구글시트 동기화를 눌러 데이터를 불러오세요.</p>
+            <p className="text-sm mt-1">응답 시트 동기화 검토를 눌러 데이터를 불러오세요.</p>
           </div>
         ) : (
           <>

@@ -7,7 +7,7 @@ import OverlayShell from "@/components/OverlayShell";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
 import { useAuth } from "@/context/AuthContext";
-import { subscribeToRetreat, updateRetreat } from "@/lib/db";
+import { saveRetreatResponseSheet, subscribeToApplicationResponseSheetId, subscribeToApplicationResponseSheets, subscribeToRetreat } from "@/lib/db";
 import { Retreat } from "@/lib/types";
 import { parseSheetUrl, buildSheetUrl } from "@/lib/sheetsParser";
 import { useUI } from "@/context/UIContext";
@@ -22,6 +22,7 @@ import RetreatPinGate from "./field/RetreatPinGate";
 import { RETREAT_TAB_GROUPS } from "@/features/portal/featureCatalog";
 import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
 import { getRetreatWorkspaceSnapshot, mergeRetreatWorkspaceSnapshot } from "@/lib/retreatWorkspaceCache";
+import { resolveRetreatResponseSource, type ApplicationResponseSheet, type RetreatResponseSource } from "@/features/retreatApplication/responses";
 
 // ── 탭 코드 분할 ──────────────────────────────────────────────
 // 행정 워크스페이스는 탭이 17개고, 큰 것은 900줄이 넘는다. 전부 정적 import면
@@ -108,17 +109,17 @@ function RetreatPageContent() {
   const [loadError, setLoadError] = useState<"permission" | "failed" | null>(null);
   const [retryKey, setRetryKey] = useState(0);
   const [editingSheet, setEditingSheet] = useState(false);
-  const editingSheetRef = useRef(false);
-  const [sheetForm, setSheetForm] = useState({ name: "", sheetUrl: "" });
+  const [savingSheet, setSavingSheet] = useState(false);
+  const [sheetForm, setSheetForm] = useState<{ name: string; sheetUrl: string; formId?: string }>({ name: "", sheetUrl: "" });
+  const [sheetIdSetting, setSheetIdSetting] = useState<string | null>();
+  const [applicationSheets, setApplicationSheets] = useState<ApplicationResponseSheet[]>();
+  const [sheetLoadError, setSheetLoadError] = useState(false);
+  const [sheetRetry, setSheetRetry] = useState(0);
 
   // 한 번이라도 연 탭은 페이지를 나갈 때까지 유지한다. 돌아올 때 Firebase 구독과
   // 입력 상태를 다시 만들지 않아 반복 로딩·초기화를 막는다.
   const [mountedTabs, setMountedTabs] = useState<Set<number>>(new Set());
   const mountedTabsRef = useRef(mountedTabs);
-
-  useEffect(() => {
-    editingSheetRef.current = editingSheet;
-  }, [editingSheet]);
 
   useEffect(() => {
     if (!mountedTabsRef.current.has(tab)) {
@@ -142,10 +143,6 @@ function RetreatPageContent() {
         setRetreat(r);
         setLoadError(null);
         mergeRetreatWorkspaceSnapshot(id, { retreat: r });
-        if (r && !editingSheetRef.current) setSheetForm({
-          name: r.name || "",
-          sheetUrl: buildSheetUrl(r.sheetId || "", r.sheetGid || ""),
-        });
         setLoading(false);
       },
       (e) => {
@@ -160,29 +157,57 @@ function RetreatPageContent() {
     return () => { active = false; unsubscribe(); };
   }, [adminAllowed, authLoading, roleError, id, retryKey, router, user]);
 
+  const canLoadSheets = !!user && adminAllowed && canEditAdmin && !authLoading && !roleError
+    && !lockError && lock !== undefined && (!lock || unlocked) && !showApplication;
+  useEffect(() => {
+    if (!canLoadSheets) return;
+    const onError = () => setSheetLoadError(true);
+    const unsubs = [
+      subscribeToApplicationResponseSheetId(id, setSheetIdSetting, onError),
+      subscribeToApplicationResponseSheets(id, setApplicationSheets, onError),
+    ];
+    return () => unsubs.forEach(unsubscribe => unsubscribe());
+  }, [canLoadSheets, id, sheetRetry]);
+
+  const sheetsReady = sheetIdSetting !== undefined && applicationSheets !== undefined && !sheetLoadError;
+  const responseSource: RetreatResponseSource = retreat && applicationSheets && sheetsReady
+    ? resolveRetreatResponseSource(retreat, sheetIdSetting ?? null, applicationSheets)
+    : { kind: "unavailable", message: sheetLoadError ? "응답 시트 설정을 불러오지 못했습니다." : "응답 시트 설정을 불러오는 중입니다." };
   const parsedSheetUrl = useMemo(() => parseSheetUrl(sheetForm.sheetUrl), [sheetForm.sheetUrl]);
+  const formIdInput = sheetForm.formId ?? (responseSource.kind === "application" ? responseSource.sheet.id : sheetIdSetting ?? "");
+  const invalidSheet = formIdInput
+    ? !applicationSheets?.some(sheet => sheet.id === formIdInput)
+    : !!(sheetForm.sheetUrl.trim() && !parsedSheetUrl);
+
+  function openSheetSettings() {
+    if (!retreat) return;
+    setSheetForm({
+      name: retreat.name,
+      sheetUrl: buildSheetUrl(retreat.sheetId || "", retreat.sheetGid || ""),
+    });
+    setEditingSheet(true);
+  }
 
   async function saveSheet() {
-    if (!retreat) return;
+    if (!retreat || !canEditAdmin || !sheetsReady || invalidSheet || savingSheet) return;
     const name = sheetForm.name.trim();
     if (!name) {
       toast("수련회 이름을 입력해주세요.", "warning");
       return;
     }
-    const parsed = sheetForm.sheetUrl.trim() ? parsedSheetUrl : null;
-    if (sheetForm.sheetUrl.trim() && !parsed) {
-      toast("올바른 구글 시트 URL을 입력해주세요.", "warning");
-      return;
-    }
-    const sheetId  = parsed?.sheetId  ?? "";
-    const sheetGid = parsed?.sheetGid ?? "";
+    const formId = formIdInput || null;
+    const sheetId = (formId ? retreat.sheetId : parsedSheetUrl?.sheetId) ?? "";
+    const sheetGid = (formId ? retreat.sheetGid : parsedSheetUrl?.sheetGid) ?? "";
+    setSavingSheet(true);
     try {
-      await updateRetreat(id, { name, sheetId, sheetGid });
+      await saveRetreatResponseSheet(id, { name, sheetId, sheetGid }, formId);
       setRetreat(prev => prev ? { ...prev, name, sheetId, sheetGid } : prev);
-      setSheetForm(prev => ({ ...prev, name }));
+      setSheetIdSetting(formId);
       setEditingSheet(false);
     } catch (e) {
       toast(e instanceof Error ? e.message : "시트 설정을 저장하지 못했습니다.", "error");
+    } finally {
+      setSavingSheet(false);
     }
   }
 
@@ -257,16 +282,16 @@ function RetreatPageContent() {
               </span>
               <h1 className="font-bold text-white text-xs sm:text-base truncate min-w-0 max-md:flex-1">{retreat.name}</h1>
               <RetreatAreaNav retreatId={id} current="admin" adminAllowed fieldAllowed={canAccessArea("retreat-field", roles)} />
-               {!showApplication && <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
+               {!showApplication && canEditAdmin && <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
                  <button
-                   onClick={() => setEditingSheet(true)}
+                   onClick={openSheetSettings}
                    className="hidden shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-400 transition hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)] sm:flex"
                    aria-label="시트 설정 열기"
                  >
                    <GearSix aria-hidden="true" size={16} /> 시트 설정
                  </button>
                  <button
-                   onClick={() => setEditingSheet(true)}
+                   onClick={openSheetSettings}
                    className="shrink-0 p-1.5 text-xs text-slate-500 transition-colors sm:hidden"
                    aria-label="시트 설정 열기"
                  >
@@ -342,53 +367,60 @@ function RetreatPageContent() {
       {/* ══════════════════════════════════════════════════════
           시트 설정 모달
       ══════════════════════════════════════════════════════ */}
-      {!showApplication && editingSheet && (
+      {!showApplication && canEditAdmin && editingSheet && (
         <OverlayShell label="신청 응답 시트 설정" onClose={() => setEditingSheet(false)} panelClassName="card p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
             <h3 className="font-bold text-lg mb-4">신청 응답 시트 설정</h3>
-            <p className="text-sm text-slate-500 mb-4">
-              Google 시트를 <strong>웹에 게시</strong>해야 데이터를 불러올 수 있습니다.<br />
-              (파일 → 공유 → 웹에 게시 → CSV)
-            </p>
             <div className="space-y-3">
               <div>
-                <label className="text-sm font-medium text-slate-600 block mb-1">수련회 이름</label>
-                <input className="input" placeholder="겨울수련회"
+                <label htmlFor="sheet-retreat-name" className="text-sm font-medium text-slate-600 block mb-1">수련회 이름</label>
+                <input id="sheet-retreat-name" className="input" placeholder="겨울수련회"
                   value={sheetForm.name}
                   onChange={e => setSheetForm(p => ({ ...p, name: e.target.value }))} />
               </div>
-              <div>
-                <label className="text-sm font-medium text-slate-600 block mb-1">신청 응답 시트 URL</label>
-                <input
-                  className={`input ${
-                    sheetForm.sheetUrl && !parsedSheetUrl ? "border-red-400 focus:border-red-500" :
-                    sheetForm.sheetUrl && parsedSheetUrl  ? "border-green-400 focus:border-green-500" : ""
-                  }`}
-                  placeholder="https://docs.google.com/spreadsheets/d/..."
-                  value={sheetForm.sheetUrl}
-                  onChange={e => setSheetForm(p => ({ ...p, sheetUrl: e.target.value }))}
-                />
-                {sheetForm.sheetUrl && parsedSheetUrl && (
-                  <div className="mt-1.5 px-3 py-2 bg-green-50 border border-green-200 rounded-lg text-xs text-green-700 space-y-0.5">
-                    <div>✅ 파싱 성공</div>
-                    <div><span className="font-medium">Sheet ID:</span> <span className="font-mono">{parsedSheetUrl.sheetId}</span></div>
-                    <div><span className="font-medium">GID:</span> <span className="font-mono">{parsedSheetUrl.sheetGid || "(첫 번째 시트)"}</span></div>
+              {sheetsReady ? <>
+                <div>
+                  <label htmlFor="response-sheet-source" className="text-sm font-medium text-slate-600 block mb-1">신청 응답 시트</label>
+                  <select id="response-sheet-source" className="input" value={formIdInput}
+                    onChange={e => setSheetForm(p => ({ ...p, formId: e.target.value }))}>
+                    <option value="">Google 시트 URL</option>
+                    {applicationSheets?.map(sheet => <option value={sheet.id} key={sheet.id}>사이트 응답 시트 · {sheet.title}</option>)}
+                    {formIdInput && invalidSheet && <option value={formIdInput} disabled>연결한 응답 시트를 찾을 수 없음</option>}
+                  </select>
+                </div>
+                {formIdInput ? <p className="text-sm text-slate-500">이 신청서의 응답으로 명단 동기화를 검토할 수 있습니다.</p> : (
+                  <div>
+                    <label htmlFor="response-sheet-url" className="text-sm font-medium text-slate-600 block mb-1">신청 응답 시트 URL</label>
+                    <input
+                      id="response-sheet-url"
+                      className={`input ${invalidSheet ? "border-red-400 focus:border-red-500" : ""}`}
+                      aria-invalid={invalidSheet}
+                      placeholder="https://docs.google.com/spreadsheets/d/..."
+                      value={sheetForm.sheetUrl}
+                      onChange={e => setSheetForm(p => ({ ...p, sheetUrl: e.target.value }))}
+                    />
+                    {invalidSheet && <p className="mt-1 text-xs text-red-500">올바른 구글 시트 URL을 입력해주세요.</p>}
+                    <p className="mt-1 text-xs text-slate-500">Google 시트에서 파일 → 공유 → 웹에 게시 → CSV를 선택하세요.</p>
                   </div>
                 )}
-                {sheetForm.sheetUrl && !parsedSheetUrl && (
-                  <p className="mt-1 text-xs text-red-500">올바른 구글 시트 URL을 입력해주세요.</p>
-                )}
-                {!sheetForm.sheetUrl && (
-                  <p className="mt-1 text-xs text-slate-400">예: https://docs.google.com/spreadsheets/d/abc123/edit#gid=0</p>
-                )}
-              </div>
+              </> : <div>
+                <p role={sheetLoadError ? "alert" : "status"} className="text-sm text-slate-500">
+                  {sheetLoadError ? "응답 시트 설정을 불러오지 못했습니다." : "응답 시트 설정을 불러오는 중입니다."}
+                </p>
+                {sheetLoadError && <button className="btn-secondary mt-2" onClick={() => {
+                  setSheetIdSetting(undefined);
+                  setApplicationSheets(undefined);
+                  setSheetLoadError(false);
+                  setSheetRetry(value => value + 1);
+                }}>다시 시도</button>}
+              </div>}
             </div>
             <div className="flex gap-2 mt-5">
               <button
                 onClick={saveSheet}
-                disabled={!!(sheetForm.sheetUrl.trim() && !parsedSheetUrl)}
+                disabled={!sheetsReady || invalidSheet || savingSheet}
                 className="btn-primary flex-1 justify-center"
               >
-                저장
+                {savingSheet ? "저장 중…" : "저장"}
               </button>
               <button onClick={() => setEditingSheet(false)} className="btn-secondary flex-1 justify-center">
                 취소
@@ -419,7 +451,7 @@ function RetreatPageContent() {
           {/* 방문한 탭은 모두 마운트 후 유지한다. 첫 방문에만 준비하고 재방문은 즉시 복귀한다. */}
           {mountedTabs.has(TAB_IDX.PARTICIPANTS) && (
             <div style={{ display: effectiveTab === TAB_IDX.PARTICIPANTS ? "block" : "none" }}>
-              <ParticipantsTab key={retreat.year} retreat={retreat} />
+              <ParticipantsTab key={retreat.year} retreat={retreat} responseSource={responseSource} />
             </div>
           )}
           {mountedTabs.has(TAB_IDX.GROUPS) && (
@@ -441,12 +473,12 @@ function RetreatPageContent() {
           {mountedTabs.has(TAB_IDX.TEACHERS) && <div style={{ display: effectiveTab === TAB_IDX.TEACHERS ? "block" : "none" }}><TeachersTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.CARPOOL) && <div style={{ display: effectiveTab === TAB_IDX.CARPOOL ? "block" : "none" }}><CarpoolTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.PARTIAL) && <div style={{ display: effectiveTab === TAB_IDX.PARTIAL ? "block" : "none" }}><PartialAttendanceTab key={retreat.year} retreat={retreat} /></div>}
-          {canSeeSensitive && mountedTabs.has(TAB_IDX.INSURANCE) && <div style={{ display: effectiveTab === TAB_IDX.INSURANCE ? "block" : "none" }}><InsuranceTab retreat={retreat} /></div>}
+          {canSeeSensitive && mountedTabs.has(TAB_IDX.INSURANCE) && <div style={{ display: effectiveTab === TAB_IDX.INSURANCE ? "block" : "none" }}><InsuranceTab retreat={retreat} responseSource={responseSource} /></div>}
           {canSeeSensitive && mountedTabs.has(TAB_IDX.CANCELLATION) && <div style={{ display: effectiveTab === TAB_IDX.CANCELLATION ? "block" : "none" }}><CancellationTab key={retreat.year} retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.SUPPLIES) && <div style={{ display: effectiveTab === TAB_IDX.SUPPLIES ? "block" : "none" }}><SuppliesTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.ONSITE) && <div style={{ display: effectiveTab === TAB_IDX.ONSITE ? "block" : "none" }}><OnSiteRegistrationTab key={retreat.year} retreat={retreat} /></div>}
           {canSeeSensitive && mountedTabs.has(TAB_IDX.PAYMENTS) && <div style={{ display: effectiveTab === TAB_IDX.PAYMENTS ? "block" : "none" }}><UnmatchedPaymentsTab key={retreat.year} retreat={retreat} /></div>}
-          {mountedTabs.has(TAB_IDX.TSHIRT) && <div style={{ display: effectiveTab === TAB_IDX.TSHIRT ? "block" : "none" }}><TshirtTab retreat={retreat} /></div>}
+          {mountedTabs.has(TAB_IDX.TSHIRT) && <div style={{ display: effectiveTab === TAB_IDX.TSHIRT ? "block" : "none" }}><TshirtTab retreat={retreat} responseSource={responseSource} /></div>}
           {mountedTabs.has(TAB_IDX.MEALCOUNT) && <div style={{ display: effectiveTab === TAB_IDX.MEALCOUNT ? "block" : "none" }}><MealCountTab key={retreat.year} retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.ADMINSUPPLIES) && <div style={{ display: effectiveTab === TAB_IDX.ADMINSUPPLIES ? "block" : "none" }}><AdminSuppliesTab retreat={retreat} /></div>}
           {canSeeSensitive && mountedTabs.has(TAB_IDX.MEDICAL) && <div style={{ display: effectiveTab === TAB_IDX.MEDICAL ? "block" : "none" }}><MedicalLogTab retreat={retreat} /></div>}

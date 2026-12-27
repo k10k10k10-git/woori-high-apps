@@ -129,7 +129,7 @@ export function buildSheetSyncPlan(
       ...withoutRaw(p),
       studentId: ms?.id ?? null,
       phone: p.phone || ms?.phone || null,
-      pPhone: ms?.pPhone ?? null,
+      pPhone: p.pPhone || (ms?.pPhone ?? null),
       ...(preservedExtra ? { extra: preservedExtra } : {}),
     };
     dedupKeyToParticipantKey.set(dedupKey, key);

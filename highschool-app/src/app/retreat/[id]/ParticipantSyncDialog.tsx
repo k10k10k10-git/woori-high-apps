@@ -14,7 +14,7 @@ type Props = {
 export default function ParticipantSyncDialog({ plan, applying, onCancel, onApply }: Props) {
   const { summary } = plan;
   const isSheet = plan.kind === "sheet";
-  const title = isSheet ? "구글시트 동기화 검토" : "출석부 DB 재매칭 검토";
+  const title = isSheet ? "응답 시트 동기화 검토" : "출석부 DB 재매칭 검토";
   const hasRemoval = summary.removedCount > 0;
   const noChanges = summary.changedCount === 0 && summary.addedCount === 0 && summary.removedCount === 0;
 

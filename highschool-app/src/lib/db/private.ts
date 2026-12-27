@@ -4,7 +4,35 @@ import { db } from "../firebase";
 import { Cancellation, UnmatchedPayment, MedicalLog } from "../types";
 import { paths } from "../paths";
 import { snapToList, stripUndefined } from "./core";
-import { readPublishedFormDetails, retreatFormPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
+import { applicationResponseSheetPath, formResponsesPath, isApplicationId, readPublishedFormDetails, retreatFormPath, retreatFormsPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
+import { participantsFromApplicationResponses, readApplicationResponses, readApplicationResponseSheet, type ApplicationResponse, type ApplicationResponseSheet } from "@/features/retreatApplication/responses";
+
+export function subscribeToApplicationResponseSheetId(retreatId: string, callback: (formId: string | null) => void, onError: (error: Error) => void) {
+  return onValue(ref(db, applicationResponseSheetPath(retreatId)), snapshot => {
+    const value = snapshot.val();
+    if (value === null || isApplicationId(value)) callback(value);
+    else onError(new Error("저장된 신청 응답 시트를 확인해 주세요."));
+  }, onError);
+}
+
+export function subscribeToApplicationResponseSheets(retreatId: string, callback: (sheets: ApplicationResponseSheet[]) => void, onError: (error: Error) => void) {
+  return onValue(ref(db, retreatFormsPath(retreatId)), snapshot => {
+    const sheets = Object.entries(snapshot.val() ?? {}).flatMap(([id, value]) => {
+      const sheet = readApplicationResponseSheet(id, value);
+      return sheet ? [sheet] : [];
+    });
+    callback(sheets);
+  }, onError);
+}
+
+export async function getApplicationResponseParticipants(retreatId: string, formId: string) {
+  const snapshot = await get(ref(db, formResponsesPath(retreatId, formId)));
+  return participantsFromApplicationResponses(readApplicationResponses(snapshot.val()));
+}
+
+export function subscribeToApplicationResponses(retreatId: string, formId: string, callback: (rows: ApplicationResponse[]) => void, onError: () => void) {
+  return onValue(ref(db, formResponsesPath(retreatId, formId)), snapshot => callback(readApplicationResponses(snapshot.val())), onError);
+}
 
 export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
   await update(ref(db, retreatFormPath(retreatId, formId)), { ...details, createdAt: Date.now(), open: true });
