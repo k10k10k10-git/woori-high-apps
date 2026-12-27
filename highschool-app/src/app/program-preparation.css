@@ -3,12 +3,6 @@
 .program-preparation-page { min-height: 100vh; background: var(--color-bg); }
 .program-workspace-header { color: var(--color-text-primary); }
 .program-workspace-title-row { display: flex; min-height: 52px; align-items: center; gap: 12px; }
-/* flex:1이면 제목이 남는 폭을 다 먹어 영역 내비가 오른쪽 끝으로 밀린다.
-   행정·이가드와 같이 제목은 내용만큼만 차지하고 필요할 때만 줄어들게 둔다. */
-.program-workspace-title-row h1 { min-width: 0; overflow: hidden; flex: 0 1 auto; color: var(--color-text-primary); font-size: var(--role-body); font-weight: var(--role-strong); text-overflow: ellipsis; white-space: nowrap; }
-.program-header-back { display: inline-flex; min-height: 40px; align-items: center; gap: 5px; border-radius: var(--role-radius-control); padding: 0 9px; color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); transition: color var(--duration-fast), background var(--duration-fast); }
-.program-header-back:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
-.program-year-badge { flex: 0 0 auto; border: 1px solid var(--color-border); border-radius: var(--role-radius-control); background: var(--color-surface-hover); padding: 4px 8px; color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); }
 
 .program-preparation-main { width: min(calc(100% - var(--page-gutter) * 2), var(--shell-max)); margin-inline: auto; padding-block: 28px 64px; }
 .program-page-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 20px; }
@@ -217,7 +211,7 @@
   .program-page-summary { justify-content: flex-start; margin-top: 12px; }
   .program-list { position: static; }
   .program-list-items { display: flex; gap: 5px; overflow-x: auto; padding: 7px; scroll-snap-type: x proximity; }
-  .program-header-back, .program-add-button { min-width: 44px; min-height: 44px; }
+  .program-add-button { min-width: 44px; min-height: 44px; }
   .program-empty-actions button { min-height: 44px; }
   .program-list-item { min-width: min(82vw, 300px); flex: 0 0 auto; scroll-snap-align: start; }
   .program-list-item + .program-list-item { margin-top: 0; }
@@ -236,11 +230,7 @@
 }
 
 @media (max-width: 520px) {
-  .program-workspace-title-row { min-height: 48px; gap: 6px; flex-wrap: wrap; padding-block: 8px; }
-  .program-workspace-title-row > nav { flex-basis: 100%; }
-  .program-header-back { width: 44px; padding: 0; justify-content: center; }
-  .program-header-back span, .program-year-badge { display: none; }
-  .program-workspace-title-row h1 { flex: 1; font-size: var(--role-body); white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+  .program-workspace-title-row { gap: 4px; flex-wrap: wrap; padding-block: 8px; }
   .program-empty { display: block; min-height: 0; padding: 24px 20px; }
   .program-empty h2 { font-size: var(--role-card); }
   .program-empty-actions { display: grid; margin-top: 18px; }

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
-import { ArrowsClockwise, CloudArrowDown, Database, ShieldCheck } from "@phosphor-icons/react";
+import { ArrowsClockwise, CheckCircle, CloudArrowDown, Database, ShieldCheck } from "@phosphor-icons/react";
 import { Retreat, Participant, Student, SyncDuplicateGroup } from "@/lib/types";
 import { fetchSheetParticipants } from "@/lib/sheetsParser";
 import {
@@ -359,6 +359,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
   }, [cellColors, participants, students]);
 
   const [showMismatch, setShowMismatch] = useState(true);
+  const hasMatchIssues = mismatches.length > 0 || ambiguousParticipants.length > 0 || manualMatchedCount > 0;
 
   const allParts = Object.values(participants);
   const matched = allParts.filter(p => p.studentId).length;
@@ -453,13 +454,21 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
         </div>
       )}
 
-      <DuplicateApplicationsSection
+      {/* 문제가 없는 확인 항목은 상자 대신 한 줄로 접는다. 한 명이라도 생기면 아래 상자가 펼쳐진다. */}
+      {!loading && Object.keys(participants).length > 0 && (duplicates.length === 0 || !hasMatchIssues) && (
+        <p className="mb-4 flex items-start gap-1.5 text-sm text-[var(--color-text-secondary)]">
+          <CheckCircle aria-hidden="true" size={16} weight="fill" className="mt-0.5 shrink-0 text-[var(--color-success)]" />
+          {[duplicates.length === 0 && "중복 신청", !hasMatchIssues && "출석부 불일치·매칭 불가"].filter(Boolean).join(", ")} 없음{!hasMatchIssues && !withContacts && " · 연락처 비교는 PC에서 확인하세요"}
+        </p>
+      )}
+
+      {duplicates.length > 0 && <DuplicateApplicationsSection
         duplicates={duplicates}
         expanded={showDuplicates}
         isDesktop={isDesktop}
         onToggle={() => setShowDuplicates(value => !value)}
         onChoose={chooseDuplicateEntry}
-      />
+      />}
 
       {bulkPlan && (
         <ParticipantSyncDialog
@@ -483,8 +492,8 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
         />
       )}
 
-      {/* 불일치 / 미매칭 / 수동매칭 — 항상 표시 */}
-      <div className="mb-4 border border-slate-200 rounded-xl bg-white overflow-x-auto">
+      {/* 불일치 / 미매칭 / 수동매칭 */}
+      {hasMatchIssues && <div className="mb-4 border border-slate-200 rounded-xl bg-white overflow-x-auto">
         <button
           className="w-full flex items-center justify-between px-4 py-3 text-left"
           onClick={() => setShowMismatch(v => !v)}
@@ -493,9 +502,6 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
             신청 정보와 출석부 DB 불일치 {mismatches.length}명
             · 자동 매칭 불가 {unresolvedAmbiguous}명
             {manualMatchedCount > 0 && <span className="ml-1 text-green-600">· ✓ 수동 매칭 {manualMatchedCount}명</span>}
-            {mismatches.length === 0 && unresolvedAmbiguous === 0 && manualMatchedCount === 0 && (
-              <span className="ml-2 font-normal text-slate-500 text-xs">이상 없음</span>
-            )}
           </span>
           <span className="text-slate-500 text-xs">{showMismatch ? "접기" : "펼치기"}</span>
         </button>
@@ -526,10 +532,6 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                         ))}
                       </div>
                     </td>
-                    {editableFormId && <td className="px-4 py-2.5 whitespace-nowrap">
-                      <button type="button" className="btn-secondary text-xs" aria-label={`${m.name} 신청 정보 수정`}
-                        disabled={syncing} onClick={() => openApplicationEdit(m.key)}>정보 수정</button>
-                    </td>}
                     <td className="px-4 py-2.5">
                       <div className="flex gap-1 flex-wrap">
                         {m.diff.map(d => (
@@ -539,6 +541,10 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                         ))}
                       </div>
                     </td>
+                    {editableFormId && <td className="px-4 py-2.5 whitespace-nowrap">
+                      <button type="button" className="btn-secondary text-xs" aria-label={`${m.name} 신청 정보 수정`}
+                        disabled={syncing} onClick={() => openApplicationEdit(m.key)}>정보 수정</button>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -617,7 +623,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
               </tbody>
             </table>
           )}
-      </div>
+      </div>}
 
       {/* 후기 신청자 */}
       {lateRegistrants.length > 0 && (

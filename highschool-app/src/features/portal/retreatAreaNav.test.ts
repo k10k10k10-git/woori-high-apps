@@ -25,19 +25,21 @@ describe("수련회 영역 내비게이션 계약", () => {
     // 제목과 내비 사이에 다른 요소가 끼면 화면마다 위치가 달라 보인다.
     for (const path of [ADMIN, FIELD, PROGRAMS]) {
       const text = source(path);
-      const heading = text.indexOf("{retreat.name}</h1>");
+      const heading = text.indexOf("<RetreatHeaderTitle");
+      const headingEnd = text.indexOf("/>\n", heading) + 2;
       const nav = text.indexOf("<RetreatAreaNav");
       expect(heading).toBeGreaterThan(-1);
       expect(nav).toBeGreaterThan(heading);
       // 사이에 남는 마크업은 줄바꿈·들여쓰기뿐이어야 한다.
-      expect(text.slice(heading + "{retreat.name}</h1>".length, nav).trim()).toBe("");
+      expect(text.slice(headingEnd, nav).trim()).toBe("");
     }
   });
 
   it("제목이 남는 폭을 다 먹지 않는다", () => {
     // flex:1이면 제목이 늘어나 내비가 오른쪽 끝으로 밀린다 — 세 화면의 위치가 어긋나는 원인.
-    expect(source(FIELD)).not.toContain('className="min-w-0 flex-1 truncate text-sm font-bold text-white sm:text-base"');
-    expect(source("src/app/program-preparation.css")).not.toContain(".program-workspace-title-row h1 { min-width: 0; overflow: hidden; flex: 1;");
+    // 휴대폰은 내비가 다음 줄이라 제목이 폭을 채워도 된다.
+    expect(source("src/app/panels.css")).toContain("\n.retreat-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }");
+    expect(source("src/app/retreat/[id]/RetreatHeaderTitle.tsx")).toContain('<h1 className="retreat-title">');
   });
 
   it("화면별로 따로 만들었던 영역 이동 버튼이 남아 있지 않다", () => {

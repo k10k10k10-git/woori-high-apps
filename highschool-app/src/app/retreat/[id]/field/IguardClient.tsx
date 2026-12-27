@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import {
-  ArrowLeft, DownloadSimple, DotsThreeVertical,
+  DownloadSimple, DotsThreeVertical,
   MagnifyingGlass, WarningCircle, WifiSlash,
 } from "@phosphor-icons/react";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
@@ -24,6 +24,7 @@ import SearchOverlay from "./SearchOverlay";
 import type { SearchIndexInput } from "@/features/iguard/lib/personIndex";
 import { currentBlockFor, currentRetreatDay } from "@/features/iguard/lib/scheduleTime";
 import { IGUARD_VIEW_GROUPS } from "@/features/portal/featureCatalog";
+import RetreatHeaderTitle from "../RetreatHeaderTitle";
 import RetreatAreaNav from "@/features/portal/RetreatAreaNav";
 import { canAccessArea, iguardScopeOf } from "@/features/portal/accessPolicy";
 import { useViewMode } from "@/context/ViewModeContext";
@@ -250,12 +251,7 @@ function IguardWorkspace({ id }: { id: string }) {
       <header ref={headerRef} className="workspace-sticky-header workspace-header iguard-workspace-header">
         <div className={`${shellWidth}`}>
           <div className="field-title-row pt-2.5 pb-2 flex flex-wrap md:flex-nowrap items-center gap-2 sm:gap-3">
-            <button onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)} className="field-header-back min-h-10 shrink-0 rounded-lg px-2 text-xs text-slate-300 transition hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)]" aria-label="수련회 업무 선택으로 돌아가기">
-              <ArrowLeft aria-hidden="true" size={17} weight="bold" /><span>업무 선택</span>
-            </button>
-
-            <span className="hidden px-2 py-0.5 rounded-full text-xs font-semibold shrink-0 sm:inline-flex" style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }}>{retreat.year}년</span>
-            <h1 className="min-w-0 max-md:flex-1 truncate text-sm font-bold text-white sm:text-base">{retreat.name}</h1>
+            <RetreatHeaderTitle retreat={retreat} onBack={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)} />
             <RetreatAreaNav retreatId={id} current="field" adminAllowed={canAccessArea("retreat-admin", roles)} fieldAllowed onNavigate={(href) => router.push(href)} />
             <button
               onClick={() => setSearchOpen(true)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ClipboardText, ShieldCheck, UsersThree } from "@phosphor-icons/react";
+import { ArrowRight, ClipboardText, LockKey, ShieldCheck, UsersThree } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -79,7 +79,7 @@ export default function RetreatAreaNav({
           >
             <Icon aria-hidden="true" size={17} weight={isCurrent ? "fill" : "regular"} />
             <span className={styles.linkText}><span>{label}</span>{variant === "choices" && <small>{description}</small>}</span>
-            {!allowed && <small className={styles.permissionLabel}>권한 필요</small>}
+            {!allowed && <><LockKey className={styles.lock} aria-hidden="true" size={13} weight="bold" /><small className={styles.permissionLabel}>권한 필요</small></>}
             {variant === "choices" && <ArrowRight className={styles.arrow} aria-hidden="true" size={19} />}
           </Link>
         );

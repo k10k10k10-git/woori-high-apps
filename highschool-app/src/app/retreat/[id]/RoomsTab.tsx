@@ -19,6 +19,7 @@ import RoomAutoAssignPanel, { type RoomClassOption } from "./RoomAutoAssignPanel
 import RoomAutoAssignPreviewModal from "./RoomAutoAssignPreviewModal";
 import { RoomCard, RoomUnassignedBySection } from "./RoomComponents";
 import ExportButton from "./ExportButton";
+import ToolMenu from "./ToolMenu";
 
 interface Props {
   retreat: Retreat;
@@ -776,44 +777,48 @@ export default function RoomsTab({ retreat }: Props) {
             <span className="w-1.5 h-1.5 rounded-full bg-green-400 inline-block"></span>실시간
           </span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={async () => {
-              const cancelled = new Set(Object.entries(cellColors).filter(([,c]) => c === "red").map(([k]) => k));
-              if (!cancelled.size) return toast("신청취소 처리된 학생이 없습니다.", "warning");
-              const n = rooms.reduce((s, r) => s + (r.studentIds||[]).filter(id => cancelled.has(id)).length, 0);
-              if (!n) return toast("방배정에 신청취소자가 없습니다.", "warning");
-              if (!await uiConfirm(`신청취소 학생 ${n}명을 모든 방에서 제거하시겠습니까?`)) return;
-              setRooms(prev => {
-                const updated = prev.map(r => ({ ...r, studentIds: (r.studentIds||[]).filter(id => !cancelled.has(id)) }));
-                setUnassigned(excludeAssignedStudents(participantIds, updated, cancelled));
-                return updated;
-              });
-              markDirty();
-            }}
-            disabled={rooms.length === 0}
-            className="btn-secondary btn-sm text-red-600"
-          >취소자 제거</button>
-          <ExportButton kind="xlsx" onClick={exportRoomsXLSX} disabled={rooms.length === 0} />
-          <ExportButton kind="pdf" onClick={exportRoomsPDF} disabled={rooms.length === 0} />
-          <ExportButton kind="room-card" onClick={exportRoomCardsPDF} disabled={rooms.length === 0} title="방 1개 = A4 1장, 방문 부착용 명단" />
-          <ExportButton kind="jpg" onClick={exportRoomsJPG} disabled={rooms.length === 0} />
-          <BackupRestoreButton label="방배정" loadBackups={() => getRoomsBackups(retreat.id)} restore={key => restoreRoomsBackup(retreat.id, key)} />
-          <button
-            onClick={clearAllAssignments}
-            disabled={rooms.length === 0 || saving}
-            title="방 구조는 그대로 두고 배정된 사람만 전부 미배정으로 되돌립니다"
-            className="btn-secondary btn-sm text-amber-600"
-          >배정 비우기</button>
-          <button
-            onClick={removeAllRooms}
-            disabled={rooms.length === 0 || saving}
-            className="btn-secondary btn-sm text-red-600"
-          >방 전체 삭제</button>
-          <button onClick={() => setShowAddRoom(true)} className="btn-secondary btn-sm">＋ 방 추가</button>
-          <span className={`text-xs font-medium px-2 ${saving ? "text-blue-500" : isDirty ? "text-amber-500" : "text-green-500"}`}>
+        <div className="tool-bar">
+          <span className={`tool-save ${saving ? "text-blue-500" : isDirty ? "text-amber-500" : "text-green-500"}`}>
             {saving ? "저장 중..." : isDirty ? "편집 중..." : "✓ 저장됨"}
           </span>
+          <ToolMenu label="내보내기">
+            <ExportButton kind="xlsx" onClick={exportRoomsXLSX} disabled={rooms.length === 0} />
+            <ExportButton kind="pdf" onClick={exportRoomsPDF} disabled={rooms.length === 0} />
+            <ExportButton kind="room-card" onClick={exportRoomCardsPDF} disabled={rooms.length === 0} title="방 1개 = A4 1장, 방문 부착용 명단" />
+            <ExportButton kind="jpg" onClick={exportRoomsJPG} disabled={rooms.length === 0} />
+          </ToolMenu>
+          <ToolMenu label="정리·복구">
+            <BackupRestoreButton label="방배정" loadBackups={() => getRoomsBackups(retreat.id)} restore={key => restoreRoomsBackup(retreat.id, key)} />
+            <button
+              onClick={async () => {
+                const cancelled = new Set(Object.entries(cellColors).filter(([,c]) => c === "red").map(([k]) => k));
+                if (!cancelled.size) return toast("신청취소 처리된 학생이 없습니다.", "warning");
+                const n = rooms.reduce((s, r) => s + (r.studentIds||[]).filter(id => cancelled.has(id)).length, 0);
+                if (!n) return toast("방배정에 신청취소자가 없습니다.", "warning");
+                if (!await uiConfirm(`신청취소 학생 ${n}명을 모든 방에서 제거하시겠습니까?`)) return;
+                setRooms(prev => {
+                  const updated = prev.map(r => ({ ...r, studentIds: (r.studentIds||[]).filter(id => !cancelled.has(id)) }));
+                  setUnassigned(excludeAssignedStudents(participantIds, updated, cancelled));
+                  return updated;
+                });
+                markDirty();
+              }}
+              disabled={rooms.length === 0}
+              className="btn-secondary btn-sm text-red-600"
+            >취소자 제거</button>
+            <button
+              onClick={clearAllAssignments}
+              disabled={rooms.length === 0 || saving}
+              title="방 구조는 그대로 두고 배정된 사람만 전부 미배정으로 되돌립니다"
+              className="btn-secondary btn-sm text-amber-600"
+            >배정 비우기</button>
+            <button
+              onClick={removeAllRooms}
+              disabled={rooms.length === 0 || saving}
+              className="btn-secondary btn-sm text-red-600"
+            >방 전체 삭제</button>
+          </ToolMenu>
+          <button onClick={() => setShowAddRoom(true)} className="btn-primary btn-sm">방 추가</button>
         </div>
       </div>
 
@@ -877,7 +882,7 @@ export default function RoomsTab({ retreat }: Props) {
               {unassignedTeachers.length > 0 && (
                 <span className="tag tag-blue">교사 {unassignedTeachers.length}</span>
               )}
-              <select className="text-xs border border-slate-200 rounded px-1 py-0.5 ml-auto"
+              <select className="input ml-auto" style={{ width: 88 }} aria-label="미배정 성별"
                 value={genderFilter} onChange={e => setGenderFilter(e.target.value)}>
                 <option>전체</option>
                 <option value="남">남</option>
