@@ -134,8 +134,8 @@
   overflow: hidden;
   border-top-color: color-mix(in srgb, var(--domain-color, var(--color-primary)) 42%, var(--color-border));
 }
-.home-domain-card--semester { --domain-color: #2563eb; }
-.home-domain-card--sunday { --domain-color: #d97706; }
+.home-domain-card--semester { --domain-color: var(--tone-info-ink); }
+.home-domain-card--sunday { --domain-color: var(--tone-warn-ink); }
 .home-domain-card--vacation { --domain-color: var(--color-primary); }
 
 /* 칩·화살표의 색은 화면(TSX)이 아니라 여기서 정한다.
@@ -180,8 +180,8 @@
   border-radius: 999px; background: var(--color-surface); padding: 0 11px; color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong);
 }
 .mypage-connection svg { width: 15px; height: 15px; }
-.mypage-connection.is-online { border-color: #a7dfca; background: #edf9f4; color: #087a57; }
-.mypage-connection.is-offline { border-color: #efc2c2; background: #fff1f1; color: #a63e3e; }
+.mypage-connection.is-online { border-color: var(--tone-accent-line); background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
+.mypage-connection.is-offline { border-color: var(--tone-danger-line); background: var(--tone-danger-soft); color: var(--tone-danger-ink); }
 .mypage-metric-grid {
   display: grid; overflow: hidden; border: 1px solid var(--color-border); border-radius: var(--role-radius-box);
   background: var(--color-surface); grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -206,8 +206,8 @@
 .mypage-row { display: flex; min-height: 64px; align-items: center; gap: 12px; padding: 10px 16px; transition: background var(--duration-fast); }
 a.mypage-row:hover { background: var(--color-surface-hover); }
 .mypage-day { display: grid; width: 48px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: var(--role-radius-control); background: var(--color-surface-hover); color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); font-variant-numeric: tabular-nums; }
-.mypage-day--today { background: #e5f8ef; color: #087a57; }
-.mypage-day--overdue { background: #fff1e4; color: #a45a16; }
+.mypage-day--today { background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
+.mypage-day--overdue { background: var(--tone-warn-soft); color: var(--tone-warn-ink); }
 .mypage-empty { display: grid; min-height: 180px; place-items: center; align-content: center; padding: 22px; text-align: center; }
 .mypage-empty > span, .mypage-empty > svg { color: var(--color-primary); font-size: var(--role-page); }
 .mypage-empty > strong { margin-top: 8px; color: var(--color-text-secondary); font-size: var(--role-meta); }
@@ -224,8 +224,8 @@ a.mypage-row:hover { background: var(--color-surface-hover); }
 .mypage-inline-stat > span { color: var(--color-text-muted); font-size: var(--role-meta); font-weight: var(--role-strong); }
 .mypage-inline-stat > strong { color: var(--color-text-primary); font-size: var(--role-section); font-variant-numeric: tabular-nums; }
 .mypage-inline-stat > strong small { margin-left: 2px; color: var(--color-text-faint); font-size: var(--role-meta); }
-.mypage-inline-stat.is-attention > strong { color: #a45a16; }
-.mypage-inline-stat.is-success > strong { color: #087a57; }
+.mypage-inline-stat.is-attention > strong { color: var(--tone-warn-ink); }
+.mypage-inline-stat.is-success > strong { color: var(--tone-accent-ink); }
 .mypage-module-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .mypage-module { --module-tone: var(--color-primary); display: grid; min-height: 78px; min-width: 0; align-items: center; grid-template-columns: minmax(0, 1fr) auto 16px; gap: 10px; border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); box-shadow: inset 3px 0 var(--module-tone); padding: 13px 15px 13px 17px; transition: background var(--duration-fast); }
 .mypage-module:nth-child(even) { border-right: 0; }
@@ -279,11 +279,11 @@ a.mypage-row:hover { background: var(--color-surface-hover); }
 .mypage-request-list article:last-child { border-bottom: 0; }
 .mypage-request-list h4 { overflow: hidden; margin-top: 7px; color: var(--color-text-primary); font-size: var(--role-meta); font-weight: var(--role-strong); text-overflow: ellipsis; white-space: nowrap; }
 .mypage-request-list p { display: -webkit-box; overflow: hidden; margin-top: 4px; color: var(--color-text-muted); font-size: var(--role-meta); line-height: 1.55; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.mypage-request-list blockquote { margin-top: 8px; border-radius: var(--role-radius-control); background: #edf9f4; padding: 8px 10px; color: #087a57; font-size: var(--role-meta); line-height: 1.5; }
+.mypage-request-list blockquote { margin-top: 8px; border-radius: var(--role-radius-control); background: var(--tone-accent-soft); padding: 8px 10px; color: var(--tone-accent-ink); font-size: var(--role-meta); line-height: 1.5; }
 .mypage-request-list time { flex: 0 0 auto; color: var(--color-text-faint); font-size: var(--role-meta); }
 .mypage-request-list article small { color: var(--color-text-faint); font-size: var(--role-meta); }
-.mypage-request-status { display: inline-flex; border-radius: 999px; background: #fff4dc; padding: 4px 7px; color: #9b6512; font-size: var(--role-meta); font-weight: var(--role-strong); }
-.mypage-request-status.is-resolved { background: #e5f8ef; color: #087a57; }
+.mypage-request-status { display: inline-flex; border-radius: 999px; background: var(--tone-warn-soft); padding: 4px 7px; color: var(--tone-warn-ink); font-size: var(--role-meta); font-weight: var(--role-strong); }
+.mypage-request-status.is-resolved { background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
 
 /* ── 통합 홈 히어로 · 팀원 관리 · 마이페이지 대화상자 ──────
    2026-09-03: globals.css의 "2026 Preserve redesign" 지층에 마지막까지 남아 있던
@@ -303,9 +303,6 @@ a.mypage-row:hover { background: var(--color-surface-hover); }
 }
 .workspace-header :where(h1, h2, .text-white:not([class*="bg-"])) { color: var(--color-text-primary); }
 .workspace-header :where(.text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500) { color: var(--color-text-muted); }
-.workspace-header .workspace-group-tab { color: var(--color-text-secondary); }
-.workspace-header .workspace-group-tab:hover { background: var(--color-surface-hover); color: var(--color-text-primary); }
-.workspace-header .workspace-group-tab[aria-selected="true"] { color: var(--color-selected-text); }
 @media (max-width: 640px) { .page-hero.home-hero { padding: 24px 20px; } .home-hero .page-title { font-size: var(--role-page); } }
 .team-member-search { width: min(100%, 280px); }
 .team-member-card { display: grid; align-items: end; grid-template-columns: minmax(220px, 1fr) minmax(360px, .8fr); gap: 16px; }

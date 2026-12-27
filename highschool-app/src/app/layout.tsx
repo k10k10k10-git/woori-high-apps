@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import "./globals.css";
+import "./palette.css";
 import "./type-roles.css";
 import "./operations-tables.css";
 import "./portal-surfaces.css";

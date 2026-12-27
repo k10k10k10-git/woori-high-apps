@@ -193,9 +193,9 @@ function SemesterClientContent({ semesterId, initialTab }: { semesterId: string;
     <div className="semester-scope">
       <header className="workspace-sticky-header">
         <div className="workspace-header">
-          <div className="mx-auto max-w-6xl px-4">
+          <div className="workspace-wrap">
             <div className="flex min-w-0 items-center gap-1.5 py-3 sm:gap-3">
-              <button onClick={() => router.push("/operations/semesters")} className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 transition-colors hover:bg-white/10 hover:text-white sm:text-xs" aria-label="학기 목록으로 돌아가기"><ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={14} /> 목록</button>
+              <button onClick={() => router.push("/operations/semesters")} className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 transition-colors hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)] sm:text-xs" aria-label="학기 목록으로 돌아가기"><ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={14} /> 목록</button>
               <button onClick={() => router.push("/operations/semesters")} className="shrink-0 rounded-full px-1.5 py-0.5 text-[length:var(--role-meta)] font-semibold sm:px-2 sm:text-xs" style={{ background: "var(--color-badge-bg)", color: "var(--color-badge-text)", border: "1px solid var(--color-badge-border)" }} aria-label="학기 선택">{semesterId}</button>
               <h1 className="min-w-0 flex-1 truncate text-xs font-bold text-white sm:text-base">{meta?.title ?? "학기 운영"}</h1>
               {!canEdit && <span className="shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[length:var(--role-meta)] font-semibold text-amber-200 sm:text-xs">조회 전용</span>}
@@ -203,7 +203,7 @@ function SemesterClientContent({ semesterId, initialTab }: { semesterId: string;
           </div>
         </div>
         {!teamOverviewOnly && <div className="workspace-tabs">
-          <div className="mx-auto max-w-6xl px-0 sm:px-4">
+          <div className="workspace-wrap workspace-wrap--tabs">
             {isMobileView ? (
               <div className="mobile-workspace-tabs" role="tablist" aria-label="학기 운영 주요 업무">
                 {MOBILE_SECTIONS.map((section) => <button key={section} role="tab" aria-selected={mobileSection === section} aria-controls="tab-content-panel" onClick={() => selectMobileSection(section)}>{section}</button>)}
@@ -217,7 +217,7 @@ function SemesterClientContent({ semesterId, initialTab }: { semesterId: string;
         </div>}
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="workspace-wrap workspace-main">
         {loadError && <LoadFailureNotice title="학기 정보를 불러오지 못했습니다." sources={Object.keys(errors)} onRetry={() => setAttempt(value => value + 1)} />}
         {loadError ? null : dataLoading ? (
           <WorkspaceSkeleton label="학기 사역 데이터를 불러오는 중입니다." rows={7} variant="page" />

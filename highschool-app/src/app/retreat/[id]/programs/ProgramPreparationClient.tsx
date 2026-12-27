@@ -433,7 +433,7 @@ function ProgramPreparationWorkspace() {
 
   if (authLoading) return (
     <div className="min-h-screen px-4 py-8" style={{ background: "var(--color-bg)" }}>
-      <div className="mx-auto max-w-6xl"><WorkspaceSkeleton label="프로그램 준비 화면을 불러오는 중입니다." rows={7} variant="page" /></div>
+      <div className="program-preparation-main"><WorkspaceSkeleton label="프로그램 준비 화면을 불러오는 중입니다." rows={7} variant="page" /></div>
     </div>
   );
 
@@ -454,7 +454,7 @@ function ProgramPreparationWorkspace() {
 
   if (!retreatReady || !programsReady || !groupsReady || !meetingsReady || lock === undefined) return (
     <div className="min-h-screen px-4 py-8" style={{ background: "var(--color-bg)" }}>
-      <div className="mx-auto max-w-6xl"><WorkspaceSkeleton label="프로그램 준비 화면을 불러오는 중입니다." rows={7} variant="page" /></div>
+      <div className="program-preparation-main"><WorkspaceSkeleton label="프로그램 준비 화면을 불러오는 중입니다." rows={7} variant="page" /></div>
     </div>
   );
 

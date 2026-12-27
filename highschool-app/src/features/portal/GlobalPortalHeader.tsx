@@ -84,7 +84,7 @@ function NavDropdown({ label, items, active, open, onOpen, onClose }: {
         data-active={active ? "true" : undefined}
       >
         <MinistryIcon name="teams" size={20} />{label}
-        <span aria-hidden="true" className="text-[length:var(--role-meta)] opacity-70">▼</span>
+        <CaretDown aria-hidden="true" size={12} weight="bold" />
       </button>
       {open && (
         <div className="portal-dropdown-panel absolute left-0 top-full z-[70] w-56 pt-1.5">

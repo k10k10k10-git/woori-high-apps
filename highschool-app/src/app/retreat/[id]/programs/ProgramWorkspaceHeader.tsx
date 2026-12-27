@@ -16,7 +16,7 @@ export default function ProgramWorkspaceHeader({ retreat, fieldAllowed, onNaviga
   const navigate = onNavigate ?? ((href: string) => router.push(href));
   return (
     <header className="workspace-sticky-header workspace-header program-workspace-header">
-      <div className="mx-auto max-w-6xl px-3 sm:px-4">
+      <div className="workspace-wrap">
         <div className="program-workspace-title-row">
           <button type="button" onClick={() => navigate(`/events?retreat=${encodeURIComponent(retreat.id)}`)} className="program-header-back" aria-label="이 수련회 업무 선택으로">
             <ArrowLeft aria-hidden="true" size={16} weight="bold" />

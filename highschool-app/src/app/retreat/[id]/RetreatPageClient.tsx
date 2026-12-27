@@ -240,13 +240,13 @@ function RetreatPageContent() {
 
         {/* 1단: 다크 배경 — 타이틀 + 대그룹 탭 */}
         <div className="workspace-header">
-          <div className="max-w-6xl mx-auto px-4">
+          <div className="workspace-wrap">
 
             {/* 타이틀 */}
             <div className="pt-2 sm:pt-3 pb-1.5 sm:pb-2 flex flex-wrap items-center gap-1.5 sm:gap-3 min-w-0 md:flex-nowrap">
               <button
                 onClick={() => router.push(`/events?retreat=${encodeURIComponent(id)}`)}
-                className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 transition hover:bg-white/10 hover:text-white sm:text-xs"
+                className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 transition hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)] sm:text-xs"
                 aria-label="수련회 업무 선택으로 돌아가기"
               >
                 <ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={14} /> 업무 선택
@@ -260,16 +260,15 @@ function RetreatPageContent() {
                {!showApplication && <div className="ml-auto shrink-0 whitespace-nowrap flex items-center gap-1.5">
                  <button
                    onClick={() => setEditingSheet(true)}
-                   className="hidden shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-400 transition hover:bg-white/10 hover:text-white sm:flex"
+                   className="hidden shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-slate-400 transition hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)] sm:flex"
                    aria-label="시트 설정 열기"
                  >
                    <GearSix aria-hidden="true" size={16} /> 시트 설정
                  </button>
                  <button
                    onClick={() => setEditingSheet(true)}
-                   className="shrink-0 p-1.5 text-xs transition-colors sm:hidden"
+                   className="shrink-0 p-1.5 text-xs text-slate-500 transition-colors sm:hidden"
                    aria-label="시트 설정 열기"
-                   style={{ color: "#6b7280" }}
                  >
                    <GearSix aria-hidden="true" size={17} />
                  </button>
@@ -310,7 +309,7 @@ function RetreatPageContent() {
 
         {/* 2단: 흰 배경 — 소그룹 탭 (가로 스크롤, 모바일 터치 최적화) */}
         {!showApplication && <div className="workspace-tabs relative">
-          <div className="max-w-6xl mx-auto px-0 sm:px-4">
+          <div className="workspace-wrap workspace-wrap--tabs">
             <div className="flex gap-0 overflow-x-auto scrollbar-hide tab-scroll-container" role="tablist" aria-label="세부 탭">
               {activeGroup.tabs.map((t) => (
                 <button
@@ -328,8 +327,8 @@ function RetreatPageContent() {
             </div>
           </div>
           {/* 그라데이션 페이드 힌트 (좌 + 우) */}
-          <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-white to-transparent pointer-events-none sm:hidden" />
-          <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent pointer-events-none sm:hidden" />
+          <div aria-hidden="true" className="tab-edge-fade tab-edge-fade--start" />
+          <div aria-hidden="true" className="tab-edge-fade tab-edge-fade--end" />
         </div>}
 
       </header>
@@ -402,7 +401,7 @@ function RetreatPageContent() {
           탭 컨텐츠
           - 방문한 탭: 한 번 마운트되면 CSS display로 토글 (Firebase 재구독 방지)
       ══════════════════════════════════════════════════════ */}
-        {!showApplication && <main className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6" role="tabpanel" id="tab-content-panel">
+        {!showApplication && <main className="workspace-wrap workspace-main" role="tabpanel" id="tab-content-panel">
           {!canEditAdmin && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               조회 전용입니다. 명단·편성·이동·물품을 볼 수 있고 저장은 되지 않습니다.
