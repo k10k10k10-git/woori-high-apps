@@ -9,7 +9,7 @@ import {
   restoreParticipantsBackup, sameImportedApplication, saveParticipants, subscribeToCellColors, subscribeToParticipants,
   subscribeToParticipantsWithContacts, subscribeToRetreatStudentsByYear, updateParticipant,
 } from "@/lib/db";
-import { findStudent, normalizeName, stripSuffix } from "@/lib/studentMatcher";
+import { findStudent, normalizeName, rankStudentCandidates, stripSuffix } from "@/lib/studentMatcher";
 import { LATE_REGISTRANT_COLORS } from "@/lib/constants";
 import { buildRematchPlan, buildSheetSyncPlan, type ParticipantBulkPlan } from "@/lib/participantSyncPreview";
 import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
@@ -55,7 +55,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
   const [applicationEdit, setApplicationEdit] = useState<{ key: string; formId: string }>();
   const applicationFormId = responseSource.kind === "application" ? responseSource.sheet.id : undefined;
   const editableFormId = canEdit ? applicationFormId : undefined;
-  const withContacts = isDesktop || !!editableFormId;
+  const withContacts = isDesktop || canEdit;
   const sheetKey = responseSource.kind === "application" ? responseSource.sheet.id
     : responseSource.kind === "google" ? JSON.stringify([responseSource.sheetId, responseSource.sheetGid]) : undefined;
   const bulkPlan = preview?.plan.kind === "sheet" && preview.sheet !== sheetKey ? null : preview?.plan;
@@ -305,10 +305,9 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
     return Object.entries(participants).flatMap(([key, p]) => {
       if (p.studentId) return [];
       const pNorm = normName(p.name.trim());
-      const matches = allStudents.filter(s => normName(s.name) === pNorm);
-      const reason = matches.length === 0 ? "DB 미등록"
-                   : matches.length >= 2  ? "동명이인"
-                   : "정보 불일치"; // 1명이지만 학년/반 달라서 매칭 안 됨
+      const candidates = rankStudentCandidates(p, allStudents);
+      const sameNameCount = allStudents.filter(s => normName(s.name) === pNorm).length;
+      const reason = candidates.length === 0 ? "후보 없음" : sameNameCount >= 2 ? "동명이인" : "정보 확인 필요";
       // 수동 매칭: 색칠된 동명 학생 찾기 (부서 일치 우선, 없으면 첫 후보)
       const colored = coloredStudents.get(pNorm) ?? [];
       const pBu = p.bu?.includes("1") ? "1부" : p.bu?.includes("2") ? "2부" : "";
@@ -317,7 +316,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
         key,
         name: p.name,
         form: { bu: p.bu, grade: p.grade, class: p.class },
-        dbAll: matches.map(s => ({ bu: s.buNum === 1 ? "1부" : "2부", grade: s.grade, class: s.class })),
+        candidates,
         reason,
         resolvedColor,
       }];
@@ -526,10 +525,6 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                         ))}
                       </div>
                     </td>
-                    {editableFormId && <td className="px-4 py-2.5 whitespace-nowrap">
-                      <button type="button" className="btn-secondary text-xs" aria-label={`${m.name} 신청 정보 수정`}
-                        disabled={syncing} onClick={() => openApplicationEdit(m.key)}>정보 수정</button>
-                    </td>}
                     <td className="px-4 py-2.5">
                       <div className="flex gap-1 flex-wrap">
                         {m.diff.map(d => (
@@ -539,6 +534,10 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                         ))}
                       </div>
                     </td>
+                    {editableFormId && <td className="px-4 py-2.5 whitespace-nowrap">
+                      <button type="button" className="btn-secondary text-xs" aria-label={`${m.name} 신청 정보 수정`}
+                        disabled={syncing} onClick={() => openApplicationEdit(m.key)}>정보 수정</button>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -567,7 +566,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
               <tbody className="divide-y divide-yellow-50 bg-white">
                 {ambiguousParticipants.map(a => {
                   const resolved = !!a.resolvedColor;
-                  const reasonColor = a.reason === "DB 미등록"
+                  const reasonColor = a.reason === "후보 없음"
                     ? "bg-slate-100 text-slate-600 border-slate-200"
                     : a.reason === "동명이인"
                     ? "bg-yellow-100 text-yellow-700 border-yellow-200"
@@ -583,16 +582,25 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                           <span className="tag inline-flex items-center gap-1 tag-green">
                             ✓ {a.resolvedColor!.bu} {a.resolvedColor!.grade}학년 {a.resolvedColor!.cls}반 색칠됨
                           </span>
-                        ) : a.dbAll.length === 0 ? (
+                        ) : a.candidates.length === 0 ? (
                           <span className="text-xs text-slate-400">없음</span>
                         ) : (
-                          <div className="flex flex-col gap-1">
-                            {a.dbAll.map((d, i) => (
-                              <span key={i} className="tag inline-flex items-center gap-1 tag-yellow">
-                                {d.bu} {d.grade}학년 {d.class}반
-                              </span>
+                          <ul className="space-y-1">
+                            {a.candidates.map(candidate => (
+                              <li key={candidate.id} className="text-xs text-slate-600">
+                                <strong className="text-slate-800">{candidate.name}</strong>{" "}
+                                {candidate.buNum ? `${candidate.buNum}부 ` : ""}{candidate.grade}학년 {candidate.class}반
+                                <p className="text-slate-500">
+                                  {[
+                                    candidate.nameMatch === "exact" ? "이름 일치" : candidate.nameMatch === "similar" ? "이름 유사" : "",
+                                    candidate.sameClass && "같은 반",
+                                    candidate.studentPhoneMatch && "학생 번호 일치",
+                                    candidate.guardianPhoneMatch && "보호자 번호 일치",
+                                  ].filter(Boolean).join(" · ")}
+                                </p>
+                              </li>
                             ))}
-                          </div>
+                          </ul>
                         )}
                       </td>
                       <td className="px-4 py-2.5">
@@ -681,14 +689,15 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
           <>
           {/* CSS로 숨기지 않고 렌더 자체를 가른다. 데스크톱 표에는 본인·보호자 연락처가
               들어 있어, display:none으로만 감추면 휴대폰 DOM에 그대로 남는다. */}
-          {!isDesktop && <RetreatParticipantMobileList key={`${search}|${buFilter}|${gradeFilter}|${sortBy}|${sortDir}`} list={list} mismatchKeys={mismatchKeys} ambiguousKeys={ambiguousKeys} />}
+          {!isDesktop && <RetreatParticipantMobileList key={`${search}|${buFilter}|${gradeFilter}|${sortBy}|${sortDir}`} list={list}
+            mismatchKeys={mismatchKeys} ambiguousKeys={ambiguousKeys} onEdit={editableFormId ? openApplicationEdit : undefined} editDisabled={syncing} />}
           {isDesktop && (
           <table className="retreat-roster-desktop w-full text-sm" style={{ minWidth: 900 }}>
             <thead>
               <tr className="border-b border-slate-200 bg-slate-100/80 text-[length:var(--role-meta)] font-semibold tracking-wide text-slate-500">
                 <th colSpan={5} className="px-4 py-2 text-left">신청자 정보</th>
                 <th colSpan={2} className="border-l-2 border-slate-200 bg-blue-50/70 px-4 py-2 text-left text-blue-700">연락처</th>
-                <th className="border-l-2 border-slate-200 px-4 py-2 text-left">접수 정보</th>
+                <th colSpan={editableFormId ? 2 : 1} className="border-l-2 border-slate-200 px-4 py-2 text-left">접수 정보</th>
               </tr>
               <tr className="table-header">
                 <th className="sticky left-0 z-20 w-[42px] bg-slate-50 px-2 sm:px-4 py-2 text-left whitespace-nowrap">#</th>
@@ -705,6 +714,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                   onClick={() => { if (sortBy === "registeredAt") setSortDir(d => d === "asc" ? "desc" : "asc"); else { setSortBy("registeredAt"); setSortDir("desc"); } }}>
                   신청일시 {sortBy === "registeredAt" ? (sortDir === "asc" ? "▲" : "▼") : ""}
                 </th>
+                {editableFormId && <th className="px-4 py-2 text-left whitespace-nowrap">수정</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -736,6 +746,10 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                     {p.pPhone || "없음"}
                   </td>
                   <td className="border-l-2 border-slate-100 px-2 sm:px-4 py-2 text-slate-500 whitespace-nowrap">{p.registeredAt}</td>
+                  {editableFormId && <td className="px-4 py-2 whitespace-nowrap">
+                    <button type="button" className="btn-secondary text-xs" aria-label={`${p.name} 신청 정보 수정`}
+                      disabled={syncing} onClick={() => openApplicationEdit(p.key)}>정보 수정</button>
+                  </td>}
                 </tr>
               ))}
             </tbody>
