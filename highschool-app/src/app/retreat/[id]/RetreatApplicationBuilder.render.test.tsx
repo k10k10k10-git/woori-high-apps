@@ -7,7 +7,7 @@ import RetreatApplicationBuilder from "./RetreatApplicationBuilder";
 
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
 const mock = vi.hoisted(() => ({ listen: vi.fn(), transaction: vi.fn(), update: vi.fn() }));
-vi.mock("@/lib/firebase", () => ({ db: {} }));
+vi.mock("@/lib/firebase", () => ({ db: {}, auth: { currentUser: { getIdToken: async () => "test-token" } } }));
 vi.mock("@/lib/rtdb", () => ({ onValue: mock.listen, ref: (_db: unknown, path: string) => path }));
 vi.mock("@/features/activityLog/write", () => ({ auditedRunTransaction: mock.transaction, auditedUpdate: mock.update }));
 
@@ -39,6 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 function renderBuilder() {
@@ -192,6 +193,32 @@ it("다른 관리자가 먼저 수정하면 저장을 중단하고 입력한 내
   expect(screen.getByRole("textbox", { name: "제목" })).toHaveValue("내가 수정한 제목");
   expect(stored.retreatName).toBe("다른 관리자가 저장한 수련회");
   expect(stored.title).toBe("예시 제목");
+});
+
+it("포스터를 교체하고 다시 수정할 때 유지하거나 삭제할 수 있다", async () => {
+  const newPosterId = "b".repeat(64);
+  stored.posterId = "a".repeat(64);
+  const upload = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ posterId: newPosterId }, { status: 201 }));
+  renderBuilder();
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  let edit = screen.getByRole("form", { name: "신청서 수정" });
+  const file = new File(["poster fixture"], "poster.png", { type: "image/png" });
+  fireEvent.change(within(edit).getByLabelText("포스터 이미지 선택"), { target: { files: [file] } });
+  fireEvent.submit(edit);
+  await waitFor(() => expect(stored.posterId).toBe(newPosterId));
+  expect(upload).toHaveBeenCalledWith(expect.stringContaining(`?retreatId=sample&formId=${formId}`),
+    expect.objectContaining({ method: "POST", body: file }));
+
+  editTitle("제목만 수정");
+  await waitFor(() => expect(stored.title).toBe("제목만 수정"));
+  expect(stored.posterId).toBe(newPosterId);
+
+  fireEvent.click(screen.getByRole("button", { name: "수정" }));
+  edit = screen.getByRole("form", { name: "신청서 수정" });
+  fireEvent.click(within(edit).getByRole("checkbox", { name: "기존 포스터 삭제" }));
+  fireEvent.submit(edit);
+  await waitFor(() => expect(stored).not.toHaveProperty("posterId"));
+  expect(upload).toHaveBeenCalledTimes(1);
 });
 
 it("삭제 확인 후 목록에서 내리고 기존 응답 경로를 계속 쓴다", async () => {

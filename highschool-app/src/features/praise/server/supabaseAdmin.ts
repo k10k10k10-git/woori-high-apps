@@ -62,6 +62,7 @@ export interface PraiseAdminAuth {
 }
 
 export type PraiseAdmin = { database: PraiseAdminDatabase; auth: PraiseAdminAuth };
+type SupabasePraiseAdmin = PraiseAdmin & Pick<SupabaseClient, "storage">;
 
 type Config = { url: string; anonKey: string; serviceKey: string };
 
@@ -298,15 +299,15 @@ function createAuth(service: SupabaseClient, config: Config): PraiseAdminAuth {
   };
 }
 
-let cached: { key: string; admin: PraiseAdmin } | null = null;
+let cached: { key: string; admin: SupabasePraiseAdmin } | null = null;
 
-export function getPraiseAdmin(): PraiseAdmin {
+export function getPraiseAdmin(): SupabasePraiseAdmin {
   const config = configuration();
   const key = `${config.url}\n${config.anonKey}\n${config.serviceKey}`;
   if (cached?.key === key) return cached.admin;
   try {
     const service = createClient(config.url, config.serviceKey, { auth: SERVER_AUTH });
-    const admin = { database: createDatabase(service), auth: createAuth(service, config) };
+    const admin = { database: createDatabase(service), auth: createAuth(service, config), storage: service.storage };
     cached = { key, admin };
     return admin;
   } catch {

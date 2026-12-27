@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "@phosphor-icons/react";
+import { ArrowDown, ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "@phosphor-icons/react";
 import {
   applicationDraft, applicationSteps, DECISIONS, GENDERS, GRADES, NOTES_MAX_LENGTH, PARTS,
   formatApplicationMobileInput, normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
@@ -21,6 +21,7 @@ type Screen = "intro" | "done" | number;
 type TextField = "name" | "studentPhone" | "guardianPhone";
 
 const insuranceChoices = ["신청합니다", "신청하지 않습니다"];
+const defaultContact = { name: "양현서 목사", phone: "010-7727-9113" };
 const wonFormat = new Intl.NumberFormat("ko-KR");
 const exampleResidentNumber = "000000-0000000";
 const iconProps = { "aria-hidden": true, size: 19 } as const;
@@ -129,7 +130,7 @@ function PaymentInstructions({ account }: { account?: string }) {
   );
 }
 
-function RetreatInfo({ account, contact, details }: { account?: string; contact?: Contact; details?: PublishedRetreatFormDetails }) {
+function RetreatInfo({ account, contact, details }: { account?: string; contact: Contact; details?: PublishedRetreatFormDetails }) {
   const structured = details && "firstRegistrationDeadline" in details ? details : undefined;
   return (
     <section className={styles.feeInfo} aria-labelledby="retreat-fee-title">
@@ -153,24 +154,24 @@ function RetreatInfo({ account, contact, details }: { account?: string; contact?
       <p><strong>신청서를 제출하고 회비를 입금해야 최종 접수가 완료됩니다.</strong></p>
       <PaymentInstructions account={account} />
       <div className={styles.feeNotes}>
-        {!details && <p><strong>환불규정</strong> 출발 4일 전(월요일)까지 100% 환불, 3일 전부터 취소 시 50% 환불됩니다.</p>}
-        <p>수련회에 참여하고 싶지만 여러 상황으로 비용이 부담되는 경우 선생님과 교역자에게 연락 주시기 바랍니다.</p>
+        <p><strong>환불규정</strong> : 출발 4일 전(월요일)까지 100% 환불, 3일 전부터 취소시 50% 환불됩니다.</p>
+        <p>수련회에 참여하고 싶지만 여러 상황으로 비용이 부담되는 경우 선생님과 교역자에게 연락주시기 바랍니다.</p>
         <p>
-          그 외에 기타 문의 사항은 각 반 선생님 혹은{" "}
-          {contact ? <>{contact.name}(<a href={`tel:${contact.phone.replaceAll("-", "")}`}>{contact.phone}</a>)</> : "고등부 교역자"}에게 연락 주세요.
+          그 외에 기타 문의 사항은 각 반 선생님 혹은 {contact.name}(<a href={`tel:${contact.phone.replaceAll("-", "")}`}>{contact.phone}</a>)에게 연락주세요.
         </p>
       </div>
     </section>
   );
 }
 
-export default function RetreatApplicationForm({ intake, contact, paymentAccount, details, insuranceKey, insuranceUnavailable }: {
+export default function RetreatApplicationForm({ intake, contact = defaultContact, paymentAccount, details, insuranceKey, insuranceUnavailable, posterSrc }: {
   intake: Intake;
   contact?: Contact;
   paymentAccount?: string;
   details?: PublishedRetreatFormDetails;
   insuranceKey?: InsurancePublicKey;
   insuranceUnavailable?: boolean;
+  posterSrc?: string;
 }) {
   const event = details ?? retreatApplication;
   const eventName = details ? details.retreatName : retreatApplication.title;
@@ -179,7 +180,9 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   const accentStart = accent ? title.indexOf(accent) : -1;
   const accentColor = applicationAccent(details?.titleAccentColor);
   const account = details?.paymentAccount ?? paymentAccount;
+  const closed = !!details && !intake;
   const [screen, setScreen] = useState<Screen>("intro");
+  const [atGuideEnd, setAtGuideEnd] = useState(false);
   const isReview = screen === applicationSteps.length - 1;
   const [draft, setDraft] = useState(applicationDraft);
   const [insuranceConsent, setInsuranceConsent] = useState("");
@@ -193,6 +196,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
   const pendingInsurance = useRef<InsuranceCiphertext | null>(null);
   const busy = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  const guideEnd = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
   const invalidField = useRef<ApplicationField | undefined>(undefined);
 
@@ -208,9 +212,28 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
     }
   }, [screen]);
 
+  useEffect(() => {
+    const end = guideEnd.current;
+    if (screen !== "intro" || !end) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const frame = requestAnimationFrame(() => setAtGuideEnd(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const observer = new IntersectionObserver(([entry]) => setAtGuideEnd(entry.intersectionRatio >= 0.99), { threshold: 0.99 });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, [screen]);
+
   function go(next: Screen) {
     moveFocus.current = true;
+    if (next === "intro") setAtGuideEnd(false);
     setScreen(next);
+  }
+
+  function advanceFromGuide() {
+    if (atGuideEnd) return go(0);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    guideEnd.current?.scrollIntoView({ block: "end", behavior: reduceMotion ? "instant" : "smooth" });
   }
 
   function changeInsuranceNumber(value: string) {
@@ -351,9 +374,15 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
 
         <main>
           {screen === "intro" && <>
+            {posterSrc && (
+              // eslint-disable-next-line @next/next/no-img-element -- 업로드한 포스터를 원본 비율로 표시한다.
+              <img className={styles.poster} src={posterSrc} alt="수련회 포스터" decoding="async"
+                onError={event => { event.currentTarget.hidden = true; }} />
+            )}
             <section className={styles.hero} aria-labelledby="retreat-title">
               {eventName && <p className={styles.eventName}>{eventName}</p>}
-              <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}>
+              <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}
+                data-korean-title={/\p{Script=Hangul}/u.test(title) ? "" : undefined}>
                 {accentStart < 0 ? title : <>
                   {title.slice(0, accentStart)}
                   <strong>{accent}</strong>
@@ -379,13 +408,19 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
               </div>
             </dl>
 
-            {details && !intake ? <p className={styles.preview}>현재 신청을 받고 있지 않습니다.</p> : <div className={styles.startActions}>
-              <button type="button" className={styles.primary} onClick={() => go(0)}>
-                {intake ? "신청서 작성하기" : "신청서 미리보기"} <ArrowRight {...iconProps} />
-              </button>
-              <p className={styles.preview}>{intake ? "신청서를 작성한 뒤 회비를 입금해 주세요." : "예시 정보로 작성부터 제출까지 확인해 보세요."}</p>
-            </div>}
+            {closed && <p className={styles.preview}>현재 신청을 받고 있지 않습니다.</p>}
             <RetreatInfo account={account} contact={contact} details={details} />
+            {!closed && <>
+              <div ref={guideEnd} className={styles.guideEnd} aria-hidden="true" />
+              <div className={styles.startActions}>
+                <button type="button" className={atGuideEnd ? styles.primary : `${styles.primary} ${styles.guideArrow}`}
+                  aria-label={atGuideEnd ? undefined : "수련회 안내 끝으로 이동"} onClick={advanceFromGuide}>
+                  {atGuideEnd
+                    ? <>{intake ? "신청서 작성하기" : "신청서 미리보기"} <ArrowRight {...iconProps} /></>
+                    : <ArrowDown {...iconProps} size={22} />}
+                </button>
+              </div>
+            </>}
           </>}
 
           {typeof screen === "number" && <>
@@ -457,7 +492,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                       : !insuranceDeclined && <Required />}</label>
                     <p className={styles.hint} id="insurance-number-hint">
                       {insuranceKey
-                        ? "번호 13자리를 입력하고 동의 여부를 선택해 주세요. 하이픈은 자동으로 들어가며, 동의한 번호는 제출할 때 암호화합니다."
+                        ? "번호 13자리를 입력하고 동의 여부를 선택해 주세요. 하이픈은 자동으로 들어갑니다."
                         : `예시 번호 ${exampleResidentNumber}만 입력할 수 있습니다. 하이픈은 자동으로 들어갑니다.`}
                     </p>
                     <input id="insurance-number" className={styles.control}
@@ -488,7 +523,7 @@ export default function RetreatApplicationForm({ intake, contact, paymentAccount
                 {draft.insurance === "no" && <p className={styles.notice}>여행자보험 가입 없이 수련회 신청을 진행합니다.</p>}
                 <div className={styles.field}>
                   <label htmlFor="notes">기타 사항 <span className={styles.optional}>선택</span></label>
-                  <p className={styles.hint} id="notes-hint">행정팀에 전달할 내용을 적어 주세요. 주민등록번호나 민감한 정보는 입력하지 마세요.</p>
+                  <p className={styles.hint} id="notes-hint">행정팀이 알아야 할 정보를 적어주세요.</p>
                   <textarea id="notes" name="notes" className={styles.control} rows={4} maxLength={NOTES_MAX_LENGTH}
                     value={draft.notes} onChange={(event) => change("notes", event.target.value)}
                     aria-invalid={errors.notes ? true : undefined} aria-describedby={errors.notes ? "notes-hint notes-error" : "notes-hint"} />

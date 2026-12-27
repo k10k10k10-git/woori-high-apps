@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { applicationContact, getPublishedForm } from "@/features/retreatApplication/settings";
 import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
+import { retreatPosterUrl } from "@/features/retreatApplication/poster";
 import RetreatApplicationForm from "../../RetreatApplicationForm";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function PublishedRetreatApplication({ params }: {
   if (!form) notFound();
   const intake = form.open ? { retreatId, formId } : null;
   const insuranceKey = intake ? insuranceSettings(retreatId, formId, form.insuranceRetainedUntil)?.publicKey : undefined;
+  const posterSrc = form.details.posterId && retreatPosterUrl(retreatId, formId, form.details.posterId);
   return <RetreatApplicationForm details={form.details} intake={intake} contact={applicationContact()} insuranceKey={insuranceKey}
-    insuranceUnavailable={!!intake && !insuranceKey} />;
+    insuranceUnavailable={!!intake && !insuranceKey} posterSrc={posterSrc} />;
 }

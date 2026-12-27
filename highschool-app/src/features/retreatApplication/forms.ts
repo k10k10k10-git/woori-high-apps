@@ -28,15 +28,17 @@ const periodFields = [...eventFields, ...registrationPeriodFields, paymentAccoun
 const legacyFields = [...eventFields, { key: "paymentSchedule", label: "입금 일정", max: 800 }, paymentAccountField] as const;
 
 type ScheduledFormDetails = Record<(typeof formFields)[number]["key"], string>;
-export type RetreatFormDetails = ScheduledFormDetails & { retreatName: string; titleAccent: string; titleAccentColor: string };
+export type RetreatFormDetails = ScheduledFormDetails & { retreatName: string; titleAccent: string; titleAccentColor: string; posterId?: string };
 export type PublishedRetreatFormDetails = (ScheduledFormDetails
   | Record<(typeof periodFields)[number]["key"], string>
-  | Record<(typeof legacyFields)[number]["key"], string>) & { retreatName?: string; titleAccent?: string; titleAccentColor?: string };
+  | Record<(typeof legacyFields)[number]["key"], string>) & { retreatName?: string; titleAccent?: string; titleAccentColor?: string; posterId?: string };
 
 export const isRetreatId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z\d_-]{1,128}$/i.test(value);
 export const isApplicationId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value);
+export const isPosterId = (value: unknown): value is string =>
+  typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 
 function readFields<Key extends string>(value: unknown, definitions: readonly { key: Key; max: number }[]): Record<Key, string> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -92,11 +94,13 @@ export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDe
   const details = value && typeof value === "object" && roundFields.some(({ key }) => Object.hasOwn(value, key))
     ? readScheduledFormDetails(value)
     : readFields(value, periodFields) ?? readFields(value, legacyFields);
+  const posterId = (value as { posterId?: unknown } | null)?.posterId;
   return details ? {
     ...details,
     titleAccent: readTitleAccent(value, details.title) ?? "",
     titleAccentColor: readTitleAccentColor(value),
     ...readFields(value, [retreatNameField]),
+    ...(isPosterId(posterId) ? { posterId } : {}),
   } : null;
 }
 
