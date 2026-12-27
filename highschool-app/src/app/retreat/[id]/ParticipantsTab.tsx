@@ -325,18 +325,15 @@ export default function ParticipantsTab({ retreat }: Props) {
   return (
     <div>
       {/* Stats */}
-      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 mb-6">
+      <div className="metric-strip mb-4">
         {[
-          { label: "전체", value: total, color: "tag-blue" },
-          { label: "1부", value: bu1, color: "tag-green" },
-          { label: "2부", value: bu2, color: "tag-purple" },
-          { label: "수동", value: manualMatchedCount, color: manualMatchedCount > 0 ? "tag-green" : "tag-gray" },
-          { label: "미매칭", value: unmatched, color: unmatched === 0 ? "tag-green" : "tag-yellow" },
+          { label: "전체", value: total },
+          { label: "1부", value: bu1 },
+          { label: "2부", value: bu2 },
+          { label: "수동", value: manualMatchedCount },
+          { label: "미매칭", value: unmatched },
         ].map(s => (
-          <div key={s.label} className="card p-2.5 sm:p-4 text-center">
-            <div className="text-lg sm:text-2xl font-bold text-slate-800">{s.value}</div>
-            <div className={`tag ${s.color} mt-1`}>{s.label}</div>
-          </div>
+          <div key={s.label}><span className="metric-label">{s.label}</span><strong className="metric-value">{s.value}<small>명</small></strong></div>
         ))}
       </div>
 
@@ -424,37 +421,37 @@ export default function ParticipantsTab({ retreat }: Props) {
       )}
 
       {/* 불일치 / 미매칭 / 수동매칭 — 항상 표시 */}
-      <div className="mb-4 border border-orange-200 rounded-lg overflow-x-auto">
+      <div className="mb-4 border border-slate-200 rounded-xl bg-white overflow-x-auto">
         <button
-          className="w-full flex items-center justify-between px-4 py-3 bg-orange-50 text-left"
+          className="w-full flex items-center justify-between px-4 py-3 text-left"
           onClick={() => setShowMismatch(v => !v)}
         >
-          <span className="text-sm font-semibold text-orange-700">
-            ⚠ 신청 정보와 출석부 DB 불일치 {mismatches.length}명
+          <span className="text-sm font-semibold text-slate-800">
+            신청 정보와 출석부 DB 불일치 {mismatches.length}명
             · 자동 매칭 불가 {unresolvedAmbiguous}명
             {manualMatchedCount > 0 && <span className="ml-1 text-green-600">· ✓ 수동 매칭 {manualMatchedCount}명</span>}
             {mismatches.length === 0 && unresolvedAmbiguous === 0 && manualMatchedCount === 0 && (
-              <span className="ml-2 font-normal text-green-500 text-xs">이상 없음 ✓</span>
+              <span className="ml-2 font-normal text-slate-500 text-xs">이상 없음</span>
             )}
             {(mismatches.length > 0 || unresolvedAmbiguous > 0) && (
               <span className="ml-2 font-normal text-orange-500 text-xs">부서·학년·반 오기재 가능성</span>
             )}
           </span>
-          <span className="text-orange-400 text-xs">{showMismatch ? "▲ 접기" : "▼ 펼치기"}</span>
+          <span className="text-slate-500 text-xs">{showMismatch ? "접기" : "펼치기"}</span>
         </button>
           {showMismatch && (
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-orange-50 border-t border-orange-100">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-orange-600">이름</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-orange-600">신청서 기재</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-orange-600">출석부 DB (실제)</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-orange-600">불일치 항목</th>
+                <tr className="table-header border-t border-slate-200">
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">이름</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">신청서 기재</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">출석부 DB (실제)</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">불일치 항목</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-orange-50 bg-white">
+              <tbody className="divide-y divide-slate-100 bg-white">
                 {mismatches.map(m => (
-                  <tr key={m.key} className="hover:bg-orange-50/40">
+                  <tr key={m.key} className="hover:bg-slate-50">
                     <td className="px-4 py-2.5 font-semibold text-slate-800">{m.name}</td>
                     <td className="px-4 py-2.5 text-slate-600">
                       {m.form.bu} {m.form.grade}학년 {m.form.class}반
@@ -464,7 +461,7 @@ export default function ParticipantsTab({ retreat }: Props) {
                         {m.dbAll.map((d, i) => {
                           const isMatched = d.bu === m.dbMatched.bu && d.grade === m.dbMatched.grade && d.class === m.dbMatched.class;
                           return (
-                            <span key={i} className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-300 w-fit">
+                            <span key={i} className="tag inline-flex items-center gap-1 tag-yellow">
                               {isMatched ? "✓ " : ""}{d.bu} {d.grade}학년 {d.class}반
                             </span>
                           );
@@ -474,7 +471,7 @@ export default function ParticipantsTab({ retreat }: Props) {
                     <td className="px-4 py-2.5">
                       <div className="flex gap-1 flex-wrap">
                         {m.diff.map(d => (
-                          <span key={d} className="text-xs px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200 font-semibold">
+                          <span key={d} className="tag tag-orange">
                             {d}
                           </span>
                         ))}
@@ -487,21 +484,21 @@ export default function ParticipantsTab({ retreat }: Props) {
           )}
           {/* 자동 매칭 불가 전체 */}
           {showMismatch && ambiguousParticipants.length > 0 && (
-            <table className="w-full text-sm border-t-2 border-orange-100">
+            <table className="w-full text-sm border-t border-slate-200">
               <thead>
-                <tr className="bg-yellow-50">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-yellow-700" colSpan={4}>
-                    🔀 자동 매칭 불가 {unresolvedAmbiguous}명: 수동 확인 필요
+                <tr className="table-header">
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600" colSpan={4}>
+                    자동 매칭 불가 {unresolvedAmbiguous}명: 수동 확인 필요
                     {manualMatchedCount > 0 && (
                       <span className="ml-2 text-green-600">· ✓ 수동 매칭 완료 {manualMatchedCount}명</span>
                     )}
                   </th>
                 </tr>
-                <tr className="bg-yellow-50 border-t border-yellow-100">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-yellow-700">이름</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-yellow-700">신청서 기재</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-yellow-700">출석부 DB 후보</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-yellow-700">사유</th>
+                <tr className="table-header border-t border-slate-200">
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">이름</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">신청서 기재</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">출석부 DB 후보</th>
+                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">사유</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-yellow-50 bg-white">
@@ -520,7 +517,7 @@ export default function ParticipantsTab({ retreat }: Props) {
                       </td>
                       <td className="px-4 py-2.5">
                         {resolved ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-green-800 border border-green-300 w-fit">
+                          <span className="tag inline-flex items-center gap-1 tag-green">
                             ✓ {a.resolvedColor!.bu} {a.resolvedColor!.grade}학년 {a.resolvedColor!.cls}반 색칠됨
                           </span>
                         ) : a.dbAll.length === 0 ? (
@@ -528,7 +525,7 @@ export default function ParticipantsTab({ retreat }: Props) {
                         ) : (
                           <div className="flex flex-col gap-1">
                             {a.dbAll.map((d, i) => (
-                              <span key={i} className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-300 w-fit">
+                              <span key={i} className="tag inline-flex items-center gap-1 tag-yellow">
                                 {d.bu} {d.grade}학년 {d.class}반
                               </span>
                             ))}
@@ -537,11 +534,11 @@ export default function ParticipantsTab({ retreat }: Props) {
                       </td>
                       <td className="px-4 py-2.5">
                         {resolved ? (
-                          <span className="text-xs px-2 py-0.5 rounded-full border font-semibold bg-green-100 text-green-700 border-green-200">
+                          <span className="tag tag-green">
                             ✓ 수동 매칭
                           </span>
                         ) : (
-                          <span className={`text-xs px-2 py-0.5 rounded-full border font-semibold ${reasonColor}`}>
+                          <span className={`tag ${reasonColor}`}>
                             {a.reason}
                           </span>
                         )}
@@ -556,27 +553,27 @@ export default function ParticipantsTab({ retreat }: Props) {
 
       {/* 후기 신청자 */}
       {lateRegistrants.length > 0 && (
-        <div className="mb-4 border border-teal-200 rounded-lg overflow-x-auto">
-          <div className="px-4 py-3 bg-teal-50 flex items-center gap-2">
-            <span className="text-sm font-semibold text-teal-700">
-              📋 후기 신청자 {lateRegistrants.length}명
+        <div className="mb-4 border border-slate-200 rounded-xl bg-white overflow-x-auto">
+          <div className="px-4 py-3 flex items-center gap-2">
+            <span className="text-sm font-semibold text-slate-800">
+              후기 신청자 {lateRegistrants.length}명
             </span>
-            <span className="text-xs text-teal-500">반별 명단 탭 색칠로 처리된 인원</span>
+            <span className="text-xs text-slate-500">반별 명단 탭 색칠로 처리된 인원</span>
           </div>
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-teal-50 border-t border-teal-100">
-                <th className="px-4 py-2 text-left text-xs font-semibold text-teal-700">#</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-teal-700">이름</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-teal-700">부서</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-teal-700">학년/반</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-teal-700">연락처</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-teal-700">상태</th>
+              <tr className="table-header border-t border-slate-200">
+                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">#</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">이름</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">부서</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">학년/반</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">연락처</th>
+                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">상태</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-teal-50 bg-white">
+            <tbody className="divide-y divide-slate-100 bg-white">
               {lateRegistrants.map((lr, i) => (
-                <tr key={lr.sid} className="hover:bg-teal-50/40">
+                <tr key={lr.sid} className="hover:bg-slate-50">
                   <td className="px-4 py-2.5 text-slate-400">{i + 1}</td>
                   <td className="px-4 py-2.5 font-medium text-slate-800">{lr.name}</td>
                   <td className="px-4 py-2.5">
@@ -587,11 +584,11 @@ export default function ParticipantsTab({ retreat }: Props) {
                   </td>
                   <td className="px-4 py-2.5 text-slate-500 text-xs">{lr.phone || "없음"}</td>
                   <td className="px-4 py-2.5">
-                    <span className={`text-xs px-2 py-0.5 rounded-full border font-semibold ${
-                      lr.color === "blue"   ? "bg-blue-100 text-blue-700 border-blue-200"
-                    : lr.color === "orange" ? "bg-orange-100 text-orange-700 border-orange-200"
-                    : lr.color === "green"  ? "bg-green-100 text-green-700 border-green-200"
-                    :                        "bg-purple-100 text-purple-700 border-purple-200"
+                    <span className={`tag ${
+                      lr.color === "blue"   ? "tag-blue"
+                    : lr.color === "orange" ? "tag-orange"
+                    : lr.color === "green"  ? "tag-green"
+                    :                        "tag-purple"
                     }`}>
                       {lr.color === "blue" ? "입금완료" : lr.color === "orange" ? "부분참" : "신청자"}
                     </span>
@@ -608,8 +605,7 @@ export default function ParticipantsTab({ retreat }: Props) {
         {loading ? (
           <WorkspaceSkeleton label="참가자 명단을 불러오는 중입니다." rows={6} />
         ) : list.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">
-            <div className="text-3xl mb-2">📋</div>
+          <div className="empty-note">
             <p>참가자가 없습니다.</p>
             <p className="text-sm mt-1">구글시트 동기화를 눌러 데이터를 불러오세요.</p>
           </div>
@@ -653,7 +649,7 @@ export default function ParticipantsTab({ retreat }: Props) {
                   <td className="sticky left-0 z-10 bg-inherit px-2 sm:px-4 py-2 text-slate-500 whitespace-nowrap">{i + 1}</td>
                   <td className="sticky left-[42px] z-10 bg-inherit px-2 sm:px-4 py-2 font-medium text-slate-800 whitespace-nowrap">
                     {mismatchKeys.has(p.key) && <span className="mr-1 text-orange-400">⚠</span>}
-                    {ambiguousKeys.has(p.key) && <span className="mr-1 text-yellow-500">🔀</span>}
+                    {ambiguousKeys.has(p.key) && <span className="mr-1 text-yellow-500">확인</span>}
                     {p.name}
                   </td>
                   <td className="px-2 sm:px-4 py-2 whitespace-nowrap">

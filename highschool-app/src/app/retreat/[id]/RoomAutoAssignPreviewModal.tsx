@@ -30,7 +30,7 @@ export default function RoomAutoAssignPreviewModal({ result, students, runCount,
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-7xl max-h-[94vh] flex flex-col overflow-hidden">
         <header className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">🎲 자동 방배정 결과 미리보기</h2>
+            <h2 className="text-lg font-bold text-slate-900">자동 방배정 결과 미리보기</h2>
             <p className="text-sm text-slate-500 mt-1">
               {runCount}차 30회 비교 완료 · 학생 {result.assignedStudentCount}명 · 교사/스탭/외부 {result.assignedAdultCount}명 · 학생·담임 방 {result.classRoomCount}개/빈자리 {result.classRoomEmptyBedCount}개 · 스탭 채움 {result.classRoomFillerCount}명 · 최종 빈 침상 {result.emptyBedCount}개
             </p>

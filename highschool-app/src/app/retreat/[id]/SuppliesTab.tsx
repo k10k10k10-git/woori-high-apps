@@ -280,12 +280,10 @@ export default function SuppliesTab({ retreat }: Props) {
       )}
 
       {/* Inner Tabs */}
-      <div className="flex gap-1 mb-6 bg-slate-100 p-1 rounded-lg w-fit">
+      <div className="segment segment-fit mb-6">
         {(["물품", "간식"] as const).map(t => (
           <button key={t} onClick={() => setInnerTab(t)}
-            className={`px-5 py-2 rounded-md text-sm font-medium transition-colors ${
-              innerTab === t ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"
-            }`}>{t === "물품" ? "🛒 물품 리스트" : "🍜 간식"}</button>
+            aria-pressed={innerTab === t}>{t === "물품" ? "물품 리스트" : "간식"}</button>
         ))}
       </div>
 
@@ -340,10 +338,9 @@ export default function SuppliesTab({ retreat }: Props) {
           {/* 물품 테이블 */}
           <div className="card overflow-x-auto">
             {supplyLoading ? (
-              <div className="p-8 text-center text-slate-400">로딩 중...</div>
+              <div className="empty-note">로딩 중...</div>
             ) : supplies.length === 0 ? (
-              <div className="p-8 text-center text-slate-400">
-                <div className="text-3xl mb-2">🛒</div>
+              <div className="empty-note">
                 <p>등록된 물품이 없습니다.</p>
               </div>
             ) : (
@@ -456,10 +453,9 @@ export default function SuppliesTab({ retreat }: Props) {
 
           {/* 카테고리별 간식 목록 */}
           {snackLoading ? (
-            <div className="text-center text-slate-400 py-10">로딩 중...</div>
+            <div className="empty-note">로딩 중...</div>
           ) : snacks.length === 0 && snackBudgetTotal === 0 ? (
-            <div className="card p-8 text-center text-slate-400">
-              <div className="text-3xl mb-2">🍜</div>
+            <div className="card empty-note">
               <p>등록된 간식이 없습니다.</p>
             </div>
           ) : (

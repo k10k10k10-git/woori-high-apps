@@ -197,7 +197,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
 
   const editingRow = editingKey ? poolRows.find(r => r.studentKey === editingKey) : null;
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div className="space-y-4">
@@ -207,26 +207,22 @@ export default function PartialAttendanceTab({ retreat }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="card p-4">
-          <div className="flex items-baseline justify-between mb-1">
-            <span className="text-sm font-semibold text-slate-700">1일차 출발</span>
-            <span className="text-xl font-bold text-sky-700">{stats.day1Rows.length}명</span>
-          </div>
-          <p className="text-xs text-slate-400">본대 {stats.본대} + 선복귀 {stats.선복귀} + 1일차 당일참석 {stats.day1Attendance}</p>
-          <p className="text-[length:var(--role-meta)] text-slate-400 mt-1">후발대·2~3일차 당일참석은 1일차 출발에서 제외</p>
+      <div className="metric-strip">
+        <div>
+          <span className="metric-label">1일차 출발</span>
+          <strong className="metric-value">{stats.day1Rows.length}<small>명</small></strong>
+          <p className="metric-note">본대 {stats.본대} + 선복귀 {stats.선복귀} + 1일차 당일참석 {stats.day1Attendance}</p>
+          <p className="metric-note">후발대·2~3일차 당일참석은 1일차 출발에서 제외</p>
         </div>
-        <div className="card p-4">
-          <div className="flex items-baseline justify-between mb-1">
-            <span className="text-sm font-semibold text-slate-700">3일차 복귀</span>
-            <span className="text-xl font-bold text-indigo-700">{stats.day3Rows.length}명</span>
-          </div>
-          <p className="text-xs text-slate-400">본대 {stats.본대} + 후발대 {stats.후발대} + 3일차 당일참석 {stats.day3Attendance}</p>
-          <p className="text-[length:var(--role-meta)] text-slate-400 mt-1">선복귀·1~2일차 당일참석은 3일차 복귀에서 제외</p>
+        <div>
+          <span className="metric-label">3일차 복귀</span>
+          <strong className="metric-value">{stats.day3Rows.length}<small>명</small></strong>
+          <p className="metric-note">본대 {stats.본대} + 후발대 {stats.후발대} + 3일차 당일참석 {stats.day3Attendance}</p>
+          <p className="metric-note">선복귀·1~2일차 당일참석은 3일차 복귀에서 제외</p>
         </div>
       </div>
 
-      <div className="card p-4">
+      <div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-slate-500">참가 확정 <strong className="text-slate-800">{stats.total}</strong></span>
           <span className="text-slate-300">·</span>
@@ -247,7 +243,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="segment segment-fit">
         {(["전체", "선복귀", "후발대", "당일참석", "미지정"] as Filter[]).map(f => {
           const count = f === "전체" ? poolStats.total
             : f === "선복귀" ? poolStats.선복귀
@@ -257,11 +253,9 @@ export default function PartialAttendanceTab({ retreat }: Props) {
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                filter === f ? "bg-slate-800 text-white border-slate-800" : "border-slate-200 text-slate-500 hover:bg-slate-50"
-              }`}
+              aria-pressed={filter === f}
             >
-              {f} <span className={filter === f ? "text-slate-300" : "text-slate-400"}>{count}</span>
+              {f} <span className="num">{count}</span>
             </button>
           );
         })}
@@ -270,8 +264,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
       <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-4">
         <div className="card overflow-x-auto">
           {filteredRows.length === 0 ? (
-            <div className="p-8 text-center text-slate-400">
-              <div className="text-3xl mb-2">⏰</div>
+            <div className="empty-note">
               {filter === "전체" ? (
                 <p>부분참 대상 학생이 아직 없습니다.<br />
                   <span className="text-xs"><strong className="text-slate-500">반별 명단</strong> 탭에서 부분참 학생을 <strong className="text-orange-500">주황색</strong>으로 칠하면 여기에 나타납니다.</span>
@@ -310,7 +303,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
                         <span className="text-slate-600">{row.grade}학년 {row.classNum}반</span>
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
-                        <span className={`inline-flex whitespace-nowrap text-xs px-2 py-0.5 rounded-full border font-semibold ${TYPE_COLORS[status]}`}>
+                        <span className={`tag ${TYPE_COLORS[status]}`}>
                           {statusLabel(row.partial)}
                         </span>
                       </td>
@@ -442,7 +435,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
           <h4 className="text-sm font-semibold text-slate-700 mb-2">1일차 출발 명단</h4>
           <div className="flex flex-wrap gap-1.5">
             {stats.day1Rows.map(row => (
-              <span key={row.studentKey} className="text-xs px-2 py-0.5 rounded-full border border-slate-200 text-slate-600">
+              <span key={row.studentKey} className="tag tag-gray">
                 {row.name}
               </span>
             ))}
@@ -452,7 +445,7 @@ export default function PartialAttendanceTab({ retreat }: Props) {
           <h4 className="text-sm font-semibold text-slate-700 mb-2">3일차 복귀 명단</h4>
           <div className="flex flex-wrap gap-1.5">
             {stats.day3Rows.map(row => (
-              <span key={row.studentKey} className="text-xs px-2 py-0.5 rounded-full border border-slate-200 text-slate-600">
+              <span key={row.studentKey} className="tag tag-gray">
                 {row.name}
               </span>
             ))}

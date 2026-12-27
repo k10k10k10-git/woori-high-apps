@@ -168,7 +168,7 @@ export default function CancellationTab({ retreat }: Props) {
     return { filtered, bu1, bu2 };
   }, [records, filter]);
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div>
@@ -186,12 +186,10 @@ export default function CancellationTab({ retreat }: Props) {
           <span className="text-slate-300">·</span>
           <span className="text-slate-500">2부 <strong className="text-purple-700">{bu2}</strong></span>
         </div>
-        <div className="flex gap-1">
+        <div className="segment segment-fit">
           {(["전체", "1부", "2부"] as const).map(f => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-                filter === f ? "bg-sky-600 text-white border-sky-600" : "border-slate-200 text-slate-500 hover:bg-slate-50"
-              }`}>{f}</button>
+              aria-pressed={filter === f}>{f}</button>
           ))}
         </div>
         <button onClick={() => { setForm(EMPTY_FORM); setEditId(null); setShowAdd(true); }}
@@ -241,8 +239,7 @@ export default function CancellationTab({ retreat }: Props) {
       {/* Table */}
       <div className="card overflow-x-auto">
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">
-            <div className="text-3xl mb-2">📋</div>
+          <div className="empty-note">
             <p>취소 명단이 없습니다.</p>
           </div>
         ) : (

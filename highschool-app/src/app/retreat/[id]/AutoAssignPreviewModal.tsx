@@ -28,7 +28,7 @@ export default function AutoAssignPreviewModal({
       <div className="card p-6 w-full max-w-4xl max-h-[88vh] flex flex-col"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-2">
-          <h3 className="font-bold text-lg">🎲 자동 배정 결과 미리보기</h3>
+          <h3 className="font-bold text-lg">자동 배정 결과 미리보기</h3>
           <button onClick={onClose} aria-label="미리보기 닫기" className="compact-icon-control text-slate-400 hover:text-slate-600"><X aria-hidden="true" size={17} weight="bold" /></button>
         </div>
         <p className="text-xs text-orange-500 mb-4">
@@ -142,7 +142,7 @@ export default function AutoAssignPreviewModal({
             ✅ {scope === "all" ? "전체 배정으로 적용" : `${scope} 배정만 적용`}
           </button>
           <button onClick={() => { onClose(); setTimeout(onRerun, 100); }}
-            className="btn-secondary flex-1 justify-center">🔄 다시 뽑기</button>
+            className="btn-secondary flex-1 justify-center">다시 뽑기</button>
           <button onClick={onClose}
             className="btn-secondary px-5 justify-center">취소</button>
         </div>

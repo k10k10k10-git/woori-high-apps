@@ -560,7 +560,7 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
     );
   };
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
   if (loadError) return (
     <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">
       ⚠ 로드 오류: {loadError}
@@ -571,14 +571,10 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
     <div>
       {/* 1부/2부 탭 + 내보내기 */}
       <div className="flex flex-wrap items-center gap-2 mb-5">
-        <div className="flex gap-2">
+        <div className="segment segment-fit">
           {(["1부", "2부"] as BuTab[]).map(b => (
             <button key={b} onClick={() => setBu(b)}
-              className={`px-5 sm:px-6 py-2 rounded-lg font-semibold text-sm transition-colors ${
-                bu === b
-                  ? b === "1부" ? "bg-green-600 text-white shadow-sm" : "bg-purple-600 text-white shadow-sm"
-                  : "bg-white border border-slate-200 text-slate-500 hover:bg-slate-50"
-              }`}>
+              aria-pressed={bu === b}>
               {b}
             </button>
           ))}
@@ -591,35 +587,11 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
       </div>
 
       {/* 통계 */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mb-5">
-        <div className="card p-2.5 sm:p-3 text-center">
-          <div className="text-lg sm:text-xl font-bold text-blue-600">{colorStats.blue}</div>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-blue-300 inline-block" />
-            <span className="text-xs text-slate-500">입금완료</span>
-          </div>
-        </div>
-        <div className="card p-2.5 sm:p-3 text-center">
-          <div className="text-lg sm:text-xl font-bold text-orange-500">{colorStats.orange}</div>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-orange-300 inline-block" />
-            <span className="text-xs text-slate-500">부분참</span>
-          </div>
-        </div>
-        <div className="card p-2.5 sm:p-3 text-center">
-          <div className="text-lg sm:text-xl font-bold text-red-500">{colorStats.red}</div>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-red-300 inline-block" />
-            <span className="text-xs text-slate-500">신청취소</span>
-          </div>
-        </div>
-        <div className="card p-2.5 sm:p-3 text-center">
-          <div className="text-lg sm:text-xl font-bold text-slate-500">{colorStats.unprocessed}</div>
-          <div className="flex items-center justify-center gap-1 mt-1">
-            <span className="w-2.5 h-2.5 rounded-sm bg-slate-200 inline-block" />
-            <span className="text-xs text-slate-500">잔여</span>
-          </div>
-        </div>
+      <div className="metric-strip mb-5">
+        <div><span className="metric-label"><i aria-hidden="true" className="bg-blue-300" />입금완료</span><strong className="metric-value">{colorStats.blue}<small>명</small></strong></div>
+        <div><span className="metric-label"><i aria-hidden="true" className="bg-orange-300" />부분참</span><strong className="metric-value">{colorStats.orange}<small>명</small></strong></div>
+        <div><span className="metric-label"><i aria-hidden="true" className="bg-red-300" />신청취소</span><strong className="metric-value">{colorStats.red}<small>명</small></strong></div>
+        <div><span className="metric-label"><i aria-hidden="true" className="bg-slate-300" />잔여</span><strong className="metric-value">{colorStats.unprocessed}<small>명</small></strong></div>
       </div>
 
       {/* 합계 표시 */}

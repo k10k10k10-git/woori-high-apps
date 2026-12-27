@@ -212,12 +212,10 @@ export default function InsuranceTab({ retreat }: Props) {
       )}
 
       {/* 필터 */}
-      <div className="flex gap-1">
+      <div className="segment segment-fit">
         {["전체", "교사/스탭", "1부", "2부"].map(b => (
           <button key={b} onClick={() => setBuFilter(b)}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-              buFilter === b ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-            }`}>
+            aria-pressed={buFilter === b}>
             {b === "전체" ? `전체 (${allInsured.length}명)` :
              b === "교사/스탭" ? `교사/스탭 (${teacherInsured.length}명)` :
              `${b} (${allInsured.filter(e => e.type === "학생" && e.bu === b).length}명)`}
@@ -247,9 +245,9 @@ export default function InsuranceTab({ retreat }: Props) {
                 <tr key={t.id} className={`hover:bg-slate-50 ${t.idNumber?.trim() ? "" : "opacity-60"}`}>
                   <td className="px-4 py-2 font-medium text-slate-800">{t.name}</td>
                   <td className="px-4 py-2">
-                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
-                      t.bu === "1부" ? "bg-green-100 text-green-700" :
-                      t.bu === "2부" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"
+                    <span className={`tag ${
+                      t.bu === "1부" ? "tag-green" :
+                      t.bu === "2부" ? "tag-purple" : "tag-blue"
                     }`}>{t.bu}</span>
                   </td>
                   <td className="px-4 py-2 text-slate-500 text-xs">{t.classKey || "-"}</td>
@@ -316,8 +314,8 @@ export default function InsuranceTab({ retreat }: Props) {
                 <tr key={`${e.type}-${e.name}-${e.bu}-${i}`} className="hover:bg-slate-50">
                   <td className="px-4 py-2.5 text-slate-400">{i + 1}</td>
                   <td className="px-4 py-2.5">
-                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
-                      e.type === "교사/스탭" ? "bg-purple-100 text-purple-700" : "bg-blue-50 text-blue-700"
+                    <span className={`tag ${
+                      e.type === "교사/스탭" ? "tag-purple" : "bg-blue-50 text-blue-700"
                     }`}>{e.type}</span>
                   </td>
                   <td className="px-4 py-2.5 font-medium text-slate-800">{e.name}</td>

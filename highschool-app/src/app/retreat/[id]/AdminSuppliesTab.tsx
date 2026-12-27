@@ -6,7 +6,6 @@ import { useUI } from "@/context/UIContext";
 
 interface Props { retreat: Retreat; }
 
-const KIND_ICON: Record<AdminSupplyKind, string> = { "행정물품": "🗂️", "의약품": "💊" };
 
 function emptyItem(kind: AdminSupplyKind): Omit<AdminSupplyItem, "id"> {
   return { kind, name: "", category: "", neededQty: "", stockQty: "", checked: false, note: "" };
@@ -106,12 +105,10 @@ export default function AdminSuppliesTab({ retreat }: Props) {
       )}
 
       {/* Inner Tabs */}
-      <div className="flex gap-1 mb-6 bg-slate-100 p-1 rounded-lg w-fit">
+      <div className="segment segment-fit mb-6">
         {ADMIN_SUPPLY_KINDS.map(k => (
           <button key={k} onClick={() => setInnerTab(k)}
-            className={`px-5 py-2 rounded-md text-sm font-medium transition-colors ${
-              innerTab === k ? "bg-white shadow text-slate-800" : "text-slate-500 hover:text-slate-700"
-            }`}>{KIND_ICON[k]} {k}</button>
+            aria-pressed={innerTab === k}>{k}</button>
         ))}
       </div>
 
@@ -143,7 +140,7 @@ export default function AdminSuppliesTab({ retreat }: Props) {
             <div className="space-y-3">
               <select className="input" value={form.kind}
                 onChange={e => setForm(p => ({ ...p, kind: e.target.value as AdminSupplyKind }))}>
-                {ADMIN_SUPPLY_KINDS.map(k => <option key={k} value={k}>{KIND_ICON[k]} {k}</option>)}
+                {ADMIN_SUPPLY_KINDS.map(k => <option key={k} value={k}>{k}</option>)}
               </select>
               <input className="input" placeholder="품목명 *" value={form.name}
                 onChange={e => setForm(p => ({ ...p, name: e.target.value }))} />
@@ -173,10 +170,9 @@ export default function AdminSuppliesTab({ retreat }: Props) {
 
       {/* 분류별 목록 */}
       {loading ? (
-        <div className="text-center text-slate-400 py-10">로딩 중...</div>
+        <div className="empty-note">로딩 중...</div>
       ) : itemsInTab.length === 0 ? (
-        <div className="card p-8 text-center text-slate-400">
-          <div className="text-3xl mb-2">{KIND_ICON[innerTab]}</div>
+        <div className="card empty-note">
           <p>등록된 {innerTab}이 없습니다.</p>
         </div>
       ) : (

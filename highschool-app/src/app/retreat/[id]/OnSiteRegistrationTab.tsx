@@ -272,7 +272,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
     }
   }
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   const isGreen = bu === "1부";
   if (loadError) return (
@@ -302,14 +302,10 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
 
       {/* ─── 상단: 1부/2부 + 실시간 카운터 ─── */}
       <div className="flex flex-wrap items-center gap-4 mb-5">
-        <div className="flex gap-2">
+        <div className="segment segment-fit">
           {(["1부", "2부"] as BuTab[]).map(b => (
             <button key={b} onClick={() => setBu(b)}
-              className={`px-6 py-2 rounded-lg font-semibold text-sm transition-colors ${
-                bu === b
-                  ? b === "1부" ? "bg-green-600 text-white shadow-sm" : "bg-purple-600 text-white shadow-sm"
-                  : "bg-white border border-slate-200 text-slate-500 hover:bg-slate-50"
-              }`}>
+              aria-pressed={bu === b}>
               {b}
             </button>
           ))}
@@ -323,7 +319,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
           </div>
           <span className="text-sm font-semibold text-slate-600">{pct}%</span>
           {stats.walkIns > 0 && (
-            <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full border border-amber-200">
+            <span className="tag tag-yellow">
               현장추가 {stats.walkIns}명
             </span>
           )}
@@ -353,14 +349,12 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
 
           <div className="card overflow-hidden" style={{ maxHeight: 500, overflowY: "auto" }}>
             {search.trim() === "" ? (
-              <div className="p-6 text-center text-slate-400 text-sm">
-                <div className="text-3xl mb-2">🔍</div>
+              <div className="empty-note">
                 <p>이름을 입력하면</p>
                 <p>신청자 중에서 검색됩니다</p>
               </div>
             ) : searchResults.length === 0 ? (
-              <div className="p-6 text-center text-slate-400 text-sm">
-                <div className="text-2xl mb-1">😶</div>
+              <div className="empty-note">
                 <p>&apos;{search}&apos; 검색 결과 없음</p>
               </div>
             ) : (
@@ -529,8 +523,7 @@ export default function OnSiteRegistrationTab({ retreat }: { retreat: Retreat })
           })}
 
           {byClass.length === 0 && (
-            <div className="card p-8 text-center text-slate-400">
-              <div className="text-3xl mb-2">📋</div>
+            <div className="card empty-note">
               <p>이 부서의 신청 학생과 교사 명단이 없습니다.</p>
             </div>
           )}

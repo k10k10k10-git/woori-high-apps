@@ -129,7 +129,7 @@ export default function CarpoolTab({ retreat }: Props) {
 
   const unassigned = carpools.filter(c => !c.teacherDriver);
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div>
@@ -149,12 +149,10 @@ export default function CarpoolTab({ retreat }: Props) {
           <span className="text-slate-300">·</span>
           <span className="text-slate-500">미배정 <strong className={unassigned.length > 0 ? "text-amber-600" : "text-slate-800"}>{unassigned.length}</strong></span>
         </div>
-        <div className="flex gap-1 flex-wrap">
+        <div className="segment segment-fit">
           {["전체", "미배정", "배정완료", "금요일 오후", "토요일 오전"].map(f => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-                filter === f ? "bg-sky-600 text-white border-sky-600" : "border-slate-200 text-slate-500 hover:bg-slate-50"
-              }`}>{f}</button>
+              aria-pressed={filter === f}>{f}</button>
           ))}
         </div>
         <button onClick={() => { setForm(EMPTY_FORM); setEditId(null); setShowAdd(true); }}
@@ -217,13 +215,13 @@ export default function CarpoolTab({ retreat }: Props) {
 
       {/* 미배정 목록 */}
       {filter === "전체" && unassigned.length > 0 && (
-        <div className="mb-4 card p-4 border-l-4 border-yellow-400">
-          <h4 className="text-sm font-semibold text-yellow-700 mb-2">⚠ 교사 미배정 ({unassigned.length}명)</h4>
+        <div className="panel">
+          <h4 className="mb-2 text-sm font-semibold text-slate-800">교사 미배정 ({unassigned.length}명)</h4>
           <div className="flex flex-wrap gap-2">
             {unassigned.map(c => (
-              <div key={c.id} className="bg-yellow-50 border border-yellow-200 rounded px-2 py-1 text-xs flex items-center gap-1">
+              <div key={c.id} className="tag tag-yellow gap-1">
                 <span className="font-medium">{c.studentName}</span>
-                <span className="text-slate-400">{c.desiredTime}</span>
+                <span className="font-normal">{c.desiredTime}</span>
               </div>
             ))}
           </div>
@@ -233,15 +231,15 @@ export default function CarpoolTab({ retreat }: Props) {
       {/* 교사별 카풀 그룹 */}
       {filter === "전체" && byDriver.size > 0 && (
         <div className="mb-4">
-          <h4 className="text-sm font-semibold text-slate-600 mb-3">🚗 교사별 카풀 현황</h4>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <h4 className="text-sm font-semibold text-slate-600 mb-3">교사별 카풀 현황</h4>
+          <div className="metric-strip metric-strip--wide">
             {Array.from(byDriver.entries()).map(([driver, students]) => (
-              <div key={driver} className="card p-3">
+              <div key={driver}>
                 <div className="font-semibold text-slate-700 text-sm mb-1">{driver}</div>
                 <div className="text-xs text-slate-500 mb-2">{students[0]?.desiredTime}</div>
                 <div className="space-y-1">
                   {students.map(s => (
-                    <div key={s.id} className="flex items-center gap-1.5 text-xs">
+                    <div key={s.id} className="flex flex-wrap items-center gap-x-1.5 text-xs">
                       <span className="text-slate-700">{s.studentName}</span>
                       <span className="text-slate-400">{s.grade}학년 {s.class}반</span>
                       {s.location && <span className="text-slate-400">· {s.location}</span>}
@@ -257,8 +255,7 @@ export default function CarpoolTab({ retreat }: Props) {
       {/* 상세 테이블 */}
       <div className="card overflow-x-auto">
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">
-            <div className="text-3xl mb-2">🚗</div>
+          <div className="empty-note">
             <p>카풀 데이터가 없습니다.</p>
             <p className="text-sm mt-1">카풀 추가 버튼을 눌러 입력하세요.</p>
           </div>

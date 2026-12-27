@@ -312,7 +312,7 @@ export default function MealCountTab({ retreat }: Props) {
     }
   }
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div className="space-y-5">
@@ -354,9 +354,9 @@ export default function MealCountTab({ retreat }: Props) {
                 onChange={e => { setBase(p => ({ ...p, [key]: parseInt(e.target.value) || 0 })); setDirty(true); }} />
             </div>
           ))}
-          <div className="text-center pb-2">
-            <p className="text-xs text-slate-400">총원</p>
-            <p className="text-xl font-bold text-blue-600">{baseTotal}명</p>
+          <div>
+            <span className="metric-label">총원</span>
+            <strong className="metric-value">{baseTotal}<small>명</small></strong>
           </div>
         </div>
       </div>
@@ -381,10 +381,10 @@ export default function MealCountTab({ retreat }: Props) {
           </div>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          <input type="date" className="input text-xs py-1.5 w-40" value={newMeal.date}
+          <input type="date" className="input" style={{ width: 160 }} value={newMeal.date}
             aria-label="추가할 끼니 날짜"
             onChange={e => setNewMeal(p => ({ ...p, date: e.target.value }))} />
-          <select className="input text-xs py-1.5 w-24" value={newMeal.name} aria-label="추가할 끼니"
+          <select className="input" style={{ width: 96 }} value={newMeal.name} aria-label="추가할 끼니"
             onChange={e => setNewMeal(p => ({ ...p, name: e.target.value }))}>
             {["아침", "점심", "저녁"].map(n => <option key={n}>{n}</option>)}
           </select>
@@ -442,19 +442,18 @@ export default function MealCountTab({ retreat }: Props) {
                       </div>
                     )}
                     <div
-                      className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-2.5 py-1.5 text-xs ${
-                        a.skip ? "border-slate-100 bg-slate-50 opacity-60" : applied ? "border-emerald-100 bg-emerald-50/40" : "border-amber-200 bg-amber-50/40"
-                      }`}>
+                      className={`flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-slate-200 py-2 text-xs ${a.skip ? "opacity-60" : ""}`}>
                       <span className={`tag text-[length:var(--role-meta)] ${p.bu === "1부" ? "tag-green" : p.bu === "2부" ? "tag-purple" : "tag-blue"}`}>{p.bu}</span>
                       <span className="text-[length:var(--role-meta)] text-slate-400">
                         {p.role === "student" ? "학생" : p.role === "teacher" ? "교사" : "스탭"}
                       </span>
                       <span className="font-medium text-slate-700">{p.name}</span>
+                      {!applied && !a.skip && <span className="tag tag-yellow">끼니 미지정</span>}
                       <span className="text-slate-400">{p.affiliation}</span>
                       {p.detail && <span className="text-slate-400">· {p.detail}</span>}
                       <div className="ml-auto flex items-center gap-1.5">
                         {p.dayAttendance ? (
-                          <span className="rounded-md border border-violet-200 bg-violet-50 px-2 py-1 text-violet-700 whitespace-nowrap">
+                          <span className="tag tag-purple whitespace-nowrap">
                             {p.dayAttendance}일차 식사만 자동 포함
                           </span>
                         ) : (
@@ -515,7 +514,7 @@ export default function MealCountTab({ retreat }: Props) {
               return (
                 <div key={adj.id} className={`rounded-lg border p-3 ${isOrphan ? "border-amber-300 bg-amber-50/50" : "border-slate-200 bg-slate-50/50"}`}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${adj.type === "후발" ? "bg-sky-100 text-sky-700" : "bg-rose-100 text-rose-700"}`}>
+                    <span className={`tag ${adj.type === "후발" ? "tag-blue" : "tag-red"}`}>
                       {adj.type}
                     </span>
                     <input className="input text-xs py-1 flex-1 min-w-[120px]" placeholder='이름 (예: "금 저녁 후발")'
@@ -556,7 +555,7 @@ export default function MealCountTab({ retreat }: Props) {
           <button onClick={copySummary} disabled={mealRows.length === 0} className="btn-secondary text-xs px-3 py-1.5"><Copy aria-hidden="true" size={15} />텍스트 복사</button>
         </div>
         {mealRows.length === 0 ? (
-          <p className="p-8 text-center text-slate-400 text-sm">끼니 목록을 만들면 여기에 인원표가 표시됩니다.</p>
+          <p className="empty-note">끼니 목록을 만들면 여기에 인원표가 표시됩니다.</p>
         ) : (
           <table className="w-full text-sm">
             <thead>

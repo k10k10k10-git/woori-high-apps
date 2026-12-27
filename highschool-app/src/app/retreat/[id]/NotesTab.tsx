@@ -91,7 +91,7 @@ export default function NotesTab({ retreat }: Props) {
 
   const notesCount = Object.values(participants).filter(p => p.extra).length;
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div>
@@ -109,12 +109,10 @@ export default function NotesTab({ retreat }: Props) {
         </div>
         <input className="input" style={{ width: 160 }} placeholder="이름 검색" value={search}
           onChange={e => setSearch(e.target.value)} />
-        <div className="flex gap-1">
+        <div className="segment segment-fit">
           {["전체", "1부", "2부"].map(f => (
             <button key={f} onClick={() => setBuFilter(f)}
-              className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
-                buFilter === f ? "bg-sky-600 text-white border-sky-600" : "border-slate-200 text-slate-500 hover:bg-slate-50"
-              }`}>{f}</button>
+              aria-pressed={buFilter === f}>{f}</button>
           ))}
         </div>
         <button onClick={() => setShowAll(!showAll)}
@@ -139,7 +137,7 @@ export default function NotesTab({ retreat }: Props) {
                 {CATEGORIES.map(cat => (
                   <button key={cat} onClick={() => setEditCategory(cat)}
                     className={`py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-                      editCategory === cat ? "bg-blue-100 border-blue-400 text-blue-700" : "border-slate-200 text-slate-500"
+                      editCategory === cat ? "border-emerald-600 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-500"
                     }`}>
                     {cat}
                   </button>
@@ -181,7 +179,7 @@ export default function NotesTab({ retreat }: Props) {
       {/* List */}
       <div className="card overflow-x-auto">
         {displayList.length === 0 ? (
-          <div className="p-8 text-center text-slate-400">
+          <div className="empty-note">
             {showAll ? "참가자가 없습니다." : "특이사항이 있는 참가자가 없습니다."}
           </div>
         ) : (

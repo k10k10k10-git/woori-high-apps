@@ -33,7 +33,7 @@
 - 굵기는 400(`--role-regular`)과 600(`--role-strong`) 둘뿐이다.
 - 모서리는 표 칸 6, 누르는 것 8, 담는 것 12. 알약 모양은 배지·칩만 쓴다.
 - 가만히 있는 카드는 1px 옅은 선으로만 나눈다. 진한 선은 글을 적는 칸(대비 3:1 계약)에만, 그림자는 떠 있는 창에만 쓴다.
-- 여러 화면이 함께 쓰는 모양은 `panels.css`에 있다: 흰 면 `.panel`, 면 제목 `.panel-head`, 목록 줄 `.row-list`/`.row-item`, 요약 숫자 `.metric-strip`(면 하나를 세로 선으로 나눔), 접는 면 `.panel-details`, 둘에서 다섯 가지 고르기 `.segment`, 촘촘한 명단 줄 `.line-list`(두 줄로 나눌 때 `.line-grid`). 로그인 전 소개 화면은 `landing.css`, 사역 가이드는 `ministry-guide.css`가 맡는다. 새 스타일 파일을 만들면 `layout.tsx`와 `e2e/fixtures/new-staff/entry.tsx`에 같은 순서로 넣는다.
+- 여러 화면이 함께 쓰는 모양은 `panels.css`에 있다: 흰 면 `.panel`, 면 제목 `.panel-head`, 목록 줄 `.row-list`/`.row-item`, 요약 숫자 `.metric-strip`(면 하나를 세로 선으로 나눔), 접는 면 `.panel-details`, 둘에서 다섯 가지 고르기 `.segment`, 촘촘한 명단 줄 `.line-list`(두 줄로 나눌 때 `.line-grid`), 내용 너비 고르기 `.segment-fit`, 숫자 한 칸 `.metric-label`·`.metric-value`·`.metric-note`, 빈 화면 한 줄 `.empty-note`. 로그인 전 소개 화면은 `landing.css`, 사역 가이드는 `ministry-guide.css`가 맡는다. 새 스타일 파일을 만들면 `layout.tsx`와 `e2e/fixtures/new-staff/entry.tsx`에 같은 순서로 넣는다.
 - 보조 버튼은 선 없이 옅은 면이다. 채운 초록 버튼은 업무 한 단위에 하나만 둔다.
 
 ## 우리틴즈 디자인 시스템 (2026-12-27 전체 이식)

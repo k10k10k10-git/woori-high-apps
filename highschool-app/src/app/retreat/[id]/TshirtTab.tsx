@@ -219,7 +219,7 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
     }
   }
 
-  if (loading) return <div className="text-center text-slate-400 py-10">로딩 중...</div>;
+  if (loading) return <div className="empty-note">로딩 중...</div>;
 
   return (
     <div className="space-y-5 max-w-4xl">
@@ -241,21 +241,21 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
             disabled={importing}
             className="btn-secondary text-xs flex items-center gap-1.5"
           >
-            {importing ? "⏳ 불러오는 중..." : "🔄 시트에서 불러오기"}
+            {importing ? "불러오는 중..." : "시트에서 불러오기"}
           </button>
           <button
             onClick={exportXLSX}
             disabled={filtered.length === 0}
             className="btn-secondary text-xs"
           >
-            📥 엑셀 다운로드
+            엑셀 다운로드
           </button>
           <button
             onClick={exportJPG}
             disabled={filtered.length === 0}
             className="btn-secondary text-xs"
           >
-            🖼️ JPG
+            JPG
           </button>
         </div>
       </div>
@@ -273,39 +273,30 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
       )}
 
       {/* ── 집계 카드 ── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="panel panel-tallies">
         {/* 총계 */}
-        <div className="card px-4 py-3 sm:col-span-1 flex items-center gap-3">
-          <div>
-            <div className="text-2xl font-bold text-slate-800">{orders.length}<span className="text-base font-normal text-slate-400 ml-1">명</span></div>
-            <div className="text-xs text-slate-500">총 신청</div>
-          </div>
+        <div>
+          <h3>총 신청</h3>
+          <p className="metric-value">{orders.length}<small>명</small></p>
         </div>
         {/* 디자인별 */}
-        <div className="card px-4 py-3 sm:col-span-2">
-          <div className="text-xs font-semibold text-slate-500 mb-2">디자인별</div>
-          <div className="flex flex-wrap gap-2">
-            {TSHIRT_DESIGNS.map(d => {
-              const s = DESIGN_STYLE[d] ?? { bg: "bg-slate-50", text: "text-slate-600", border: "border-slate-200" };
-              return (
-                <div key={d} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${s.bg} ${s.border}`}>
-                  <span className={`text-sm font-bold ${s.text}`}>{d}</span>
-                  <span className={`text-lg font-extrabold ${s.text}`}>{designCounts[d]}</span>
-                  <span className={`text-xs ${s.text} opacity-70`}>명</span>
-                </div>
-              );
-            })}
+        <div>
+          <h3>디자인별</h3>
+          <div className="tally-row">
+            {TSHIRT_DESIGNS.map(d => (
+              <div key={d}>
+                <span>{d}</span><strong>{designCounts[d]}명</strong>
+              </div>
+            ))}
           </div>
         </div>
         {/* 사이즈별 */}
-        <div className="card px-4 py-3 col-span-2 sm:col-span-3">
-          <div className="text-xs font-semibold text-slate-500 mb-2">사이즈별</div>
-          <div className="flex flex-wrap gap-2">
+        <div>
+          <h3>사이즈별</h3>
+          <div className="tally-row">
             {TSHIRT_SIZES.map(s => (
-              <div key={s} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200">
-                <span className="text-xs font-semibold text-slate-600">{s}</span>
-                <span className="text-base font-bold text-slate-800 ml-1">{sizeCounts[s]}</span>
-                <span className="text-xs text-slate-400">명</span>
+              <div key={s}>
+                <span>{s}</span><strong>{sizeCounts[s]}명</strong>
               </div>
             ))}
           </div>
@@ -379,34 +370,19 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
 
       {/* ── 필터 + 추가 버튼 ── */}
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex min-w-0 flex-wrap gap-2">
           {/* 부 필터 */}
-          {["전체", "1부", "2부"].map(b => (
-            <button key={b} onClick={() => setBuFilter(b)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
-                buFilter === b ? "bg-slate-700 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}>
-              {b}
-            </button>
-          ))}
-          <span className="text-slate-300 mx-1">|</span>
+          <div className="segment segment-fit" role="group" aria-label="부 고르기">
+            {["전체", "1부", "2부"].map(b => (
+              <button key={b} onClick={() => setBuFilter(b)} aria-pressed={buFilter === b}>{b}</button>
+            ))}
+          </div>
           {/* 디자인 필터 */}
-          {["전체", ...TSHIRT_DESIGNS].map(d => {
-            const s = d !== "전체" ? (DESIGN_STYLE[d] ?? null) : null;
-            const isActive = designFilter === d;
-            return (
-              <button key={d} onClick={() => setDesignFilter(d)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors border ${
-                  isActive && s
-                    ? `${s.bg} ${s.text} ${s.border}`
-                    : isActive
-                    ? "bg-slate-700 text-white border-transparent"
-                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                }`}>
-                {d}
-              </button>
-            );
-          })}
+          <div className="segment segment-fit" role="group" aria-label="디자인 고르기">
+            {["전체", ...TSHIRT_DESIGNS].map(d => (
+              <button key={d} onClick={() => setDesignFilter(d)} aria-pressed={designFilter === d}>{d}</button>
+            ))}
+          </div>
         </div>
         {!showAdd && (
           <button onClick={() => setShowAdd(true)} className="btn-primary text-xs">
@@ -417,8 +393,7 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
 
       {/* ── 신청자 목록 ── */}
       {filtered.length === 0 ? (
-        <div className="card p-10 text-center text-slate-400">
-          <div className="text-4xl mb-3">👕</div>
+        <div className="card empty-note">
           <p className="font-medium">
             {orders.length === 0 ? "단체티 신청 데이터가 없습니다" : "필터 조건에 맞는 데이터가 없습니다"}
           </p>
@@ -458,8 +433,8 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
                       )}
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
-                        o.bu === "1부" ? "bg-green-100 text-green-700" : "bg-purple-100 text-purple-700"
+                      <span className={`tag ${
+                        o.bu === "1부" ? "tag-green" : "tag-purple"
                       }`}>{o.bu}</span>
                     </td>
                     <td className="px-4 py-2.5 text-slate-500 text-xs">
@@ -475,7 +450,7 @@ export default function TshirtTab({ retreat }: { retreat: Retreat }) {
                           {TSHIRT_DESIGNS.map(d => <option key={d} value={d}>{d}</option>)}
                         </select>
                       ) : (
-                        <span className={`text-xs px-2 py-0.5 rounded-full border font-medium ${ds.bg} ${ds.text} ${ds.border}`}>
+                        <span className={`tag ${ds.bg} ${ds.text} ${ds.border}`}>
                           {o.design}
                         </span>
                       )}
