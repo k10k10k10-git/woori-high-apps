@@ -27,15 +27,20 @@ it("동의한 신청을 최초 응답 순서로 기존 미리보기에 연결하
     "348714d2-ebfb-454c-b641-5f80ffe68fdd": { ...answer, name: "미동의", consent: false },
   });
   expect(rows.map(row => row.insuranceSealed)).toEqual([true, true, false]);
-  const source = participantsFromApplicationResponses(rows);
+  const formId = "348714d2-ebfb-454c-b641-5f80ffe68fda";
+  const source = participantsFromApplicationResponses(rows, formId);
   const plan = buildSheetSyncPlan(source, {}, {});
   expect(plan.summary).toMatchObject({ sourceCount: 2, nextCount: 1, duplicateGroupCount: 1 });
   expect(plan.participants.p_0).toEqual({
     name: "가상학생", gender: "여", bu: "2부", grade: 3, class: 4,
     registeredAt: "2026. 12. 25 오전 12:30:00", phone: null, pPhone: "010-0000-0001", studentId: null,
+    applicationResponse: { formId, responseId: "348714d2-ebfb-454c-b641-5f80ffe68fdf" },
   });
   expect(JSON.stringify(plan)).not.toMatch(/가상 응답의 비공개 메모|ciphertext|encryptedInsurance/);
   const saved = splitParticipants(plan.participants);
-  expect(saved.contacts.p_0).toEqual({ pPhone: "010-0000-0001" });
+  expect(saved.contacts.p_0).toEqual({ pPhone: "010-0000-0001", applicationResponse: plan.participants.p_0.applicationResponse });
   expect(saved.publicParticipants.p_0).not.toHaveProperty("pPhone");
+  expect(saved.publicParticipants.p_0).not.toHaveProperty("applicationResponse");
+  const legacy = { p_0: { ...saved.publicParticipants.p_0, pPhone: saved.contacts.p_0.pPhone } };
+  expect(buildSheetSyncPlan(source, {}, legacy).summary.changedCount).toBe(1);
 });

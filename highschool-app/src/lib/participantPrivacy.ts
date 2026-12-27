@@ -1,11 +1,12 @@
-import type { Participant } from "./types";
+import type { Participant, ParticipantResponseLink } from "./types";
 
 export type ParticipantContact = {
   phone?: string | null;
   pPhone?: string | null;
+  applicationResponse?: ParticipantResponseLink;
 };
 
-export type PublicParticipant = Omit<Participant, "phone" | "pPhone">;
+export type PublicParticipant = Omit<Participant, "phone" | "pPhone" | "applicationResponse" | "raw">;
 
 function meaningful(value: string | null | undefined): string | null {
   const normalized = value?.trim();
@@ -16,11 +17,16 @@ export function splitParticipant(participant: Participant): {
   publicValue: PublicParticipant;
   privateValue: ParticipantContact | null;
 } {
-  const { phone, pPhone, ...publicValue } = participant;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- 시트 원문은 중복 검토에서만 사용한다.
+  const { phone, pPhone, applicationResponse, raw, ...publicValue } = participant;
   const normalizedPhone = meaningful(phone);
   const normalizedParentPhone = meaningful(pPhone);
-  const privateValue = normalizedPhone || normalizedParentPhone
-    ? { ...(normalizedPhone ? { phone: normalizedPhone } : {}), ...(normalizedParentPhone ? { pPhone: normalizedParentPhone } : {}) }
+  const privateValue = normalizedPhone || normalizedParentPhone || applicationResponse
+    ? {
+      ...(normalizedPhone ? { phone: normalizedPhone } : {}),
+      ...(normalizedParentPhone ? { pPhone: normalizedParentPhone } : {}),
+      ...(applicationResponse ? { applicationResponse } : {}),
+    }
     : null;
   return { publicValue, privateValue };
 }
@@ -54,6 +60,7 @@ export function mergeParticipantContacts(
       ...participant,
       ...(contact.phone !== undefined ? { phone: contact.phone } : {}),
       ...(contact.pPhone !== undefined ? { pPhone: contact.pPhone } : {}),
+      ...(contact.applicationResponse ? { applicationResponse: contact.applicationResponse } : {}),
     }];
   }));
 }

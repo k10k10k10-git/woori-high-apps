@@ -39,6 +39,7 @@ export const applicationDraft = {
 };
 
 export type ApplicationDraft = typeof applicationDraft;
+export type ApplicationStudentDetails = Pick<ApplicationDraft, "name" | "gender" | "part" | "grade" | "classNo" | "studentPhone" | "guardianPhone">;
 export type ApplicationField = keyof ApplicationDraft;
 export type ApplicationErrors = Partial<Record<ApplicationField, string>>;
 export type RetreatApplicationRecord = ApplicationDraft & {
@@ -69,14 +70,20 @@ export function formatApplicationMobileInput(value: string) {
 export function normalizeApplication(draft: ApplicationDraft): ApplicationDraft {
   return {
     ...draft,
-    name: draft.name.trim(),
-    studentPhone: normalizeMobile(draft.studentPhone),
-    guardianPhone: normalizeMobile(draft.guardianPhone),
+    ...normalizeApplicationStudent(draft),
     notes: draft.notes.trim(),
   };
 }
 
-export function validateApplication(draft: ApplicationDraft): ApplicationErrors {
+export function normalizeApplicationStudent({ name, gender, part, grade, classNo, studentPhone, guardianPhone }: ApplicationStudentDetails): ApplicationStudentDetails {
+  return {
+    name: name.trim(), gender, part, grade, classNo,
+    studentPhone: normalizeMobile(studentPhone),
+    guardianPhone: normalizeMobile(guardianPhone),
+  };
+}
+
+export function validateApplicationStudent(draft: ApplicationStudentDetails, classes?: readonly string[]): ApplicationErrors {
   const errors: ApplicationErrors = {};
   const mobile = /^010-\d{4}-\d{4}$/;
   if (!draft.name || draft.name.length > 40 || !/^[\p{L}\p{M} .·'’-]+$/u.test(draft.name) || !/\p{L}/u.test(draft.name)) {
@@ -85,9 +92,16 @@ export function validateApplication(draft: ApplicationDraft): ApplicationErrors 
   if (!GENDERS.some((value) => draft.gender === value)) errors.gender = "성별을 선택해 주세요.";
   if (!PARTS.some((value) => draft.part === value)) errors.part = "부서를 선택해 주세요.";
   if (!GRADES.some((value) => draft.grade === value)) errors.grade = "학년을 선택해 주세요.";
-  if (!retreatClassOptions(draft.part, draft.grade).includes(draft.classNo)) errors.classNo = "소속 반을 선택해 주세요.";
+  if (classes ? !classes.includes(draft.classNo) : !/^[1-9]\d?$/.test(draft.classNo)) {
+    errors.classNo = classes ? "소속 반을 선택해 주세요." : "소속 반을 입력해 주세요.";
+  }
   if (draft.studentPhone !== "없음" && !mobile.test(draft.studentPhone)) errors.studentPhone = "학생 연락처를 입력하거나 ‘학생 휴대전화 없음’을 선택해 주세요.";
   if (!mobile.test(draft.guardianPhone)) errors.guardianPhone = "보호자 연락처를 010-0000-0000 형식으로 입력해 주세요.";
+  return errors;
+}
+
+export function validateApplication(draft: ApplicationDraft): ApplicationErrors {
+  const errors = validateApplicationStudent(draft, retreatClassOptions(draft.part, draft.grade));
   if (!DECISIONS.some((value) => draft.insurance === value)) errors.insurance = "여행자보험 신청 여부를 선택해 주세요.";
   if (draft.notes.length > NOTES_MAX_LENGTH || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(draft.notes)) errors.notes = "기타 사항을 500자 이내로 입력해 주세요.";
   if (/\d{6}[\s‐‑–—-]*\d{7}/.test(draft.notes.normalize("NFKC"))) errors.notes = "기타 사항에서 주민등록번호를 지워 주세요.";

@@ -66,6 +66,7 @@ function comparable(participant: Participant): string {
     phone: participant.phone ?? null,
     pPhone: participant.pPhone ?? null,
     extra: participant.extra ?? null,
+    applicationResponse: participant.applicationResponse ?? null,
   });
 }
 

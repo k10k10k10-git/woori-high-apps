@@ -50,7 +50,7 @@ const registeredAtFormat = new Intl.DateTimeFormat("ko-KR", {
 });
 const mobile = /^010-\d{4}-\d{4}$/;
 
-export function participantsFromApplicationResponses(rows: ApplicationResponse[]): Participant[] {
+export function participantsFromApplicationResponses(rows: ApplicationResponse[], formId?: string): Participant[] {
   return rows.filter(row => row.consent === true && row.name.trim() && /^[12]$/.test(row.part)
     && /^[123]$/.test(row.grade) && /^\d{1,2}$/.test(row.classNo))
     .sort((a, b) => a.submittedAt - b.submittedAt || a.id.localeCompare(b.id))
@@ -66,6 +66,7 @@ export function participantsFromApplicationResponses(rows: ApplicationResponse[]
         registeredAt: registeredAtFormat.format(row.submittedAt).replace(/\.\s+(오전|오후)/, " $1"),
         phone,
         pPhone,
+        ...(formId ? { applicationResponse: { formId, responseId: row.id } } : {}),
         raw: [
           { h: "학생 연락처", v: phone ?? "없음" },
           { h: "보호자 연락처", v: pPhone ?? "" },
