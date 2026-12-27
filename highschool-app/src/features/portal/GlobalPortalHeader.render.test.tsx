@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 async function openMyPage() {
-  fireEvent.click(screen.getByRole("button", { name: "마이페이지" }));
+  fireEvent.click(screen.getByRole("button", { name: /마이페이지$/ }));
   return screen.findByRole("dialog", { name: "마이페이지" });
 }
 

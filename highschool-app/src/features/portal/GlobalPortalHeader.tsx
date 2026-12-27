@@ -256,12 +256,12 @@ export default function GlobalPortalHeader() {
           <div className="portal-header-tools">
             <div className="portal-account-row portal-account-row--desktop">
               <ViewModeToggle />
-              <ThemeToggle showLabel />
+              <ThemeToggle />
               <button onClick={() => openMyPage()} className="portal-compact-action portal-compact-action--account">
-                <UserCircle aria-hidden="true" size={16} />
-                <span>마이페이지</span>
+                <UserCircle aria-hidden="true" size={18} />
+                <span className="portal-account-name">{user.displayName || user.email}</span>{" "}
+                <span className="portal-account-hint">마이페이지</span>
               </button>
-              <span className="portal-account-name hidden md:inline">{user.displayName || user.email}</span>
               <button onClick={() => void signOut()} className="portal-compact-action portal-compact-action--quiet" aria-label="로그아웃">
                 <SignOut aria-hidden="true" className="sm:hidden" size={16} /><span className="hidden sm:inline">로그아웃</span>
               </button>

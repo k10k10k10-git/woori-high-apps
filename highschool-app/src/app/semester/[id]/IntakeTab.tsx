@@ -290,7 +290,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
             aria-controls="intake-applied-list"
             onClick={() => setRosterCollapsed((value) => !value)}
           >
-            {rosterCollapsed ? "펼치기 ▼" : "접기 ▲"}
+            {rosterCollapsed ? "펼치기" : "접기"} <span className="caret" data-open={!rosterCollapsed} aria-hidden="true" />
           </button>
         </div>
         {/* 접기 상태는 조건부 렌더로 처리한다 - hidden 속성은 .grid(display:grid)에 밀려 안 먹는다. */}
@@ -317,7 +317,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
                   onClick={() => setStaffCollapsed((value) => !value)}
                 >
                   교사·스탭 <span className="font-normal text-slate-400">{appliedStaff.length}명</span>
-                  <span className="text-xs font-normal text-slate-400">{staffCollapsed ? "펼치기 ▼" : "접기 ▲"}</span>
+                  <span className="text-xs font-normal text-slate-400">{staffCollapsed ? "펼치기" : "접기"} <span className="caret" data-open={!staffCollapsed} aria-hidden="true" /></span>
                 </button>
                 <div id="intake-staff-list">
                   {!staffCollapsed && (

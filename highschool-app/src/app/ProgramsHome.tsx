@@ -79,7 +79,7 @@ function ProgramsWorkspace() {
   </main>;
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div>
       <VacationHome mode="program" roles={roles} retreats={retreats} selectedId={selectedId} periods={periods} onSelect={setSelectedId} loadError={periodError ? "수련회 일정을 확인하지 못했습니다. 다시 불러오기를 눌러 주세요." : null} onRetry={retryPrograms} />
     </div>
   );

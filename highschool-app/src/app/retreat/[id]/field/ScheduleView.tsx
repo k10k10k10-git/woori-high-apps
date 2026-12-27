@@ -118,7 +118,7 @@ export default function ScheduleView({ retreatId, schedule, staff, posts, segmen
             aria-expanded={addingDetails}
             className="mt-2 min-h-9 text-xs font-semibold text-emerald-600"
           >
-            {addingDetails ? "내용·담당·특이사항 접기 ▲" : "내용·담당·특이사항 함께 입력 ▼"}
+            {addingDetails ? "내용·담당·특이사항 접기" : "내용·담당·특이사항 함께 입력"} <span className="caret" data-open={addingDetails} aria-hidden="true" />
           </button>
           {addingDetails && (
             <div className="mt-2 grid gap-2.5 md:grid-cols-2">

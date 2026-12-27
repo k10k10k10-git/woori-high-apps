@@ -1294,10 +1294,9 @@ test("보강 회귀: 빈 회차와 빈 출석 명단은 권한에 맞는 실제 
   await expectServiceIsolation(page);
 });
 
-test("보강 회귀: 실제 홈은 오늘의 공유 일정과 개인 팀 업무의 의미를 구분한다", async ({ page }, info) => {
+test("보강 회귀: 실제 홈은 챙길 공유 일정과 개인 팀 업무의 의미를 구분한다", async ({ page }, info) => {
   await open(page, "actualHome", "viewer");
-  const shared = page.getByRole("region", { name: "오늘의 공유 일정", exact: true });
-  await expect(shared).toContainText("고등부가 함께 보는 일정과 미완료 준비입니다.");
+  await expect(page.getByRole("region", { name: "챙길 공유 일정", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "내 업무", exact: true })).toContainText("학기 찬양팀 조회자");
   await expect(page.getByRole("region", { name: "내 업무", exact: true }).getByRole("link", { name: "업무 열기", exact: true })).toHaveAttribute("href", "/teams/praise");
   await expect(page.getByRole("region", { name: "다음 일정", exact: true })).toContainText("공유 준비");

@@ -90,7 +90,7 @@ function LibraryForUser({ roles, teamMemberships, onRetry }: { roles: MinistryRo
   return <main className="team-first-page">
     <header className="team-first-page-header"><div><h1>자료</h1><p>사이트 사용법, 고등부 사역 가이드와 학기 자료를 여기서 찾습니다.</p></div></header>
 
-    <div className="panel line-list">
+    <div className={`panel line-list ${styles.entries}`}>
       <section className={styles.entry} aria-labelledby="library-help-heading">
         <MagnifyingGlass size={22} aria-hidden="true" /><div><h2 id="library-help-heading">사이트 사용법</h2><p>출결 입력, 담당 조, 접속·권한 문제를 업무별로 찾아봅니다.</p></div>
         <Link href="/library/help">사용법 찾기 <ArrowRight size={16} aria-hidden="true" /></Link>

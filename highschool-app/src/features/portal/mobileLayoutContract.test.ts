@@ -76,7 +76,7 @@ describe("모바일 운영 화면 계약", () => {
 
   it("헤더는 마이페이지를 단일 진입점으로 사용한다", () => {
     const header = source("src/features/portal/GlobalPortalHeader.tsx");
-    expect(header).toContain("<span>마이페이지</span>");
+    expect(header).toContain("<span className=\"portal-account-hint\">마이페이지</span>");
     expect(header).not.toContain("teamOpen");
   });
 

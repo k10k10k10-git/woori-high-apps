@@ -368,10 +368,11 @@ export default function BrainstormPanel({ authorName }: Props) {
                 {/* ── 댓글 ── */}
                 <div style={{ borderTop: `1px solid ${c.border}` }}>
                   <button
+                    aria-expanded={commentsOpen}
                     onClick={() => { setOpenCommentsId(commentsOpen ? null : note.id); setCommentDraft(""); }}
                     className="w-full text-left px-3 py-1.5 text-[length:var(--role-meta)] text-slate-500 hover:text-slate-700"
                   >
-                    💬 댓글 {comments.length > 0 ? comments.length : ""} {commentsOpen ? "▾" : "▸"}
+                    💬 댓글 {comments.length > 0 ? comments.length : ""} <span className="caret" data-open={commentsOpen} aria-hidden="true" />
                   </button>
                   {commentsOpen && (
                     <div className="px-3 pb-2.5">
