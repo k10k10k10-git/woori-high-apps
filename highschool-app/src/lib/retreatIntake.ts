@@ -1,5 +1,6 @@
 import { GRADES, PARTS } from "@/features/retreatApplication/application";
 import { isApplicationId } from "@/features/retreatApplication/forms";
+import { readInsuranceCiphertext } from "@/features/retreatApplication/insuranceCrypto";
 import { normalizeName, stripSuffix } from "./studentMatcher";
 import type { Student } from "./types";
 
@@ -10,8 +11,15 @@ export type RetreatIntakeRow = {
   responseId: string;
   formTitle: string;
   identity: RetreatIntakeIdentity;
+  originalIdentity: RetreatIntakeIdentity;
   gender: string;
   guardianPhone: string;
+  originalGuardianPhone: string;
+  guardianPhoneCorrected?: true;
+  insurance: string;
+  insuranceSealed: boolean;
+  notes: string;
+  consent: boolean;
   submittedAt: number;
   participantId?: string;
   studentId?: string;
@@ -42,11 +50,20 @@ function mobile(value: unknown) {
   return parts ? `010-${parts[1]}-${parts[2]}` : "";
 }
 
+function reportedPhone(value: unknown) {
+  return text(value) === "없음" ? "없음" : mobile(value);
+}
+
+export function normalizeRetreatIntakeGuardianPhone(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return value.trim() ? mobile(value) || null : "";
+}
+
 export function normalizeRetreatIntakeIdentity(value: unknown): RetreatIntakeIdentity | null {
   const raw = record(value);
   if (typeof raw.name !== "string" || typeof raw.phone !== "string") return null;
   const name = raw.name.trim().normalize("NFC");
-  const phone = raw.phone.trim() === "없음" ? "없음" : mobile(raw.phone);
+  const phone = reportedPhone(raw.phone);
   const part = text(raw.part);
   const grade = text(raw.grade);
   const classInput = text(raw.classNo).normalize("NFKC");
@@ -70,19 +87,28 @@ export function readRetreatIntakeRows(forms: unknown, responses: unknown): Retre
       const submittedAt = response.submittedAt;
       if (!isApplicationId(responseId) || !text(response.name)
         || typeof submittedAt !== "number" || !Number.isFinite(new Date(submittedAt).getTime())) continue;
-      const identity = normalizeRetreatIntakeIdentity(response.rosterIdentity) ?? {
+      const originalIdentity = {
         name: text(response.name).normalize("NFC"),
-        phone: text(response.studentPhone) === "없음" ? "없음" : mobile(response.studentPhone),
+        phone: reportedPhone(response.studentPhone),
         part: text(response.part),
         grade: text(response.grade),
         classNo: text(response.classNo),
       };
+      const correction = record(response.rosterIdentity);
+      const identity = normalizeRetreatIntakeIdentity(correction) ?? originalIdentity;
+      const originalGuardianPhone = normalizeRetreatIntakeGuardianPhone(response.guardianPhone) ?? "";
+      const correctedGuardianPhone = normalizeRetreatIntakeGuardianPhone(correction.guardianPhone);
+      const consent = response.consent === true;
+      const insuranceSealed = response.insurance === "yes" && consent
+        && Number.isFinite(record(response.encryptedInsurance).consentedAt) && !!readInsuranceCiphertext(response.encryptedInsurance);
       const link = record(response.rosterLink);
       const participantId = text(link.participantId);
       const studentId = text(link.studentId);
       rows.push({
-        formId, responseId, formTitle, identity, submittedAt,
-        gender: text(response.gender), guardianPhone: mobile(response.guardianPhone),
+        formId, responseId, formTitle, identity, originalIdentity, submittedAt,
+        gender: text(response.gender), guardianPhone: correctedGuardianPhone ?? originalGuardianPhone, originalGuardianPhone,
+        ...(correctedGuardianPhone !== null ? { guardianPhoneCorrected: true } : {}),
+        insurance: text(response.insurance), insuranceSealed, notes: text(response.notes), consent,
         ...(participantId ? { participantId } : {}),
         ...(studentId ? { studentId } : {}),
         ...(link.pending === true ? { linkPending: true } : {}),
@@ -97,6 +123,22 @@ function comparableName(value: string) {
   return stripSuffix(normalizeName(value.normalize("NFC")));
 }
 
+export function retreatIntakeDifferences(identity: RetreatIntakeIdentity, student: Student) {
+  const differences: Array<"이름" | "소속 반" | "학생 전화번호"> = [];
+  const name = comparableName(identity.name);
+  const rosterName = comparableName(text(student.name));
+  if (name && rosterName && name !== rosterName) differences.push("이름");
+
+  const affiliation = [[identity.part, student.buNum], [identity.grade, student.grade], [identity.classNo, student.class]] as const;
+  if (affiliation.some(([submitted, roster]) => /^\d+$/.test(submitted) && Number(submitted) > 0
+    && typeof roster === "number" && Number.isInteger(roster) && roster > 0 && Number(submitted) !== roster)) differences.push("소속 반");
+
+  const phone = reportedPhone(identity.phone);
+  const rosterPhone = reportedPhone(student.phone);
+  if (phone && rosterPhone && phone !== rosterPhone) differences.push("학생 전화번호");
+  return differences;
+}
+
 export function matchRetreatIntake(identity: RetreatIntakeIdentity, students: Record<string, Student>) {
   const name = comparableName(identity.name);
   const phone = mobile(identity.phone);
@@ -109,6 +151,7 @@ export function matchRetreatIntake(identity: RetreatIntakeIdentity, students: Re
     return [{ student, samePhone, score: Number(sameName) + Number(samePhone) + Number(sameClass) }];
   }).sort((a, b) => b.score - a.score || Number(b.samePhone) - Number(a.samePhone) || a.student.name.localeCompare(b.student.name, "ko")
     || a.student.id.localeCompare(b.student.id));
-  const exact = candidates.filter(({ score }) => score === 3);
-  return { student: exact.length === 1 ? exact[0].student : null, candidates: candidates.map(candidate => candidate.student) };
+  const best = candidates[0];
+  const comparison = best && best.score >= 2 && candidates[1]?.score !== best.score ? best.student : null;
+  return { student: best?.score === 3 ? comparison : null, candidates: candidates.map(candidate => candidate.student), comparison };
 }

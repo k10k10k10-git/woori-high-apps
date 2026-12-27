@@ -3,7 +3,7 @@ import { formResponsesPath, isApplicationId, isRetreatId, retreatFormPath } from
 import { db } from "@/lib/firebase";
 import { paths } from "@/lib/paths";
 import {
-  normalizeRetreatIntakeIdentity, readRetreatIntakeRows,
+  normalizeRetreatIntakeGuardianPhone, normalizeRetreatIntakeIdentity, readRetreatIntakeRows,
   type RetreatIntakeIdentity, type RetreatIntakeRow,
 } from "@/lib/retreatIntake";
 import { get, ref } from "@/lib/rtdb";
@@ -23,19 +23,28 @@ async function getResponseContext(retreatId: string, base: RetreatIntakeRow) {
   const responsePath = `${formResponsesPath(retreatId, formId)}/${responseId}`;
   function read(current: unknown) {
     const [row] = readRetreatIntakeRows({ [formId]: form }, { [formId]: { [responseId]: current } });
-    return row && sameIdentity(row.identity, base.identity) ? row : null;
+    return row && sameIdentity(row.identity, base.identity) && row.guardianPhone === base.guardianPhone
+      && row.guardianPhoneCorrected === base.guardianPhoneCorrected ? row : null;
   }
   return { responsePath, read };
 }
 
 export async function saveRetreatIntakeIdentity(
-  retreatId: string, base: RetreatIntakeRow, identity: RetreatIntakeIdentity,
+  retreatId: string, base: RetreatIntakeRow, identity: RetreatIntakeIdentity, guardianPhone: string,
 ): Promise<void> {
   const normalized = normalizeRetreatIntakeIdentity(identity);
   if (!normalized) throw new Error("이름, 반, 학생 본인 전화번호를 확인해 주세요.");
+  const guardian = normalizeRetreatIntakeGuardianPhone(guardianPhone);
+  if (guardian === null) throw new Error("보호자 전화번호를 확인해 주세요.");
   const { responsePath, read } = await getResponseContext(retreatId, base);
-  const result = await auditedRunTransaction(ref(db, responsePath), (current) =>
-    read(current) ? { ...current, rosterIdentity: normalized } : undefined, { applyLocally: false });
+  const result = await auditedRunTransaction(ref(db, responsePath), (current) => {
+    const row = read(current);
+    if (!row) return undefined;
+    const keepCorrection = row.guardianPhoneCorrected && guardian === row.guardianPhone;
+    const rosterIdentity = keepCorrection || guardian !== row.originalGuardianPhone
+      ? { ...normalized, guardianPhone: guardian } : normalized;
+    return { ...current, rosterIdentity };
+  }, { applyLocally: false });
   if (!result.committed) throw new Error(changed);
 }
 
@@ -85,8 +94,8 @@ export async function linkRetreatIntake(retreatId: string, base: RetreatIntakeRo
       [`${contactPath}/phone`]: row.identity.phone === "없음" ? null : row.identity.phone,
       ...(existing?.phone != null ? { [`${participantPath}/phone`]: null } : {}),
     } : {}),
-    ...(row.guardianPhone ? {
-      [`${contactPath}/pPhone`]: row.guardianPhone,
+    ...(row.guardianPhone || row.guardianPhoneCorrected ? {
+      [`${contactPath}/pPhone`]: row.guardianPhone || null,
       ...(existing?.pPhone != null ? { [`${participantPath}/pPhone`]: null } : {}),
     } : {}),
     [`${responsePath}/rosterLink`]: { participantId, studentId: student.id },
