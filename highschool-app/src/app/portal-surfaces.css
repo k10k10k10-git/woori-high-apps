@@ -95,40 +95,7 @@
 /* 세 화면이 같은 마크업을 쓰도록 공용 컴포넌트 RetreatAreaNav 하나만 이 규칙을 쓴다. */
 .retreat-area-nav { display: flex; min-width: 0; flex: 0 1 auto; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .retreat-area-nav::-webkit-scrollbar { display: none; }
-.retreat-area-nav button {
-  position: relative;
-  display: inline-flex; min-height: 40px; flex: 0 0 auto; align-items: center; gap: 6px;
-  border-radius: var(--role-radius-control); padding: 0 11px;
-  color: var(--color-on-dark-muted); font-size: var(--role-meta); font-weight: var(--role-strong); white-space: nowrap;
-  transition: color var(--duration-fast), background var(--duration-fast);
-}
-.retreat-area-nav button:hover { background: rgba(255,255,255,.07); color: var(--color-on-dark-primary); }
-.retreat-area-nav button[aria-current="page"] { background: rgba(255,255,255,.1); color: var(--color-on-dark-primary); }
-.retreat-area-nav button[aria-current="page"] svg { color: var(--color-on-dark-accent); }
 
-@media (max-width: 720px) {
-  /* 제목 줄이 좁아지므로 라벨을 접고 아이콘만 남긴다 — 이름은 aria-label이 들고 있다. */
-  .retreat-area-nav button { min-width: 40px; justify-content: center; padding: 0 9px; }
-  .retreat-area-nav button span { display: none; }
-}
-
-/* ── 통합 홈 도메인 카드 ─────────────────────────────────
-   2026-09-02: globals.css 본문과 "2026 Preserve redesign" 지층 두 곳에 흩어져
-   있던 .home-domain-card 규칙을 한 곳으로 접었다. 칩·화살표·사역 바로가기의
-   색은 화면(TSX)의 임의값이 아니라 여기서 --domain-* 토큰으로 정한다 —
-   그래야 다크가 토큰 재정의만으로 따라오고 !important 덮어쓰기가 필요 없다. */
-
-/* 칩·화살표의 색은 화면(TSX)이 아니라 여기서 정한다.
-   .group은 카드 Link에 붙어 있어 Tailwind의 group-hover와 같은 효과를 CSS로 낸다. */
-
-/* 화살표는 평소 중립면이었다가 카드 hover에서 도메인 색을 입는다(기존 동작 유지). */
-
-/* 사역 바로가기 — 라이트는 도메인 색면, 다크는 단일 표면 + 도메인 글자색. */
-
-/* ── 마이페이지(역할별 요약) ─────────────────────────────
-   2026-09-02: globals.css의 "2026 Preserve redesign" 지층 안에 들어 있던
-   블록. 다른 규칙을 덮어쓰는 게 아니라 이 화면에만 있는 컴포넌트의 유일한
-   정의였으므로, 지층이 아니라 표면 파일이 제 자리다. */
 /* 역할별 마이페이지는 새 저장 화면이 아니라 기존 운영 데이터를 읽는 조밀한 요약 화면이다. */
 .mypage-connection {
   display: inline-flex; align-items: center; gap: 7px; min-height: 32px; border: 1px solid var(--color-border);
@@ -257,11 +224,3 @@ a.mypage-row:hover { background: var(--color-surface-hover); }
 .workspace-header :where(h1, h2, .text-white:not([class*="bg-"])) { color: var(--color-text-primary); }
 .workspace-header :where(.text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500) { color: var(--color-text-muted); }
 .team-member-search { width: min(100%, 280px); }
-.team-member-card { display: grid; align-items: end; grid-template-columns: minmax(220px, 1fr) minmax(360px, .8fr); gap: 16px; }
-.team-member-card .team-member-roles { margin-top: 0; }
-.admin-mypage-dialog { border-radius: var(--role-radius-box); }
-.admin-mypage-header { padding-top: 20px; }
-.admin-mypage-content > div { border: 0; border-radius: 0; box-shadow: none; }
-.admin-mypage-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-.admin-mypage-tabs::-webkit-scrollbar { display: none; }
-.admin-mypage-tabs > button { flex: 0 0 auto; white-space: nowrap; }

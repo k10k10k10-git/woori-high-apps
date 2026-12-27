@@ -20,7 +20,7 @@
 
 .landing-hero { padding: 72px 0; background: var(--color-surface); }
 .landing-hero-inner { display: grid; width: min(calc(100% - var(--page-gutter) * 2), 1200px); margin-inline: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 56px; }
-.landing-hero h1 { font-size: clamp(32px, 3.8vw, 48px); font-weight: var(--role-strong); line-height: 1.25; letter-spacing: -.02em; word-break: keep-all; }
+.landing-hero h1 { font-size: clamp(32px, 3.8vw, 48px); font-weight: var(--role-strong); line-height: 1.25;word-break: keep-all; }
 .landing-hero h1 em { color: var(--color-primary); font-style: normal; }
 .landing-hero-description { max-width: 520px; margin-top: 16px; color: var(--color-text-secondary); font-size: var(--role-card); line-height: 1.6; word-break: keep-all; }
 .landing-hero-actions { display: flex; margin-top: 28px; align-items: flex-start; gap: 8px; }
@@ -42,7 +42,7 @@
 
 .landing-section { width: min(calc(100% - var(--page-gutter) * 2), 1200px); margin-inline: auto; padding-block: 72px 0; }
 .landing-section-heading { max-width: 720px; }
-.landing-section-heading h2, .landing-story h2, .landing-action h2 { font-size: var(--role-page); font-weight: var(--role-strong); line-height: 1.35; letter-spacing: -.01em; word-break: keep-all; }
+.landing-section-heading h2, .landing-story h2, .landing-action h2 { font-size: var(--role-page); font-weight: var(--role-strong); line-height: 1.35;word-break: keep-all; }
 .landing-section-heading > p { margin-top: 8px; color: var(--color-text-secondary); font-size: var(--role-body); line-height: 1.6; }
 .landing-kicker { color: var(--color-primary); font-size: var(--role-meta); font-weight: var(--role-strong); }
 

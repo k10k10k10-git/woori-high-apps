@@ -55,9 +55,6 @@
 [data-theme="dark"] :where(.hover\:bg-white:hover, .hover\:bg-slate-50:hover, .hover\:bg-slate-100:hover) {
   background-color: var(--color-surface-strong) !important;
 }
-/* 홈 도메인 칩·화살표와 사역 바로가기의 다크는 --domain-* 토큰 재정의로 따라온다
-   (globals.css). 예전에는 화면의 임의값 유틸리티를 이겨야 해서 !important 5개가
-   여기 있었다 — 2026-09-02에 임의값을 걷어내면서 함께 제거했다. */
 [data-theme="dark"] .mypage-connection.is-online { border-color: var(--tone-accent-line); background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
 [data-theme="dark"] .mypage-connection.is-offline { border-color: var(--tone-danger-line); background: var(--tone-danger-soft); color: var(--tone-danger-ink); }
 [data-theme="dark"] .mypage-day--today,

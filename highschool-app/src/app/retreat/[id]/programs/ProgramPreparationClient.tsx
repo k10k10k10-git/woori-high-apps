@@ -483,7 +483,7 @@ function ProgramPreparationWorkspace() {
           </button>
           {workspace === "programs" && selectedProgram && <label className="program-current-selector">
             <span>준비할 프로그램</span>
-            <select aria-label="준비할 프로그램" value={selectedProgram.id} disabled={busy || saving}
+            <select className="form-control" aria-label="준비할 프로그램" value={selectedProgram.id} disabled={busy || saving}
               onChange={(event) => {
                 const id = event.target.value;
                 discardGuard.requestAction("다른 프로그램으로 이동", () => goToProgram(id));
@@ -493,7 +493,7 @@ function ProgramPreparationWorkspace() {
           </label>}
           <label className="program-collection-selector">
             <span>이 수련회 전체 도구</span>
-            <select value={workspace} onChange={(event) => selectWorkspace(event.target.value as ProgramWorkspaceSectionKey)} aria-label="수련회 프로그램 준비 메뉴">
+            <select className="form-control" value={workspace} onChange={(event) => selectWorkspace(event.target.value as ProgramWorkspaceSectionKey)} aria-label="수련회 프로그램 준비 메뉴">
               {PROGRAM_WORKSPACE_SECTIONS.map((entry) => <option key={entry.key} value={entry.key}>{entry.key === "programs" ? "프로그램별 준비" : entry.label}</option>)}
             </select>
           </label>
@@ -568,7 +568,7 @@ function ProgramPreparationWorkspace() {
                         </button>
                       ))}
                     </div>
-                    <label className="program-mobile-section-nav"><span>{selectedProgram.title} 편집 항목</span><select value={section} onChange={(event) => selectSection(event.target.value as ProgramSectionKey)}>{PROGRAM_SECTIONS.map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</select></label>
+                    <label className="program-mobile-section-nav"><span>{selectedProgram.title} 편집 항목</span><select className="form-control" value={section} onChange={(event) => selectSection(event.target.value as ProgramSectionKey)}>{PROGRAM_SECTIONS.map((entry) => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</select></label>
                   </div>
                 }
                 program={selectedProgram}

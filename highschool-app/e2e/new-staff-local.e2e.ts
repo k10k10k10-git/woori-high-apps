@@ -103,10 +103,19 @@ for (const theme of ["light", "dark"]) {
       const selected = page.locator("#program-tab-overview");
       const unselected = page.locator("#program-tab-posts");
       await expect(selected).toHaveAttribute("aria-selected", "true");
-      const colors = await selected.evaluate((element) => { const style = getComputedStyle(element); return { text: style.color, background: style.backgroundColor }; });
-      const unselectedBackground = await unselected.evaluate((element) => getComputedStyle(element).backgroundColor);
+      // 밑줄 탭은 배경이 투명하다. 글자와 밑줄을 실제로 비치는 가장 가까운 불투명 표면과 비교한다.
+      const readTab = (tab: typeof selected) => tab.evaluate((element) => {
+        let surface: Element | null = element;
+        while (surface && /^(transparent|rgba\(.*, 0\))$/.test(getComputedStyle(surface).backgroundColor)) surface = surface.parentElement;
+        const style = getComputedStyle(element);
+        return { text: style.color, line: style.borderBottomColor, lineWidth: parseFloat(style.borderBottomWidth), background: getComputedStyle(surface ?? document.body).backgroundColor };
+      });
+      const colors = await readTab(selected), others = await readTab(unselected);
       expect(contrastRatio(colors.text, colors.background), JSON.stringify(colors)).toBeGreaterThanOrEqual(4.5);
-      expect(colors.background).not.toBe(unselectedBackground);
+      expect(contrastRatio(others.text, others.background), JSON.stringify(others)).toBeGreaterThanOrEqual(4.5);
+      expect(colors.lineWidth).toBeGreaterThanOrEqual(2);
+      expect(contrastRatio(colors.line, colors.background), JSON.stringify(colors)).toBeGreaterThanOrEqual(3);
+      expect(others.line).toBe("rgba(0, 0, 0, 0)");
     }
     await expect(page.locator(".program-start-guide, .program-section-hint, .program-workspace-note")).toHaveCount(0);
     const width = page.viewportSize()?.width ?? 1280;

@@ -89,11 +89,11 @@ function AttendanceBookContent({ year, onRetry }: { year: number; onRetry: () =>
       {bridge.notices.length > 0 && <div className="mb-3 rounded-lg bg-blue-100 p-3 text-sm text-blue-900" role="status">{bridge.notices.map((line) => <p key={line}>{line}</p>)}</div>}
       <div className="sunday-attendance-toolbar">
         <div className="sunday-attendance-filters">
-          <div className="sunday-attendance-segment" role="group" aria-label="출석부 보기">
+          <div className="segment segment-fit" role="group" aria-label="출석부 보기">
             <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>주일별 보기</button>
             <button type="button" aria-pressed={view === "history"} onClick={() => setView("history")}>누적표</button>
           </div>
-          <div className="sunday-attendance-segment" role="group" aria-label="부 선택">
+          <div className="segment segment-fit" role="group" aria-label="부 선택">
             <button type="button" aria-pressed={part === 1} onClick={() => { setPart(1); setPickedClassKey(""); }}>1부</button>
             <button type="button" aria-pressed={part === 2} onClick={() => { setPart(2); setPickedClassKey(""); }}>2부</button>
           </div>

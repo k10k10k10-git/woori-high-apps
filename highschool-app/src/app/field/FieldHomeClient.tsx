@@ -197,8 +197,8 @@ function FieldHomeContent({ onRetry, selectedId, setSelectedId }: {
           lockedIds={new Set(Object.keys(accessLocks))}
           headerActions={canManageRetreatPin(roles) ? (
             <button onClick={() => setShowAdmin(true)} aria-label="현장 관리자 도구"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-800">
-              🔐 <span className="hidden sm:inline">현장 관리자</span>
+              className="btn-secondary btn-sm">
+              현장 관리자
             </button>
           ) : null}
         />

@@ -186,24 +186,24 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
           <div className="workspace-wrap">
             <div className="flex min-w-0 items-center gap-2 py-3">
               <button onClick={() => router.push("/")} className="shrink-0 rounded-lg px-2 py-1.5 text-[length:var(--role-meta)] text-slate-400 hover:bg-[var(--role-fill)] hover:text-[var(--color-text-primary)]" aria-label="통합 홈으로 돌아가기"><ArrowLeft aria-hidden="true" className="inline align-[-2px]" size={13} /> 홈</button>
-              <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[length:var(--role-meta)] font-semibold text-amber-200">{MINISTRY_AREA_LABELS.sunday}</span>
+              <span className="tag tag-gray shrink-0">{MINISTRY_AREA_LABELS.sunday}</span>
               <h1 className="min-w-0 flex-1 truncate text-sm font-bold text-white">팀 선택</h1>
             </div>
           </div>
         </header>
-        <main className="mx-auto max-w-xl px-4 py-5">
+        <main className="workspace-wrap workspace-main">
           <div className="mb-4">
-            <h2 className="text-xl font-bold text-slate-900">어느 팀의 업무를 볼까요?</h2>
+            <h2 className="text-[length:var(--role-page)] font-bold text-slate-900">어느 팀의 업무를 볼까요?</h2>
             <p className="mt-1 text-sm text-slate-500">팀을 선택하면 해당 주일 업무만 보여줍니다.</p>
           </div>
-          <div className="sunday-team-picker">
+          <div className="panel"><div className="row-list">
             {SUNDAY_MINISTRY_TEAMS.map((item) => (
-              <button key={item.key} type="button" onClick={() => router.push(teamHrefWithTab(item.key, initialTab))}>
-                <span><strong>{item.label}</strong><small>{item.hint}{!accessibleTeams.includes(item) ? " · 권한 필요" : ""}</small></span>
-                <span aria-hidden="true">→</span>
+              <button className="row-item" key={item.key} type="button" onClick={() => router.push(teamHrefWithTab(item.key, initialTab))}>
+                <span className="row-text"><strong>{item.label}</strong><small>{item.hint}{!accessibleTeams.includes(item) ? " · 권한 필요" : ""}</small></span>
+                <span className="row-arrow" aria-hidden="true">→</span>
               </button>
             ))}
-          </div>
+          </div></div>
         </main>
       </div>
     );
@@ -241,14 +241,14 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
       </header>
 
       <main className="workspace-wrap workspace-main">
-        {teamMeta.key === "admin" && <div className="mb-5 flex items-center justify-between gap-3"><label className="flex items-center gap-3 font-semibold"><span>업무 연도</span><select aria-label="행정 업무 연도" className="form-control w-auto" disabled={financeSaving} value={adminYear} onChange={event => setAdminYear(Number(event.target.value))}>{Array.from({ length: 11 }, (_, i) => currentYear - 5 + i).map(year => <option key={year} value={year}>{year}년</option>)}</select></label>{financeSaving && <span role="status" className="text-sm text-emerald-700">회계 처리 중…</span>}</div>}
+        {teamMeta.key === "admin" && <div className="mb-5 flex items-center justify-between gap-3"><label className="flex items-center gap-3 font-semibold"><span className="shrink-0">업무 연도</span><select aria-label="행정 업무 연도" className="form-control w-auto" disabled={financeSaving} value={adminYear} onChange={event => setAdminYear(Number(event.target.value))}>{Array.from({ length: 11 }, (_, i) => currentYear - 5 + i).map(year => <option key={year} value={year}>{year}년</option>)}</select></label>{financeSaving && <span role="status" className="text-sm text-emerald-700">회계 처리 중…</span>}</div>}
         {loadError && <LoadFailureNotice title="팀 운영 정보를 불러오지 못했습니다." sources={Object.keys(errors)} onRetry={() => setAttempt(value => value + 1)} />}
         {!tab ? (
-          <section className="card card-body">
-            <div className="rounded-xl border border-dashed border-slate-200 px-5 py-14 text-center">
-              <span className="rounded-full bg-amber-50 px-3 py-1 text-[length:var(--role-meta)] font-bold text-amber-700">기능 기획 중</span>
-              <p className="mt-4 text-base font-semibold text-slate-700">{teamMeta.label}의 실제 운영 흐름을 먼저 정리하고 있습니다.</p>
-              <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-500">필요한 명단, 주간 업무, 자료 관리 방식을 사이트 건의사항으로 알려주시면 팀 화면 기획에 반영합니다.</p>
+          <section className="panel">
+            <div>
+              <span className="tag tag-gray">기능 기획 중</span>
+              <p className="mt-3 text-base font-semibold text-slate-700">{teamMeta.label}의 실제 운영 흐름을 먼저 정리하고 있습니다.</p>
+              <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-500">필요한 명단, 주간 업무, 자료 관리 방식을 사이트 건의사항으로 알려주시면 팀 화면 기획에 반영합니다.</p>
               <button type="button" onClick={() => router.push("/suggestions")} className="btn-secondary mt-5">필요 기능 제안하기</button>
             </div>
           </section>

@@ -26,7 +26,6 @@ html:root {
   color: var(--mp-ink);
   font-size: var(--role-sub);
   line-height: 1.55;
-  letter-spacing: -.015em;
   box-shadow: 0 24px 80px rgb(0 0 0 / .16);
 }
 .mypage-workspace-sidebar { display: flex; min-width: 0; min-height: 0; flex-direction: column; border-right: 1px solid var(--mp-line); background: var(--mp-sidebar); }
@@ -36,7 +35,7 @@ html:root {
 .mypage-workspace-brand small { color: var(--mp-muted); font-size: var(--role-meta); }
 .mypage-workspace-mark { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--mp-line); border-radius: var(--role-radius-control); background: var(--mp-bg); color: var(--mp-accent); }
 .mypage-workspace-nav { min-height: 0; overflow-y: auto; padding: 10px; }
-.mypage-workspace-group { display: block; padding: 8px 10px; color: var(--mp-muted); font-size: var(--role-meta); font-weight: var(--role-regular); letter-spacing: .01em; }
+.mypage-workspace-group { display: block; padding: 8px 10px; color: var(--mp-muted); font-size: var(--role-meta); font-weight: var(--role-regular);}
 .mypage-workspace-admin-start { margin-top: 22px; }
 .mypage-workspace-nav-item { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--role-radius-control); color: var(--color-text-secondary); text-align: left; font-size: var(--role-body); font-weight: var(--role-regular); transition: background-color 120ms, color 120ms; }
 .mypage-workspace-nav-item > svg { flex-shrink: 0; }
@@ -74,7 +73,7 @@ html:root {
 .mypage-workspace :is(.mypage-metric, .admin-overview-metric) { position: relative; min-width: 0; min-height: 0; padding: 16px; border: 0; border-right: 1px solid var(--mp-line); background: transparent; }
 .mypage-workspace :is(.mypage-metric, .admin-overview-metric):last-child { border-right: 0; }
 .mypage-workspace .mypage-metric small { color: var(--mp-muted); font-size: var(--role-meta); font-weight: var(--role-regular); }
-.mypage-workspace .mypage-metric strong { margin-top: 8px; color: var(--mp-ink); font-size: var(--role-metric); font-weight: var(--role-strong); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.mypage-workspace .mypage-metric strong { margin-top: 8px; color: var(--mp-ink); font-size: var(--role-metric); font-weight: var(--role-strong); font-variant-numeric: tabular-nums;}
 .mypage-workspace .mypage-metric em { color: var(--mp-muted); font-size: var(--role-meta); }
 .mypage-workspace .mypage-metric-icon { display: none; }
 .mypage-workspace :is(.mypage-section, .admin-overview-section) { overflow: hidden; border: 1px solid var(--mp-line); border-radius: var(--mp-radius); background: var(--mp-bg); }
@@ -151,8 +150,8 @@ button.admin-overview-metric:hover { background: var(--mp-hover); }
 .admin-overview-metric-label { display: flex; width: 100%; align-items: center; gap: 6px; color: var(--mp-muted); font-size: var(--role-meta); font-weight: var(--role-regular); }
 .admin-overview-metric-label > span { display: none; }
 .admin-overview-metric-label > svg { width: 12px; height: 12px; margin-left: auto; }
-.admin-overview-metric-value { display: block; margin: 8px 0 4px; color: var(--mp-ink); font-size: var(--role-metric); line-height: 1.25; font-weight: var(--role-strong); font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
-.admin-overview-metric-value small { margin-left: 5px; color: var(--mp-muted); font-size: var(--role-meta); font-weight: 400; letter-spacing: 0; }
+.admin-overview-metric-value { display: block; margin: 8px 0 4px; color: var(--mp-ink); font-size: var(--role-metric); line-height: 1.25; font-weight: var(--role-strong); font-variant-numeric: tabular-nums;}
+.admin-overview-metric-value small { margin-left: 5px; color: var(--mp-muted); font-size: var(--role-meta); font-weight: 400;}
 .admin-overview-metric.is-featured .admin-overview-metric-value { color: var(--mp-accent); }
 .admin-overview-metric-detail { color: var(--mp-muted); font-size: var(--role-meta); line-height: 1.6; }
 .admin-overview-metric-unavailable { margin: 12px 0 8px; color: var(--mp-muted); font-size: var(--role-card); font-weight: var(--role-regular); }
@@ -226,11 +225,6 @@ button.admin-overview-metric:hover { background: var(--mp-hover); }
   .admin-overview-work-content { grid-column: 2; grid-row: 1; }
   .admin-overview-work-row time { grid-column: 2; grid-row: 2; width: auto; padding: 0; }
   .admin-overview-work-row > svg { grid-column: 3; grid-row: 1 / 3; }
-}
-.mypage-workspace .team-member-card { grid-template-columns: minmax(0, 1fr) minmax(260px, .8fr); }
-@media (max-width: 1100px) {
-  .mypage-workspace .team-member-card { display: block; }
-  .mypage-workspace .team-member-card .team-member-roles { margin-top: 12px; }
 }
 
 /* 활동 로그는 조회 범위와 이미 불러온 결과의 필터를 분리한다. */

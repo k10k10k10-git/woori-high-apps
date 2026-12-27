@@ -1,14 +1,14 @@
 .page {
-  --paper: #fdfefc;
-  --ink: #14211d;
-  --muted: #50645f;
+  --paper: #ffffff;
+  --ink: #1d2e27;
+  --muted: #5c6b64;
   --accent: #006451;
   --accent-hover: #004c3d;
-  --tint: #edf6f1;
-  --rule: #cad8d1;
-  --control-border: #82988e;
+  --tint: #eaf5ee;
+  --rule: #dfe5e1;
+  --control-border: #76847d;
   --progress-complete: #86ae9e;
-  --danger: #a3273d;
+  --danger: #a83e44;
   color-scheme: light;
   min-height: 100svh;
   background: var(--paper);
@@ -92,7 +92,7 @@
 
 .hero {
   padding-block: clamp(32px, 6vw, 57px) 29px;
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
 }
 
 .eventName {
@@ -100,7 +100,6 @@
   color: var(--accent);
   font-size: var(--role-body);
   font-weight: var(--role-strong);
-  letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
 
@@ -159,7 +158,6 @@
   margin: 0;
   font-size: var(--role-card);
   font-weight: var(--role-strong);
-  letter-spacing: -0.035em;
 }
 
 .facts small, .fees small {
@@ -168,7 +166,6 @@
   color: var(--muted);
   font-size: var(--role-meta);
   font-weight: var(--role-regular);
-  letter-spacing: 0;
 }
 
 .primary, .secondary {
@@ -266,8 +263,8 @@
 }
 
 .formHeading {
-  padding: 9px 0 18px;
-  border-bottom: 2px solid var(--ink);
+  padding: 8px 0 16px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .formHeading p { margin: 0 0 3px; color: var(--muted); font-size: var(--role-sub); }
@@ -276,7 +273,6 @@
   margin: 0;
   font-size: var(--role-page);
   font-weight: var(--role-strong);
-  letter-spacing: -0.06em;
   line-height: 1.22;
 }
 
@@ -318,15 +314,22 @@
   padding: 10px 13px;
   border: 1px solid var(--control-border);
   border-radius: var(--role-radius-control);
-  background: var(--paper);
+  background-color: var(--paper);
   color: var(--ink);
   font: inherit;
 }
 
-.control:disabled { background: var(--tint); color: var(--muted); }
+.control:disabled { background-color: var(--tint); color: var(--muted); }
 .control::placeholder { color: var(--muted); }
 textarea.control { resize: vertical; }
-select.control { appearance: auto; }
+select.control {
+  appearance: none;
+  padding-right: 40px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position: right 21px center, right 16px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
 .control[aria-invalid="true"] { border-color: var(--danger); }
 
 .choices { display: grid; gap: 7px; }

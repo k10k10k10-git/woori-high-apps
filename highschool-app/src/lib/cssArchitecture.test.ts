@@ -72,22 +72,21 @@ describe("색 계약", () => {
     }
     expect(
       violations,
-      `\n화면에 임의값 색이 있다. globals.css에 --domain-*류 토큰을 정의하고\n` +
+      `\n화면에 임의값 색이 있다. globals.css의 --color-*·--tone-* 토큰을 골라\n` +
       `컴포넌트 클래스(portal-surfaces.css 등)에서 참조하도록 옮길 것.\n${violations.join("\n")}\n`,
     ).toEqual([]);
   });
 
-  it("도메인 색 토큰은 라이트·다크 양쪽에 정의돼 있다", () => {
+  it("의미 색 토큰은 라이트·다크 양쪽에 정의돼 있다", () => {
     const css = read("src/app/globals.css");
     const light = css.slice(0, css.indexOf('[data-theme="dark"]'));
     const dark = css.slice(css.indexOf('[data-theme="dark"]'));
     for (const token of [
-      "--domain-semester-soft", "--domain-semester-ink",
-      "--domain-sunday-soft", "--domain-sunday-ink",
-      "--domain-retreat-soft", "--domain-retreat-ink",
-      "--domain-field-soft", "--domain-field-ink",
-      "--domain-vacation-soft", "--domain-vacation-ink",
-      "--domain-area-surface",
+      "--tone-accent-soft", "--tone-accent-ink", "--tone-accent-line",
+      "--tone-warn-soft", "--tone-warn-ink", "--tone-warn-line",
+      "--tone-danger-soft", "--tone-danger-ink", "--tone-danger-line",
+      "--tone-info-soft", "--tone-info-ink", "--tone-info-line",
+      "--tone-extra-soft", "--tone-extra-ink", "--tone-extra-line",
     ]) {
       expect(light, `${token}이 라이트(:root)에 없다`).toContain(`${token}:`);
       expect(dark, `${token}이 다크에 없다 — 다크에서 라이트 값이 그대로 남는다`).toContain(`${token}:`);
