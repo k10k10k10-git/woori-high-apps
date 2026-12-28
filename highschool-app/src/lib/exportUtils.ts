@@ -121,11 +121,9 @@ export async function exportAsJPG(htmlContent: string, filename: string, landsca
   }
 }
 
-export function printAsPDF(htmlContent: string, title: string, landscape = false): boolean {
-  const win = window.open("", "_blank");
-  if (!win) return false;
+export function buildPrintDocument(htmlContent: string, title: string, landscape = false): string {
   const orientation = landscape ? "landscape" : "portrait";
-  win.document.write(`<!DOCTYPE html><html><head>
+  return `<!DOCTYPE html><html lang="ko"><head>
     <meta charset="utf-8"><title>${escapeHtml(title)}</title>
     <style>
       * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -140,8 +138,14 @@ export function printAsPDF(htmlContent: string, title: string, landscape = false
       .section { page-break-inside: avoid; margin-bottom: 24px; }
       @media print { @page { margin: 1cm; size: A4 ${orientation}; } }
     </style>
-  </head><body>${htmlContent}</body></html>`);
-  win.document.close();
+  </head><body>${htmlContent}</body></html>`;
+}
+
+export function printAsPDF(htmlContent: string, title: string, landscape = false): boolean {
+  const win = window.open("", "_blank");
+  if (!win) return false;
+  win.document.write(buildPrintDocument(htmlContent, title, landscape));
   win.addEventListener("load", () => win.print(), { once: true });
+  win.document.close();
   return true;
 }
