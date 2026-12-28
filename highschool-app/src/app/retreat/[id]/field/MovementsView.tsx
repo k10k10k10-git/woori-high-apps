@@ -74,7 +74,6 @@ export default function MovementsView({ staff, schedule, posts, movements }: Pro
                           {mv.round && (
                             <span className={`tag ${mv.round === "선밥" ? "tag-green" : "tag-yellow"}`}>{mv.round}</span>
                           )}
-                          {mv.note && <div className="text-[length:var(--role-meta)] text-slate-500 mt-0.5 truncate">• {mv.note}</div>}
                         </div>
                       ) : "-"}
                     </td>
