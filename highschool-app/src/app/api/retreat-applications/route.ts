@@ -1,5 +1,5 @@
 import { applicationDraft, isApplicationDraft, normalizeApplication, receiptCode, validateApplication, type ApplicationDraft } from "@/features/retreatApplication/application";
-import { getPublishedForm } from "@/features/retreatApplication/settings";
+import { getApplicationClassChoices, getPublishedForm } from "@/features/retreatApplication/settings";
 import { insuranceSettings, validInsuranceForKey } from "@/features/retreatApplication/insuranceSettings";
 import type { InsuranceCiphertext, SavedInsurance } from "@/features/retreatApplication/insuranceCrypto";
 import { formResponsesPath, isApplicationId, isRetreatId } from "@/features/retreatApplication/forms";
@@ -52,10 +52,21 @@ export async function POST(request: Request) {
     if (insured ? !sealed : insurance !== undefined) {
       return praiseResponse({ error: "보험 동의와 암호화된 번호를 확인해 주세요. 신청서를 새로 열어 다시 시도할 수 있습니다." }, 400);
     }
+    const choices = await getApplicationClassChoices(retreatId, form.details.dates);
+    const group = choices[`${answers.part}-${answers.grade}`];
+    const invalidClass = group && !Object.hasOwn(group, answers.classNo);
     const submittedAt = Date.now();
     const result = await database.transaction(path, (current) =>
-      current === null ? { ...answers, submittedAt, ...(sealed ? { encryptedInsurance: { ...sealed, consentedAt: submittedAt } } : {}) } : undefined);
+      current === null && !invalidClass
+        ? { ...answers, submittedAt, ...(sealed ? { encryptedInsurance: { ...sealed, consentedAt: submittedAt } } : {}) }
+        : undefined);
     if (!result.committed && !sameResponse(result.value, answers, sealed)) {
+      if (invalidClass) {
+        return praiseResponse({
+          error: "신청서를 새로 열어 최신 반 목록에서 선택해 주세요.",
+          errors: { classNo: "해당 부서와 학년에 등록된 반을 선택해 주세요." },
+        }, 400);
+      }
       return praiseResponse({ error: "신청서가 이미 제출되었습니다. 수정은 담임 선생님께 문의해 주세요." }, 409);
     }
     // 배포 전에 열어 둔 신청서 탭도 같은 제출 확인 응답을 받는다.

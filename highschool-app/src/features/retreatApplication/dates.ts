@@ -21,6 +21,11 @@ export function readApplicationDateRange(value: string): [string, string] | null
     ? [start, end] : null;
 }
 
+export function readApplicationStartDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  return readApplicationDateRange(value)?.[0] ?? readApplicationDates(value)?.[0] ?? null;
+}
+
 export function readApplicationEndDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   return readApplicationDateRange(value)?.[1] ?? readApplicationDates(value)?.at(-1) ?? null;
