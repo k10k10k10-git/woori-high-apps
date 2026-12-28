@@ -97,10 +97,11 @@
 
 .poster:not([hidden]) {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: auto;
-  margin-top: 22px;
-  border-radius: var(--role-radius-box);
+  margin: 22px auto 0;
+  object-fit: contain;
 }
 
 .eventName {
