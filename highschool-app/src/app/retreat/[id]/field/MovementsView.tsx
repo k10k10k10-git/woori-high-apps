@@ -46,7 +46,7 @@ export default function MovementsView({ staff, schedule, posts, movements }: Pro
         ))}
       </div>
 
-      <div className="card max-h-[72vh] overflow-auto">
+      <div className="card isolate max-h-[72vh] overflow-auto">
         <table className="border-collapse text-sm">
           <thead className="sticky top-0 z-20">
             <tr className="table-header">
