@@ -42,6 +42,7 @@ export type ApplicationDraft = typeof applicationDraft;
 export type ApplicationStudentDetails = Pick<ApplicationDraft, "name" | "gender" | "part" | "grade" | "classNo" | "studentPhone" | "guardianPhone">;
 export type ApplicationField = keyof ApplicationDraft;
 export type ApplicationErrors = Partial<Record<ApplicationField, string>>;
+export type ApplicationClassChoices = Record<string, Record<string, string>>;
 export type RetreatApplicationRecord = ApplicationDraft & {
   id: string;
   submittedAt: number;
@@ -100,8 +101,8 @@ export function validateApplicationStudent(draft: ApplicationStudentDetails, cla
   return errors;
 }
 
-export function validateApplication(draft: ApplicationDraft): ApplicationErrors {
-  const errors = validateApplicationStudent(draft, retreatClassOptions(draft.part, draft.grade));
+export function validateApplication(draft: ApplicationDraft, classes?: readonly string[]): ApplicationErrors {
+  const errors = validateApplicationStudent(draft, classes);
   if (!DECISIONS.some((value) => draft.insurance === value)) errors.insurance = "여행자보험 신청 여부를 선택해 주세요.";
   if (draft.notes.length > NOTES_MAX_LENGTH || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(draft.notes)) errors.notes = "기타 사항을 500자 이내로 입력해 주세요.";
   if (/\d{6}[\s‐‑–—-]*\d{7}/.test(draft.notes.normalize("NFKC"))) errors.notes = "기타 사항에서 주민등록번호를 지워 주세요.";

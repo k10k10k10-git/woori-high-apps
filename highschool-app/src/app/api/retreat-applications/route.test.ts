@@ -32,7 +32,7 @@ vi.mock("@/features/praise/server/supabaseAdmin", () => ({
 
 import { POST } from "./route";
 import { GET as exportPermission, POST as exportInsurance } from "./insurance-export/route";
-import { getPublishedForm } from "@/features/retreatApplication/settings";
+import { getApplicationClassChoices, getPublishedForm } from "@/features/retreatApplication/settings";
 
 const id = "348714d2-ebfb-454c-b641-5f80ffe68fde";
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
@@ -134,6 +134,9 @@ describe("온라인 수련회 신청 접수", () => {
   });
 
   it("반 편성, 보험 선택, 개인정보 입력 제한을 서버에서도 검사한다", async () => {
+    storage.set(formPath, { ...form, dates: "2026-12-30~2027-01-02" });
+    storage.set("classes/2026", { "1-3-11": { teacher: "예시교사" }, "2-3-3": { teacher: "다른교사" } });
+    storage.set("classes/2027", { "2-3-11": { teacher: "다음해교사" } });
     for (const [payload, field] of [
       [{ ...answers, part: "2" }, "classNo"],
       [{ ...answers, insurance: "" }, "insurance"],
@@ -145,7 +148,38 @@ describe("온라인 수련회 신청 접수", () => {
       expect((await response.json()).errors[field]).toEqual(expect.any(String));
     }
     expect((await submit({ ...answers, insurance: "yes", residentNumber: "000000-0000000" })).status).toBe(400);
-    expect(storage.size).toBe(1);
+    expect(storage.size).toBe(3);
+  });
+
+  it("시작일 연도의 반 번호와 담당 선생님 이름만 신청서에 전달한다", async () => {
+    storage.set("retreats/sample/year", 2027);
+    storage.set("classes/2026", {
+      "1-3-11": { teacher: "예시교사 선생님", students: { s1: { name: "비공개 예시 학생", phone: "010-0000-0000" } } },
+      "1-3-4": { teacher: "" },
+      "1-3-6": { teacher: "예시교사 010-0000-0000" },
+      "1-3-04": { teacher: "잘못된 반" },
+    });
+    storage.set("classes/2027", { "2-1-7": { teacher: "다음해교사" } });
+
+    expect(await getApplicationClassChoices("sample", "2026-12-30~2027-01-02")).toEqual({
+      "1-3": { "4": "4반", "6": "6반", "11": "11반-예시교사선생님" },
+    });
+    expect(await getApplicationClassChoices("sample", "기존 일정 안내")).toEqual({
+      "2-1": { "7": "7반-다음해교사선생님" },
+    });
+  });
+
+  it("반 편성이 바뀌어도 같은 응답의 재시도는 기존 접수로 반환한다", async () => {
+    storage.set(formPath, { ...form, dates: "2026-07-24" });
+    storage.set("classes/2026", { "1-3-11": { teacher: "예시교사" } });
+    expect((await submit()).status).toBe(201);
+    const submitted = storage.get(responsePath);
+
+    storage.set("classes/2026", { "1-3-4": { teacher: "새교사" } });
+    expect((await submit()).status).toBe(200);
+    expect((await submit(answers, undefined, formId, { id: otherFormId })).status).toBe(400);
+    expect(storage.get(responsePath)).toBe(submitted);
+    expect(storage.has(`retreatsPrivate/sample/applicationResponses/${formId}/${otherFormId}`)).toBe(false);
   });
 
   it("다른 출처와 과도하게 큰 요청을 거부한다", async () => {

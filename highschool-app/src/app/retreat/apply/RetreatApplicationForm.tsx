@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "
 import {
   applicationDraft, applicationSteps, DECISIONS, GENDERS, GRADES, NOTES_MAX_LENGTH, PARTS,
   formatApplicationMobileInput, normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
-  type ApplicationDraft, type ApplicationErrors, type ApplicationField,
+  type ApplicationClassChoices, type ApplicationDraft, type ApplicationErrors, type ApplicationField,
 } from "@/features/retreatApplication/application";
 import { defaultTitleAccentColor, registrationPeriodFields, registrationRounds, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
 import { formatApplicationDates } from "@/features/retreatApplication/dates";
@@ -164,7 +164,7 @@ function RetreatInfo({ account, contact, details }: { account?: string; contact:
   );
 }
 
-export default function RetreatApplicationForm({ intake, contact = defaultContact, paymentAccount, details, insuranceKey, insuranceUnavailable, posterSrc }: {
+export default function RetreatApplicationForm({ intake, contact = defaultContact, paymentAccount, details, insuranceKey, insuranceUnavailable, posterSrc, classChoices }: {
   intake: Intake;
   contact?: Contact;
   paymentAccount?: string;
@@ -172,6 +172,7 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
   insuranceKey?: InsurancePublicKey;
   insuranceUnavailable?: boolean;
   posterSrc?: string;
+  classChoices?: ApplicationClassChoices | null;
 }) {
   const event = details ?? retreatApplication;
   const eventName = details ? details.retreatName : retreatApplication.title;
@@ -199,6 +200,11 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
   const guideEnd = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
   const invalidField = useRef<ApplicationField | undefined>(undefined);
+  const classes = classChoices === undefined
+    ? retreatClassOptions(draft.part, draft.grade).map(number => [number, `${number}반`] as const)
+    : Object.entries(classChoices?.[`${draft.part}-${draft.grade}`] ?? {});
+  const manualClass = !!classChoices && !!draft.part && !!draft.grade && classes.length === 0;
+  const classError = classChoices === null ? "반 목록을 불러오지 못했습니다. 신청서를 새로 열어 주세요." : errors.classNo;
 
   useEffect(() => {
     if (!moveFocus.current) return;
@@ -276,7 +282,7 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
     event.preventDefault();
     if (busy.current || typeof screen !== "number") return;
     const answers = normalizeApplication(draft);
-    const problems = validateApplication(answers);
+    const problems = validateApplication(answers, manualClass ? undefined : classes.map(([number]) => number));
     const fields: readonly ApplicationField[] = isReview
       ? applicationSteps.flatMap(({ fields }) => [...fields])
       : applicationSteps[screen].fields;
@@ -353,7 +359,6 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
     }
   }
 
-  const classes = retreatClassOptions(draft.part, draft.grade);
   const studentHasNoPhone = draft.studentPhone === "없음";
   const insuranceRequest = draft.insurance === "yes" ? "신청" : "신청 안 함";
   const previewNotice = !intake && <p className={styles.preview}>미리보기 · 실제 개인정보 대신 예시를 사용해 주세요.</p>;
@@ -454,14 +459,21 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
                   onChange={(value) => change("grade", value)} error={errors.grade} />
                 <div className={styles.field}>
                   <label htmlFor="classNo">반<Required /></label>
-                  <select id="classNo" name="classNo" className={styles.control} required value={draft.classNo}
-                    disabled={!classes.length} aria-invalid={errors.classNo ? true : undefined}
-                    aria-describedby={errors.classNo ? "classNo-error" : undefined}
-                    onChange={(event) => change("classNo", event.target.value)}>
-                    <option value="" disabled>{classes.length ? "소속 반을 선택해 주세요" : "부서와 학년을 먼저 선택해 주세요"}</option>
-                    {classes.map((number) => <option key={number} value={number}>{number}반</option>)}
-                  </select>
-                  <FieldError id="classNo" message={errors.classNo} />
+                  {manualClass ? <>
+                    <p className={styles.hint} id="classNo-hint">출석부에 등록된 반이 아직 없어 반 번호를 직접 입력해 주세요.</p>
+                    <input id="classNo" name="classNo" className={styles.control} inputMode="numeric" required maxLength={2}
+                      placeholder="예: 4" value={draft.classNo} aria-invalid={classError ? true : undefined}
+                      aria-describedby={classError ? "classNo-hint classNo-error" : "classNo-hint"}
+                      onChange={event => change("classNo", event.target.value.normalize("NFKC").replace(/\D/g, "").slice(0, 2))} />
+                  </> : <select id="classNo" name="classNo" className={styles.control} required value={draft.classNo}
+                    disabled={!classes.length} aria-invalid={classError ? true : undefined}
+                    aria-describedby={classError ? "classNo-error" : undefined}
+                    onChange={event => change("classNo", event.target.value)}>
+                    <option value="" disabled>{classChoices === null ? "반 목록 조회 오류"
+                      : classes.length ? "소속 반을 선택해 주세요" : "부서와 학년을 먼저 선택해 주세요"}</option>
+                    {classes.map(([number, label]) => <option key={number} value={number}>{label}</option>)}
+                  </select>}
+                  <FieldError id="classNo" message={classError} />
                 </div>
                 <InputField id="studentPhone" label="학생 연락처" value={draft.studentPhone}
                   onChange={(value) => change("studentPhone", value)} placeholder="010-0000-0000"
@@ -564,7 +576,7 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
                   setSubmissionError("");
                   go(screen - 1);
                 }}><ArrowLeft {...iconProps} size={16} /> 이전</button>}
-                <button type="submit" className={styles.primary} disabled={sending}>
+                <button type="submit" className={styles.primary} disabled={sending || classChoices === null}>
                   {sending ? "제출 중…" : !isReview ? "다음" : intake ? "신청서 제출" : "제출 미리보기"}
                   <ArrowRight {...iconProps} />
                 </button>
