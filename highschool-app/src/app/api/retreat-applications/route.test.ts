@@ -8,10 +8,12 @@ import { insuranceSettings } from "@/features/retreatApplication/insuranceSettin
 vi.mock("server-only", () => ({}));
 const storage = vi.hoisted(() => new Map<string, unknown>());
 const authenticate = vi.hoisted(() => vi.fn());
+const readRetreatClassRoster = vi.hoisted(() => vi.fn());
 vi.mock("@/features/praise/server/httpAuth", () => ({ authenticatePraiseRequest: authenticate }));
 vi.mock("@/features/praise/server/supabaseAdmin", () => ({
   PraiseRequestError: class extends Error {},
   getPraiseAdmin: () => ({
+    readRetreatClassRoster,
     database: {
       async get(path: string) {
         if (storage.has(path)) return storage.get(path);
@@ -65,6 +67,7 @@ describe("온라인 수련회 신청 접수", () => {
     storage.clear();
     storage.set(formPath, form);
     authenticate.mockReset();
+    readRetreatClassRoster.mockReset().mockResolvedValue({});
     vi.stubEnv("RETREAT_INSURANCE_ENABLED", undefined);
     vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", undefined);
     vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", undefined);
@@ -159,14 +162,30 @@ describe("온라인 수련회 신청 접수", () => {
       "1-3-6": { teacher: "예시교사 010-0000-0000" },
       "1-3-04": { teacher: "잘못된 반" },
     });
-    storage.set("classes/2027", { "2-1-7": { teacher: "다음해교사" } });
+    storage.set("classes/2027", { "2-1-6": { teacher: "사본교사" } });
+    readRetreatClassRoster.mockResolvedValue({ "2-1-7": { teacher: "다음해교사" } });
 
     expect(await getApplicationClassChoices("sample", "2026-12-30~2027-01-02")).toEqual({
       "1-3": { "4": "4반", "6": "6반", "11": "11반-예시교사선생님" },
     });
+    expect(readRetreatClassRoster).not.toHaveBeenCalled();
     expect(await getApplicationClassChoices("sample", "기존 일정 안내")).toEqual({
       "2-1": { "7": "7반-다음해교사선생님" },
     });
+    expect(readRetreatClassRoster).toHaveBeenCalledExactlyOnceWith(2027);
+  });
+
+  it("2027년 신청서는 우리틴즈의 새 반 편성을 제출에도 적용한다", async () => {
+    storage.set(formPath, { ...form, dates: "2027-01-29~2027-01-31" });
+    storage.set("classes/2027", { "1-3-11": { teacher: "사본교사" } });
+    readRetreatClassRoster.mockResolvedValue({ "1-3-7": { teacher: "예시교사" } });
+
+    const rejected = await submit();
+    expect(rejected.status).toBe(400);
+    expect((await rejected.json()).errors.classNo).toEqual(expect.any(String));
+    expect((await submit({ ...answers, classNo: "7" })).status).toBe(201);
+    expect(storage.get(responsePath)).toMatchObject({ classNo: "7" });
+    expect(readRetreatClassRoster.mock.calls).toEqual([[2027], [2027]]);
   });
 
   it("반 편성이 바뀌어도 같은 응답의 재시도는 기존 접수로 반환한다", async () => {

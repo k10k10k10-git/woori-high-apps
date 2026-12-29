@@ -62,7 +62,9 @@ export interface PraiseAdminAuth {
 }
 
 export type PraiseAdmin = { database: PraiseAdminDatabase; auth: PraiseAdminAuth };
-type SupabasePraiseAdmin = PraiseAdmin & Pick<SupabaseClient, "storage">;
+type SupabasePraiseAdmin = PraiseAdmin & Pick<SupabaseClient, "storage"> & {
+  readRetreatClassRoster(year: number): Promise<unknown>;
+};
 
 type Config = { url: string; anonKey: string; serviceKey: string };
 
@@ -307,7 +309,14 @@ export function getPraiseAdmin(): SupabasePraiseAdmin {
   if (cached?.key === key) return cached.admin;
   try {
     const service = createClient(config.url, config.serviceKey, { auth: SERVER_AUTH });
-    const admin = { database: createDatabase(service), auth: createAuth(service, config), storage: service.storage };
+    const admin = {
+      database: createDatabase(service), auth: createAuth(service, config), storage: service.storage,
+      async readRetreatClassRoster(year: number) {
+        const { data, error } = await service.schema("api").rpc("hs_retreat_class_options", { p_year: year });
+        if (error) throw rpcFailure(error);
+        return data;
+      },
+    };
     cached = { key, admin };
     return admin;
   } catch {

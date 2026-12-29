@@ -29,13 +29,16 @@ export async function getPublishedForm(retreatId: string, formId: string) {
 }
 
 export async function getApplicationClassChoices(retreatId: string, dates: string): Promise<ApplicationClassChoices> {
-  const database = getPraiseAdmin().database;
+  const { database, readRetreatClassRoster } = getPraiseAdmin();
   const start = readApplicationStartDate(dates)
     ?? readApplicationStartDate(await database.get(paths.retreatMetaField(retreatId, "startDate")));
   const year = start?.slice(0, 4) ?? await database.get(paths.retreatMetaField(retreatId, "year"));
   if ((typeof year !== "number" && typeof year !== "string") || !/^[1-9]\d{3}$/.test(String(year))) return {};
 
-  const roster = await database.get(paths.classes(Number(year)));
+  const calendarYear = Number(year);
+  const roster = calendarYear >= 2027
+    ? await readRetreatClassRoster(calendarYear)
+    : await database.get(paths.classes(calendarYear));
   const choices: ApplicationClassChoices = {};
   if (!roster || typeof roster !== "object" || Array.isArray(roster)) return choices;
   for (const [key, room] of Object.entries(roster)) {

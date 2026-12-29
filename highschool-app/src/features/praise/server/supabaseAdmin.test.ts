@@ -86,6 +86,15 @@ describe("Firebase Admin 과 같은 값 모양", () => {
 });
 
 describe("규칙 없는 서버 DB", () => {
+  it("신청서 반 목록은 서버 역할로 우리틴즈의 조회 함수만 호출한다", async () => {
+    const { readRetreatClassRoster } = admin();
+    const data = { "1-3-7": { teacher: "예시교사" } };
+    mocks.rpc.mockResolvedValue({ data, error: null });
+    await expect(readRetreatClassRoster(2027)).resolves.toEqual(data);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("hs_retreat_class_options", { p_year: 2027 });
+    expect(mocks.userRpc).not.toHaveBeenCalled();
+  });
+
   it("읽기는 rtdb_admin_get, 얕은 목록은 키만 돌려준다", async () => {
     const { database } = admin();
     mocks.rpc.mockResolvedValueOnce({ data: { b: { deep: 1 }, a: true }, error: null });
