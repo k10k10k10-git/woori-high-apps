@@ -51,7 +51,6 @@ const ScheduleView = dynamic(() => import("./ScheduleView"), { ssr: false, loadi
 const ScheduleOverviewView = dynamic(() => import("./ScheduleOverviewView"), { ssr: false, loading: viewFallback });
 const PostsView = dynamic(() => import("./PostsView"), { ssr: false, loading: viewFallback });
 const MovementsView = dynamic(() => import("./MovementsView"), { ssr: false, loading: viewFallback });
-const ValidationView = dynamic(() => import("./ValidationView"), { ssr: false, loading: viewFallback });
 const BusesView = dynamic(() => import("./BusesView"), { ssr: false, loading: viewFallback });
 const SeatingView = dynamic(() => import("./SeatingView"), { ssr: false, loading: viewFallback });
 const LeaderCueManageView = dynamic(() => import("./LeaderCueManageView"), { ssr: false, loading: viewFallback });
@@ -131,7 +130,8 @@ function IguardWorkspace({ id }: { id: string }) {
   }, []);
   const fieldAllowed = canAccessArea("retreat-field", roles);
 
-  const view = searchParams.get("view") ?? "cue";
+  const requestedView = searchParams.get("view");
+  const view = requestedView === "validate" ? "movements" : requestedView ?? "cue";
   const [searchOpen, setSearchOpen] = useState(false);
   const [sheetSettingsOpen, setSheetSettingsOpen] = useState(false);
   const [fieldToolsOpen, setFieldToolsOpen] = useState(false);
@@ -389,7 +389,6 @@ function IguardWorkspace({ id }: { id: string }) {
         {viewAllowed && !dataLoading && activeView === "posts" && <PostsView retreatId={id} posts={posts} />}
         {viewAllowed && !dataLoading && activeView === "staff" && <StaffView retreatId={id} staff={staffForViews} />}
         {viewAllowed && !dataLoading && activeView === "movements" && <MovementsView staff={staffForViews} schedule={schedule} posts={posts} movements={movements} />}
-        {viewAllowed && !dataLoading && activeView === "validate" && <ValidationView staff={staffForViews} schedule={schedule} posts={posts} movements={movements} />}
         {viewAllowed && !dataLoading && activeView === "groupstaff" && <GroupStaffView retreatId={id} groups={groups} staff={staffForViews} students={students} adminTeachers={adminTeachers} partial={partial} cellColors={cellColors} groupStaff={groupStaff} />}
         {viewAllowed && !dataLoading && activeView === "gbs" && <GbsPlacesView retreatId={id} groups={groups} gbs={gbs} />}
         {viewAllowed && !dataLoading && activeView === "badge" && (

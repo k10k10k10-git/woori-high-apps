@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { IguardStaff, IguardScheduleBlock, IguardPost, AssignedIguardMovement } from "@/features/iguard/lib/types";
+import ValidationView from "./ValidationView";
 
 interface Props {
   staff: IguardStaff[];
@@ -9,7 +10,19 @@ interface Props {
   movements: AssignedIguardMovement[];
 }
 
-export default function MovementsView({ staff, schedule, posts, movements }: Props) {
+export default function MovementsView(props: Props) {
+  return (
+    <div className="space-y-5">
+      <section aria-labelledby="movement-matrix-title">
+        <h2 id="movement-matrix-title" className="mb-2 text-sm font-semibold text-slate-700">동선 매트릭스</h2>
+        <MovementMatrix {...props} />
+      </section>
+      <ValidationView {...props} />
+    </div>
+  );
+}
+
+function MovementMatrix({ staff, schedule, posts, movements }: Props) {
   const days = useMemo(() => [...new Set(schedule.map(b => b.day))].sort((a, b) => a - b), [schedule]);
   const [day, setDay] = useState<number>(days[0] ?? 1);
 
