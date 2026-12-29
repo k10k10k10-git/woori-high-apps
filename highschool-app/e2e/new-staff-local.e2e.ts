@@ -419,7 +419,11 @@ test("실제 홈은 계정 교체 뒤 이전 일정 응답을 무시하고 일�
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(add).toBeFocused();
+  // WebKit에서 모달이 닫힌 뒤 남은 부드러운 스크롤이 클릭 도중 버튼 위치를 바꾸지 않게 한다.
+  await add.evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(add).toBeInViewport({ ratio: 1 });
   await add.click();
+  await expect(dialog).toBeVisible();
   await dialog.getByRole("textbox", { name: "일정 내용" }).fill("이전 관리 계정의 미저장 초안");
   await page.evaluate(() => window.__NEW_STAFF_QA__.setAuth("ready", "synthetic-staff-c"));
   await expect(dialog).toHaveCount(0);

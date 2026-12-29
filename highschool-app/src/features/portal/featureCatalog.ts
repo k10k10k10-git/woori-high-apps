@@ -128,7 +128,6 @@ export const IGUARD_VIEW_GROUPS = [
       { key: "posts", label: "포스트 편집" },
       { key: "staff", label: "스탭" },
       { key: "movements", label: "동선 매트릭스" },
-      { key: "validate", label: "데이터 검증" },
       { key: "groupstaff", label: "조스탭 배정" },
       { key: "gbs", label: "GBS 장소" },
       { key: "badge", label: "명찰카드" },

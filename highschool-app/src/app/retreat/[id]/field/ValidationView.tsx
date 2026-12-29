@@ -71,24 +71,6 @@ export default function ValidationView({ staff, schedule, posts, movements }: Pr
         )}
       </section>
 
-      <section aria-labelledby="unassigned-staff-title">
-        <div className="mb-2 flex items-center justify-between gap-3">
-          <h2 id="unassigned-staff-title" className="text-sm font-semibold text-slate-700">미배치 스탭 · {unassigned.length}명</h2>
-          <span className="text-xs text-slate-400">동선 배정 0회</span>
-        </div>
-        {unassigned.length === 0 ? (
-          <div className="card p-4 text-sm text-slate-600">모든 스탭에게 한 번 이상 동선이 배정되어 있습니다.</div>
-        ) : (
-          <div className="card flex flex-wrap gap-2 p-4">
-            {unassigned.map(stat => (
-              <span key={stat.staffId} className="tag tag-yellow">
-                {stat.name}
-              </span>
-            ))}
-          </div>
-        )}
-      </section>
-
       <section aria-labelledby="assignment-count-title">
         <div className="mb-2 flex items-center justify-between gap-3">
           <h2 id="assignment-count-title" className="text-sm font-semibold text-slate-700">스탭별 동선 배정 횟수</h2>
@@ -105,6 +87,24 @@ export default function ValidationView({ staff, schedule, posts, movements }: Pr
                   동선 {stat.movementCount}회 · 일정 {stat.blockCount}개
                 </span>
               </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="unassigned-staff-title">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 id="unassigned-staff-title" className="text-sm font-semibold text-slate-700">미배치 스탭 · {unassigned.length}명</h2>
+          <span className="text-xs text-slate-400">동선 배정 0회</span>
+        </div>
+        {unassigned.length === 0 ? (
+          <div className="card p-4 text-sm text-slate-600">모든 스탭에게 한 번 이상 동선이 배정되어 있습니다.</div>
+        ) : (
+          <div className="card flex flex-wrap gap-2 p-4">
+            {unassigned.map(stat => (
+              <span key={stat.staffId} className="tag tag-yellow">
+                {stat.name}
+              </span>
             ))}
           </div>
         )}

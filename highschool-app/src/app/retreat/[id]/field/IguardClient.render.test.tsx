@@ -188,6 +188,23 @@ it("실행 스탭도 기획 메뉴를 보지만 제한된 뷰는 마운트하지
   expect(mocks.mountedView).not.toHaveBeenCalled();
 });
 
+it("기존 데이터 검증 링크는 동선 매트릭스 탭을 연다", () => {
+  mocks.query = new URLSearchParams("view=validate");
+  render(<IguardClient />);
+  loadMeta("a", 2026); loadData("a");
+  expect(screen.getByRole("tab", { name: "동선 매트릭스" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("tab", { name: "데이터 검증" })).not.toBeInTheDocument();
+});
+
+it("실행 스탭은 기존 데이터 검증 링크에서도 기획 화면에 접근할 수 없다", () => {
+  mocks.roles = { semester: "none", retreat: "fieldStaff" };
+  mocks.query = new URLSearchParams("view=validate");
+  render(<IguardClient />);
+  loadMeta("a", 2026); loadData("a");
+  expect(screen.getByRole("heading", { name: "기획 업무 접근 권한이 필요합니다." })).toBeInTheDocument();
+  expect(mocks.mountedView).not.toHaveBeenCalled();
+});
+
 it("현장 권한 실패에서는 데이터 구독이나 리다이렉트를 시작하지 않는다", () => {
   mocks.roleError = true;
   render(<IguardClient />);
