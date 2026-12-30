@@ -168,22 +168,22 @@ export default function NewFriendsTab({ friends, getPrivateValue, getRecordKey }
         </div>
 
         <div className="mt-4 hidden max-h-[68vh] overflow-auto rounded-xl border border-slate-200 sm:block">
-          <table className="w-full min-w-[1230px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[1120px] border-collapse text-left text-xs">
             <caption className="sr-only">새친구별 등록일, 담당자, 2주 과정, 등록 결정, 배정 반과 출석부 반영 지난 기록</caption>
-            <thead className="sticky top-0 z-10 bg-slate-50 text-[length:var(--role-meta)] font-semibold text-slate-500 shadow-[0_1px_0_#e2e8f0]">
+            <thead className="sticky top-0 z-10 whitespace-nowrap bg-slate-50 text-[length:var(--role-meta)] font-semibold text-slate-500 shadow-[0_1px_0_#e2e8f0]">
               <tr>
                 <th className="w-12 px-3 py-3 text-center">No.</th>
-                <th className="min-w-28 px-3 py-3">등록일</th>
-                <th className="min-w-28 px-3 py-3">이름</th>
-                <th className="min-w-32 px-3 py-3">학교</th>
-                <th className="min-w-24 px-3 py-3">부서 / 학년</th>
+                <th className="px-3 py-3">등록일</th>
+                <th className="min-w-24 px-3 py-3">이름</th>
+                <th className="min-w-28 px-3 py-3">학교</th>
+                <th className="px-3 py-3">부서 / 학년</th>
                 <th className="min-w-24 px-3 py-3">바나바 담당</th>
-                <th className="min-w-24 px-3 py-3">1주차</th>
-                <th className="min-w-24 px-3 py-3">2주차</th>
-                <th className="min-w-24 px-3 py-3">등록 결정</th>
-                <th className="min-w-20 px-3 py-3">배정 반</th>
-                {canSeePrivate && <th className="min-w-48 px-3 py-3">연락처 <span className="font-normal text-slate-400">(본인 / 보호자)</span></th>}
-                <th className="min-w-28 px-3 py-3">출석부</th>
+                <th className="px-3 py-3">1주차</th>
+                <th className="px-3 py-3">2주차</th>
+                <th className="px-3 py-3">등록 결정</th>
+                <th className="px-3 py-3">배정 반</th>
+                {canSeePrivate && <th className="px-3 py-3">연락처 <span className="font-normal text-slate-400">(본인 / 보호자)</span></th>}
+                <th className="px-3 py-3">출석부</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -205,8 +205,8 @@ export default function NewFriendsTab({ friends, getPrivateValue, getRecordKey }
                     <td className="whitespace-nowrap px-3 py-3 tabular-nums text-slate-600">{friend.week2Date || "-"}</td>
                     <td className="px-3 py-3"><span className="rounded-md bg-slate-100 px-2 py-1 font-medium text-slate-700">{friend.decision}</span></td>
                     <td className="whitespace-nowrap px-3 py-3 font-medium text-slate-700">{formatClassLabel(friend.assignedClassKey)}</td>
-                    {canSeePrivate && <td className="px-3 py-3 leading-5 text-slate-600"><span className="block">본인 {formatKoreanPhone(priv?.phone) || "-"}</span><span className="block text-slate-400">보호자 {formatKoreanPhone(priv?.parentPhone) || "-"}</span></td>}
-                    <td className="px-3 py-3"><RosterDone friend={friend} /></td>
+                    {canSeePrivate && <td className="whitespace-nowrap px-3 py-3 leading-5 text-slate-600"><span className="block">본인 {formatKoreanPhone(priv?.phone) || "-"}</span><span className="block text-slate-400">보호자 {formatKoreanPhone(priv?.parentPhone) || "-"}</span></td>}
+                    <td className="whitespace-nowrap px-3 py-3"><RosterDone friend={friend} /></td>
                   </tr>
                 );
               })}

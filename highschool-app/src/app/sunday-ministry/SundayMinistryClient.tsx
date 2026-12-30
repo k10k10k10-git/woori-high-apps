@@ -246,10 +246,7 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
         ) : (
           <>
             {needsFriends && <NewFriendMovedNotice />}
-            {(tab !== "연간 회계" || !hasCentralAdminAccess) && <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-              <div><h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{TAB_TITLES[tab] ?? tab}</h2></div>
-              {needsFriends && <p className="mt-2 text-xs text-slate-400 sm:mt-0">지난 기록 {friends.length}명</p>}
-            </div>}
+            {(tab !== "연간 회계" || !hasCentralAdminAccess) && <h2 className="mb-5 text-xl font-bold text-slate-900 sm:text-2xl">{TAB_TITLES[tab] ?? tab}</h2>}
             <div role="tabpanel" id="sunday-tab-panel" className="min-h-[360px]">
               <SemesterEditProvider canEdit={canEdit}>
                 {tab === "새친구" && <NewFriendsTab friends={friends} getPrivateValue={privateValueFor} getRecordKey={recordKeyFor} />}

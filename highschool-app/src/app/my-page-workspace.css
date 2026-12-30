@@ -78,6 +78,7 @@ html:root {
 .mypage-workspace .mypage-metric-icon { display: none; }
 .mypage-workspace :is(.mypage-section, .admin-overview-section) { overflow: hidden; border: 1px solid var(--mp-line); border-radius: var(--mp-radius); background: var(--mp-bg); }
 .mypage-workspace :is(.mypage-section-header, .admin-overview-section-header) { min-height: 56px; padding: 12px 16px; border-bottom: 1px solid var(--mp-line); }
+.mypage-workspace .mypage-section-header:last-child { border-bottom: 0; }
 .mypage-workspace .mypage-section-header h4 { font-size: var(--role-card); }
 .mypage-workspace .mypage-section-header p { margin-top: 4px; color: var(--mp-muted); font-size: var(--role-sub); line-height: 1.6; }
 .mypage-workspace .mypage-section-header a { display: inline-flex; min-height: 44px; align-items: center; color: var(--mp-accent); font-size: var(--role-meta); }

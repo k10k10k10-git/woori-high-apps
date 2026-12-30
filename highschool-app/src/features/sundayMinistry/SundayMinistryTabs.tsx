@@ -22,7 +22,7 @@ export function RegistrationStatusTab({ friends }: { friends: SundayNewFriend[] 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold text-slate-900">등록 현황</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-500">이 사이트에서 등록했던 새친구입니다. 앞으로의 등록은 우리틴즈 출석부에서 봅니다.</p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">이 사이트에서 등록했던 새친구입니다.</p>
         </div>
         <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">신규 등록 {synced.length}건</span>
       </div>
