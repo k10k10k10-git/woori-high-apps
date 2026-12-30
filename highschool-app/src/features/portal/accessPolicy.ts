@@ -95,7 +95,7 @@ export const SEMESTER_ROLE_HINTS: Record<SemesterRole, string> = {
   pastor: "학기·주일 전체 (권한 관리 제외)",
   leader: "학기·주일 수정 (학기 삭제 제외)",
   adminTeam: "행정팀 업무 수정, 바나바팀 새친구 지난 기록 보기",
-  barnabas: "주일 바나바팀 수정, 학기는 조회",
+  barnabas: "바나바팀 새친구 지난 기록 보기, 학기는 조회",
   worship: "주일 예배팀 수정, 학기는 조회",
   praise: "찬양팀 출결·등단은 담당 권한에 따라 이용, 학기는 조회",
   media: "주일 미디어팀 수정(기능 준비 중), 학기는 조회",

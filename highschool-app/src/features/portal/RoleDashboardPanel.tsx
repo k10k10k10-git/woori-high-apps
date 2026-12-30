@@ -16,7 +16,7 @@ import { ministryModulesFor, roleDashboardTitle } from "./myPageDashboard";
 import { useMyPageData } from "./useMyPageData";
 import { describeTeamRoles, activeTeamKeys } from "@/features/teams/teamModel";
 import { TERM_PHASE_LABEL } from "@/features/semester/termPhase";
-import { WOORITEENS_ATTENDANCE_URL } from "@/features/sundayMinistry/model";
+import { WOORITEENS_NEWCOMERS_URL } from "@/features/sundayMinistry/model";
 
 export default function RoleDashboardPanel() {
   const data = useMyPageData();
@@ -145,7 +145,7 @@ export default function RoleDashboardPanel() {
               <h4 id="mypage-new-friends-title">새친구</h4>
               <p>접수와 1·2주차, 반 배정은 이제 우리틴즈 출석부에서 해요.</p>
             </div>
-            <a href={WOORITEENS_ATTENDANCE_URL} target="_blank" rel="noreferrer">우리틴즈 출석부 열기 <span aria-hidden="true">↗</span></a>
+            <a href={WOORITEENS_NEWCOMERS_URL} target="_blank" rel="noreferrer">우리틴즈 새친구 열기 <span aria-hidden="true">↗</span></a>
           </div>
         </section>
       )}

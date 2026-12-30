@@ -128,7 +128,7 @@ describe("개인 대시보드의 미확인 상태", () => {
     mocks.data = { ...mocks.data, roles: { semester: "barnabas", retreat: "none" }, teamMemberships: { barnabas: { active: true, role: "staff" } } };
     render(<RoleDashboardPanel />);
     const section = within(screen.getByRole("region", { name: "새친구" }));
-    expect(section.getByRole("link", { name: "우리틴즈 출석부 열기" })).toHaveAttribute("href", "https://attend.wooriteens.com");
+    expect(section.getByRole("link", { name: "우리틴즈 새친구 열기" })).toHaveAttribute("href", "https://attend.wooriteens.com/attendance/bundang-high/care?view=newcomers");
     expect(section.queryByText(/\d+명/)).toBeNull();
   });
 });

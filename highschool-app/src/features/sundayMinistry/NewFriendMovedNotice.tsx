@@ -1,4 +1,4 @@
-import { WOORITEENS_ATTENDANCE_URL } from "./model";
+import { WOORITEENS_NEWCOMERS_URL } from "./model";
 
 /** 새친구 등록·고치기를 우리틴즈 출석부로 옮긴 뒤(2026-12-30) 바나바팀 화면에 늘 보이는 안내. */
 export default function NewFriendMovedNotice() {
@@ -8,7 +8,7 @@ export default function NewFriendMovedNotice() {
         <p className="font-semibold">새친구는 이제 우리틴즈 출석부에서 해요</p>
         <p className="mt-1 break-keep text-sm leading-6">여기 있던 새친구는 모두 옮겼어요. 접수, 1·2주차, 메모, 반 배정은 출석부의 <span className="whitespace-nowrap">새친구 메뉴</span>에서 적어요. 메뉴가 안 보이면 행정팀장에게 말해 주세요.</p>
       </div>
-      <a className="btn-primary shrink-0 justify-center" href={WOORITEENS_ATTENDANCE_URL} target="_blank" rel="noreferrer">우리틴즈 출석부 열기 <span aria-hidden="true">↗</span></a>
+      <a className="btn-primary shrink-0 justify-center" href={WOORITEENS_NEWCOMERS_URL} target="_blank" rel="noreferrer">우리틴즈 새친구 열기 <span aria-hidden="true">↗</span></a>
     </section>
   );
 }

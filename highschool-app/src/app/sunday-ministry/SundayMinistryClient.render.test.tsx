@@ -206,6 +206,7 @@ it("행정팀 소속 계정은 바나바팀에서 지난 기록을 연락처까�
   state.roles = { semester: "adminTeam", retreat: "none" };
   state.teamMemberships = { admin: { active: true, role: "staff" } };
   render(<SundayMinistryClient team="barnabas" initialTab="새친구" />);
+  act(() => state.friends.mock.calls.at(-1)![0]([]));
   expect(screen.getByRole("heading", { name: "바나바팀" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "새친구 지난 기록" })).toBeInTheDocument();
   expect(screen.getByText("합성 지난 기록과 연락처")).toBeInTheDocument();
@@ -221,9 +222,27 @@ it.each(["새친구", "등록 현황", "처리 대기"])("바나바팀 %s 주소
   expect(screen.getByRole("note", { name: "새친구 안내" })).toHaveTextContent("새친구는 이제 우리틴즈 출석부에서 해요");
   // 우리틴즈에서 새친구는 목양 관리 안이 아니라 따로 있는 메뉴다.
   expect(screen.getByRole("note", { name: "새친구 안내" })).toHaveTextContent("출석부의 새친구 메뉴에서 적어요");
-  const link = screen.getByRole("link", { name: "우리틴즈 출석부 열기" });
-  expect(link).toHaveAttribute("href", "https://attend.wooriteens.com");
+  const link = screen.getByRole("link", { name: "우리틴즈 새친구 열기" });
+  expect(link).toHaveAttribute("href", "https://attend.wooriteens.com/attendance/bundang-high/care?view=newcomers");
   expect(link).toHaveAttribute("rel", "noreferrer");
+});
+
+it("지난 기록을 아직 못 받았으면 0명 대신 불러오는 중이라고, 실패하면 못 불러왔다고만 알린다", () => {
+  render(<SundayMinistryClient team="barnabas" initialTab="새친구" />);
+  expect(screen.getByRole("status")).toHaveTextContent("새친구 지난 기록을 불러오는 중입니다");
+  expect(screen.queryByText("합성 지난 기록과 연락처")).not.toBeInTheDocument();
+  act(() => state.friends.mock.calls.at(-1)![1](new Error("연결 실패")));
+  expect(screen.queryByText(/불러오는 중/)).not.toBeInTheDocument();
+  expect(screen.queryByText("합성 지난 기록과 연락처")).not.toBeInTheDocument();
+  expect(screen.getByText("팀 운영 정보를 불러오지 못했습니다.")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /다시/ }));
+  expect(screen.getByRole("status")).toHaveTextContent("새친구 지난 기록을 불러오는 중입니다");
+  act(() => state.friends.mock.calls.at(-1)![0]([]));
+  expect(screen.getByText("합성 지난 기록과 연락처")).toBeInTheDocument();
+  // 한 번 받은 뒤 끊기면 보던 기록은 그대로 두고 알림만 띄운다.
+  act(() => state.friends.mock.calls.at(-1)![1](new Error("연결 실패")));
+  expect(screen.getByText("합성 지난 기록과 연락처")).toBeInTheDocument();
+  expect(screen.getByText("팀 운영 정보를 불러오지 못했습니다.")).toBeInTheDocument();
 });
 
 it("다른 팀 화면에는 새친구 안내를 보이지 않는다", () => {

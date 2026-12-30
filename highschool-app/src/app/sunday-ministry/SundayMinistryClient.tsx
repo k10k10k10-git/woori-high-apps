@@ -133,7 +133,8 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
   // 팀마다 필요한 구독만 연다 — 예배팀 화면에서 새친구 명단과 연락처를 읽을 이유가 없다.
   const needsFriends = tabs.some((name) => name === "새친구" || name === "등록 현황");
   const needsAdminChanges = tab === "행정 변동 사항" && tabs.includes("행정 변동 사항");
-  const [friends, setFriends] = useState<SundayNewFriend[]>([]);
+  // null = 아직 못 받음. 0명([])과 갈라야 '모두 옮겼어요' 안내 아래에서 지난 기록이 사라진 것처럼 보이지 않는다.
+  const [friends, setFriends] = useState<SundayNewFriend[] | null>(null);
   const [privateMap, setPrivateMap] = useState<Record<string, NewFriendPrivate>>({});
   const [adminChanges, setAdminChanges] = useState<SundayAdminChange[]>([]);
   const [adminChangesScope, setAdminChangesScope] = useState("");
@@ -249,8 +250,9 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
             {(tab !== "연간 회계" || !hasCentralAdminAccess) && <h2 className="mb-5 text-xl font-bold text-slate-900 sm:text-2xl">{TAB_TITLES[tab] ?? tab}</h2>}
             <div role="tabpanel" id="sunday-tab-panel" className="min-h-[360px]">
               <SemesterEditProvider canEdit={canEdit}>
-                {tab === "새친구" && <NewFriendsTab friends={friends} getPrivateValue={privateValueFor} getRecordKey={recordKeyFor} />}
-                {tab === "등록 현황" && <RegistrationStatusTab friends={friends} />}
+                {needsFriends && !friends && !errors["새친구"] && <p role="status" className="card card-body text-sm text-slate-500">새친구 지난 기록을 불러오는 중입니다…</p>}
+                {tab === "새친구" && friends && <NewFriendsTab friends={friends} getPrivateValue={privateValueFor} getRecordKey={recordKeyFor} />}
+                {tab === "등록 현황" && friends && <RegistrationStatusTab friends={friends} />}
                 {tab === "출석부" && <AttendanceBookTab key={`attendance:${adminYear}`} year={adminYear} />}
                 {tab === "행정 변동 사항" && (adminChangesScope === `${adminYear}:${attempt}` ? <AdminChangesTab key={`changes:${adminYear}`} year={adminYear} changes={adminChanges} /> : !loadError && <p role="status" className="p-6">{adminYear}년 행정 변동 사항을 불러오는 중입니다…</p>)}
                 {tab === "연간 회계" && (canManageAnnualFinance(roles) ? <AnnualFinanceTab key={`finance:${user.uid}:${adminYear}`} year={adminYear} canEdit onBusyChange={setFinanceSaving} /> : <section className="surface-panel p-6"><p className="font-semibold">연간 회계 접근 권한이 필요합니다.</p><p className="mt-2 text-sm">회계 내역과 증빙은 행정팀·교역자·통합관리자가 확인할 수 있습니다.</p></section>)}
