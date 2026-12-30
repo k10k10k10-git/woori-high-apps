@@ -219,6 +219,8 @@ it.each(["새친구", "등록 현황", "처리 대기"])("바나바팀 %s 주소
   expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["새친구", "등록 현황"]);
   expect(screen.getByRole("tab", { name: tab === "등록 현황" ? tab : "새친구" })).toHaveAttribute("aria-selected", "true");
   expect(screen.getByRole("note", { name: "새친구 안내" })).toHaveTextContent("새친구는 이제 우리틴즈 출석부에서 해요");
+  // 우리틴즈에서 새친구는 목양 관리 안이 아니라 따로 있는 메뉴다.
+  expect(screen.getByRole("note", { name: "새친구 안내" })).toHaveTextContent("출석부의 새친구 메뉴에서 적어요");
   const link = screen.getByRole("link", { name: "우리틴즈 출석부 열기" });
   expect(link).toHaveAttribute("href", "https://attend.wooriteens.com");
   expect(link).toHaveAttribute("rel", "noreferrer");
