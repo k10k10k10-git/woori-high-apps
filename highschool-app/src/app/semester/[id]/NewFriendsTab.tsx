@@ -8,10 +8,10 @@ import { X } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
 import { useSemesterCanEdit } from "@/features/semester/EditContext";
 import {
-  deriveNewFriendRosterProgress,
   formatClassLabel,
   formatKoreanPhone,
   formatNewFriendGrade,
+  isNewFriendOnRoster,
   matchesNewFriendSearch,
   newFriendRegisteredDate,
 } from "@/features/semester/newFriend";
@@ -24,7 +24,7 @@ interface Props {
 }
 
 function RosterDone({ friend }: { friend: NewFriend }) {
-  return deriveNewFriendRosterProgress(friend) === "완료"
+  return isNewFriendOnRoster(friend)
     ? <span className="inline-flex shrink-0 whitespace-nowrap rounded-full bg-teal-100 px-2.5 py-1 text-[length:var(--role-meta)] font-semibold text-teal-700">출석부 반영</span>
     : null;
 }

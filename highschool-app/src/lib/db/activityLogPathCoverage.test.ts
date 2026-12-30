@@ -14,7 +14,7 @@ const readOnlyAppFactories = new Set([
 ]);
 const backupFactories = new Set([
   "participantsBackups", "participantsBackup", "participantContactsBackups", "groupsBackups", "groupsBackup", "roomsBackups", "roomsBackup",
-  "syncDuplicates", "newFriendRosterBackup", "newFriendRemovalBackup", "newFriendPlacementCancellationBackup",
+  "syncDuplicates",
 ]);
 
 const factories = [
