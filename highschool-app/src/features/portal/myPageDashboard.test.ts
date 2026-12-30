@@ -6,9 +6,8 @@ import {
   findUniqueApplicationAssignment,
   ministryModulesFor,
   roleDashboardTitle,
-  summarizeNewFriends,
 } from "./myPageDashboard";
-import type { Application, NewFriend, Session } from "@/features/semester/types";
+import type { Application, Session } from "@/features/semester/types";
 import type { TeamMemberships } from "@/features/teams/teamModel";
 
 const roles = (semester: MinistryRoles["semester"], retreat: MinistryRoles["retreat"]): MinistryRoles => ({ semester, retreat });
@@ -121,19 +120,5 @@ describe("역할별 마이페이지 읽기 모델", () => {
       present: { app: { s: "출석" } },
       absent: { app: { s: "결석" } },
     })).toMatchObject({ actualAttended: 1, attended: 1, absent: 1, recorded: 2, unrecorded: 1, total: 3, rate: 33 });
-  });
-
-  it("현재 연도 새친구의 처리 단계를 집계한다", () => {
-    const friend = (id: string, patch: Partial<NewFriend> = {}) => ({
-      id, storageSid: "2026-sunday", name: id, part: "1부" as const, grade: 1,
-      decision: "미정" as const, createdAt: "2026-08-01", ...patch,
-    });
-    expect(summarizeNewFriends([
-      friend("접수"),
-      friend("배정", { decision: "등록" }),
-      friend("반영", { decision: "등록", assignedClassKey: "1-1-1" }),
-      friend("완료", { giftDate: "2026-08-16" }),
-      { ...friend("과거"), storageSid: "2025-sunday" },
-    ], 2026)).toEqual({ total: 4, active: 3, classPending: 1, rosterPending: 1, completed: 1 });
   });
 });

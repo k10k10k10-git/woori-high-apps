@@ -28,8 +28,8 @@
 
 | 경로 | 소유 사이트 | 읽는 사이트 | 쓰는 사이트 | 삭제/변경 시 영향 |
 |------|-----------|-----------|-----------|----------------|
-| `classes/{year}` | 학생 앱 | 학생 앱, 통합 앱의 학기·주일·수련회·현장 모듈 | 학생 앱 + 통합 앱에서 `canWriteStudentRoster`가 허용한 새친구 단건 등록·검증된 되돌리기만 | **전체 영향** — 교사명단, 참가자 동기화, 이가드 반별 뷰. 학생 객체의 `personId?`는 연도별 ID를 잇는 영구 식별자. 반별 선택 하위 `adminChanges/{changeId}`는 학생 앱 관리자 명단 변경 감사기록 |
-| `attendance/{year}` | 학생 앱 | 학생 앱, 통합 앱의 학기·주일·수련회 모듈 | 학생 앱 + 위 새친구 되돌리기의 해당 `nf_` 학생 출석 삭제만 | 값은 `O`(출석)·`X`(결석). 이전 `T`는 두 앱에서 `O`로 호환 처리. 행정 출석 통계 |
+| `classes/{year}` | 학생 앱 | 학생 앱, 통합 앱의 학기·주일·수련회·현장 모듈 | 학생 앱(통합 앱의 새친구 단건 등록 예외는 2026-12-30에 없앰) | **전체 영향** — 교사명단, 참가자 동기화, 이가드 반별 뷰. 학생 객체의 `personId?`는 연도별 ID를 잇는 영구 식별자. 반별 선택 하위 `adminChanges/{changeId}`는 학생 앱 관리자 명단 변경 감사기록 |
+| `attendance/{year}` | 학생 앱 | 학생 앱, 통합 앱의 학기·주일·수련회 모듈 | 학생 앱 | 값은 `O`(출석)·`X`(결석). 이전 `T`는 두 앱에서 `O`로 호환 처리. 행정 출석 통계 |
 | `attendanceChecks/{year}/{classKey}/{weekKey}` | 학생 앱 | 출석부 관리자 전체·교사 본인 반만 | 학생 앱의 사용자 체크 동작만 | 2026-10-20 사용자 명시 승인. 10/25 이후 시작/최종 저장 서버 시각·작업 UID·revision·최초 일반 학생 ID/personId 참조·전원 결석 확인. 원본 O/X와 같은 원자 leaf PATCH이며 명단·연락처·과거 원장 형태는 변경하지 않는다. 통합 앱은 기존 O/X를 그대로 읽는다. 페이지 진입·조회는 쓰지 않는다. |
 | `attendanceCellWrites/{year}/{classKey}/{studentId}/{weekKey}` | 학생 앱 | 출석부 관리자 전체·이메일 일치 교사 본인 반만 | 과거 단일 셀 출석 저장 도우미 | 2026-10-21 사용자 별도 승인. revision·학생 토큰·사전/최종값·작업 ID·UID·서버 시각을 기존 출석과 원자 검증한다. 지운 셀의 영수증은 보존하고 명단·과거 출석은 이관하지 않는다. 기존 `attendanceChecks`의 일반 코호트·자동 X 채우기와 분리한다. |
 | `events/{year}` | 학생 앱 | 통합 앱 주일 출석 화면 | 학생 앱만 | 주일 출석 날짜·라벨 |
@@ -43,7 +43,7 @@
 | `teacherAdditional/{year}` | 학생 앱 | 통합 앱 통합검색(허용 권한만) | 학생 앱만 | 추가 교사 검색 |
 | `teacherPhones/{year}` | 학생 앱 | - | 학생 앱(읽기) | 없음 |
 | `suggestions/{year}` | 학생 앱 | - | 학생 앱만 | 교사 특이사항·심방 요청. 기존 `kind` 없음은 특이사항으로 읽고 심방 요청은 학생 ID·처리 상태를 함께 보존 |
-| `trash/{year}` | 학생 앱 | 학생 앱 + 통합 앱의 위 새친구 되돌리기 검증만 | 학생 앱 + 위 새친구 되돌리기의 해당 `nf_` 학생 복구 사본만 | 학생·반 복원과 새친구 되돌리기 검증 |
+| `trash/{year}` | 학생 앱 | 학생 앱 | 학생 앱 | 학생·반 복원. 2026-12-30 전에 통합 앱이 새친구 되돌리기로 남긴 사본도 있음 |
 | `config/sheetSync` | 학생 앱 레거시 | 현 앱에서 조회하지 않음 | 현 앱에서 쓰지 않음 | 2026-10-13 시트 동기화 제거. 과거 주소 설정은 삭제하지 않으며 Rules 변경·배포 없음 |
 | `config/pastoralReport/blockedDemoUid` | 운영 권한 설정 | 공유 Rules | 통합 전권 관리자 또는 승인된 운영 절차만 | 공용 데모 UID 제외. 값이 없으면 출석부 관리자의 새친구 추가 읽기도 닫힘. 데모 계정 교체 시 배포 전에 갱신 |
 | `config/studentMoveLocks/{year}` | 학생 앱 | 학생 앱 관리자만 | 학생 앱 관리자만 | 수동 반 이동 중 원본·목적지 반 명단·출석 쓰기 차단. 작업별 양쪽 leaf를 함께 관리. 복원/사본 삭제에도 기존 형식의 `__roster_restore__`·대상 반 잠금을 재사용한다. sentinel은 실제 명단 반이 아니다. |
@@ -152,13 +152,13 @@
 | `semesters/{sid}/praiseOperationReceipts/{receiptHash}` | highschool-app 찬양팀 서버 | - | highschool-app | 공통 출석 요청의 적용 또는 안전 종료를 증명하는 영구 비식별 표식. 값은 `phase`·요청 지문·서버 처리 시각만 두며 UID·이름·회차/신청키·경로를 넣지 않는다. 출석 셀과 같은 학기 transaction으로 `applied`를 쓰고 기존 표식을 덮어쓰거나 자동 삭제하지 않는다. |
 | `semesters/{sid}/attendance/training/{sessionId}` | highschool-app 학기 모듈 | - | highschool-app | 훈련 출석 원장. 사역팀 출석과 같은 신청자 키를 써도 독립적으로 기록·판정한다. |
 | `semestersPrivate/{sid}/applicationsPrivate` | highschool-app 학기 모듈 | - | highschool-app | 민감정보 — 지원 동기·본인 연락처(`phone`)·보호자 연락처(`parentPhone`) |
-| `semesters/{sid}/newFriends` | highschool-app 학기 모듈 | 학생 앱 목양 리포트(기존 읽기 권한 보유자) | highschool-app | 새친구 진행 단계·반배정·출석부 반영 ID. 연락처·심방 메모 저장 금지 |
-| `semestersPrivate/{sid}/newFriendsPrivate` | highschool-app 학기 모듈 | 학생 앱 개인 관리자: `{friendId}/teamMemo` leaf만 | highschool-app + 학생 앱 개인 관리자(비고 leaf만) | 새친구 연락처·주소·가족·심방 메모. 2026-10-11 승인: 기존 `teamMemo`를 양쪽에서 비고로 표시·수정, 교사·공용 데모 제외. 다른 비공개 필드 권한은 유지 |
-| `semestersPrivate/{sid}/newFriendRosterBackups` | highschool-app 학기 모듈 | - | highschool-app | 출석부 신규 학생 단건 추가 직전 스냅샷과 삭제·등반/배정 취소 직전 학생·출석·새친구 비공개 복구 근거 |
-| `semesters/{year}-sunday/newFriends` | highschool-app 주일 사역 | 학생 앱 목양 리포트(기존 읽기 권한 보유자) | highschool-app | 신규 새친구의 학기 비종속 연도별 내부 작업공간. `meta`를 두지 않아 학기 목록에서 제외 |
-| `semestersPrivate/{year}-sunday/newFriendsPrivate` | highschool-app 주일 사역 | 학생 앱 개인 관리자: `{friendId}/teamMemo` leaf만 | highschool-app + 학생 앱 개인 관리자(비고 leaf만) | 주일 사역 새친구 비고는 위 학기 원장과 같은 최소 권한·공유 leaf 계약. 연락처·주소·가족·심방 메모 접근은 확대하지 않음 |
+| `semesters/{sid}/newFriends` | highschool-app 학기 모듈 | 학생 앱 목양 리포트(기존 읽기 권한 보유자) | 없음(2026-12-30부터 지난 기록 보기만, 접수·고치기는 우리틴즈 출석부) | 새친구 진행 단계·반배정·출석부 반영 ID. 연락처·심방 메모 저장 금지 |
+| `semestersPrivate/{sid}/newFriendsPrivate` | highschool-app 학기 모듈 | 학생 앱 개인 관리자: `{friendId}/teamMemo` leaf만 | 없음(2026-12-30부터 지난 기록 보기만) | 새친구 연락처·주소·가족·심방 메모. 2026-10-11 승인: 기존 `teamMemo`를 양쪽에서 비고로 표시·수정, 교사·공용 데모 제외. 다른 비공개 필드 권한은 유지 |
+| `semestersPrivate/{sid}/newFriendRosterBackups` | highschool-app 학기 모듈 | - | 없음(2026-12-30 전 사본 보관) | 출석부 신규 학생 단건 추가 직전 스냅샷과 삭제·등반/배정 취소 직전 학생·출석·새친구 비공개 복구 근거 |
+| `semesters/{year}-sunday/newFriends` | highschool-app 주일 사역 | 학생 앱 목양 리포트(기존 읽기 권한 보유자) | 없음(2026-12-30부터 지난 기록 보기만, 접수·고치기는 우리틴즈 출석부) | 새친구의 학기 비종속 연도별 내부 작업공간. `meta`를 두지 않아 학기 목록에서 제외 |
+| `semestersPrivate/{year}-sunday/newFriendsPrivate` | highschool-app 주일 사역 | 학생 앱 개인 관리자: `{friendId}/teamMemo` leaf만 | 없음(2026-12-30부터 지난 기록 보기만) | 주일 사역 새친구 비고는 위 학기 원장과 같은 최소 권한·공유 leaf 계약. 연락처·주소·가족·심방 메모 접근은 확대하지 않음 |
 
-> `highschool-app` 학기 모듈은 `classes/{year}`(현장 접수 반 명단)·`teacherStaff/{year}`(접수 대상 스탭 명단)·`admins`·`retreatAdmins`(멤버 인증)를 원칙적으로 **읽기만** 한다. 예외는 `canWriteStudentRoster(roles)`가 허용하는 학기 역할 `superAdmin`·`adminTeam`의 새친구 흐름이다. 신규 학생 1명을 결정적 `nf_` ID로 추가하거나, 그 흐름으로 연결된 동일 ID·동일 이름 학생만 사전 백업 후 `classes`·해당 `attendance`에서 제거하고 `trash`에 복구 사본을 남길 수 있다. 되돌리기는 새친구 기록까지 삭제하는 `명단·출석부 삭제`와 새친구 기록은 보존하고 배정 연결만 해제하는 `등반 및 배정 취소`로 제한한다. 범용 기존 학생 수정·이동·삭제와 그 밖의 출석 변경은 계속 학생 앱만 담당한다.
+> `highschool-app` 학기 모듈은 `classes/{year}`(현장 접수 반 명단)·`teacherStaff/{year}`(접수 대상 스탭 명단)·`admins`·`retreatAdmins`(멤버 인증)를 **읽기만** 한다. 새친구 흐름의 학생 1명 등록·되돌리기 예외는 2026-12-30에 없앴다 — 새친구는 우리틴즈 출석부에서만 접수·등록하고, 이 앱의 새친구 기록은 옮기거나 지우지 않은 지난 기록이다. 학생 등록·수정·이동·삭제와 출석 변경은 학생 앱(2027년부터 원장은 우리틴즈)만 담당한다.
 > **2026-08-09 권한 축소**: `teacherStaff`·`teacherSpecial`·`teacherExtra`·`teacherAdditional`·`teacherPhones`·`userRoles`의 `.read`가 `auth != null`이라 역할 없는 구글 계정도 교사 40명의 전화·생년월일과 계정 51건을 읽을 수 있었다. 읽는 주체를 grep으로 증명해 좁혔다 — 교사 명단 계열은 `admins`·`attendanceAdmins`·`retreatAdmins`·`iguardMembers`, 나머지는 관리자만, `userRoles`는 본인 레코드만 자기조회(`auth.token.email` 일치). 새 노드를 만들 때 `.read: "auth != null"`을 기본값처럼 쓰지 말 것.
 >
 > Rules는 2026-07-10 학생 앱에서 추가했다. 2026-09-05 감사 후속으로 교사 권한 원천과 학생 이동 잠금 계약을 보강했으며 실제 배포 상태는 `.claude/HANDOFF.md` 최신 항목을 확인한다.

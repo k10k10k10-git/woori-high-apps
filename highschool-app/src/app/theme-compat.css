@@ -62,8 +62,6 @@
 [data-theme="dark"] .mypage-request-list blockquote { background: var(--tone-accent-soft); color: var(--tone-accent-ink); }
 [data-theme="dark"] .mypage-day--overdue,
 [data-theme="dark"] .mypage-request-status { background: var(--tone-warn-soft); color: var(--tone-warn-ink); }
-[data-theme="dark"] .mypage-inline-stat.is-attention > strong { color: var(--tone-warn-ink); }
-[data-theme="dark"] .mypage-inline-stat.is-success > strong { color: var(--tone-accent-ink); }
 
 /* 브레인스토밍 노트는 종이 메타포이므로 밝은 색을 보존한다. */
 [data-theme="dark"] .brainstorm-shell { border-color: var(--color-border) !important; }

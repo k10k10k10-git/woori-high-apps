@@ -1,5 +1,8 @@
 import type { NewFriend, NewFriendPrivate } from "@/features/semester/types";
 
+/** 새친구·출석부를 적고 고치는 곳. 이 앱에서는 보기만 한다. */
+export const WOORITEENS_ATTENDANCE_URL = "https://attend.wooriteens.com";
+
 export type SundayNewFriend = NewFriend & { storageSid: string };
 
 export type SundayAdminChange = {

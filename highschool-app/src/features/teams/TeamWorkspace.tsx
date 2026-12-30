@@ -26,7 +26,7 @@ const TERM_ACTIONS = [
 ] as const;
 const WEEKLY_TASKS: Record<SundayTeamKey, string> = {
   admin: "학생 출석 현황·행정 변동 사항 확인·연간 수입·지출과 정산",
-  barnabas: "새친구 접수·등록 현황 확인·처리 대기 건 관리",
+  barnabas: "새친구 지난 기록 확인 (접수와 1·2주차는 우리틴즈 출석부에서)",
   worship: "주일 자리 배치·예배 담당표·예배 자료 준비",
   praise: "이번 모임 학생 출결·주일 스탭 참석·조편성·등단표 입력",
   media: "상시 운영 화면은 준비 중입니다. 학기 명단과 기록을 먼저 확인하세요.",

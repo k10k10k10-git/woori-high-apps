@@ -16,6 +16,7 @@ import { ministryModulesFor, roleDashboardTitle } from "./myPageDashboard";
 import { useMyPageData } from "./useMyPageData";
 import { describeTeamRoles, activeTeamKeys } from "@/features/teams/teamModel";
 import { TERM_PHASE_LABEL } from "@/features/semester/termPhase";
+import { WOORITEENS_ATTENDANCE_URL } from "@/features/sundayMinistry/model";
 
 export default function RoleDashboardPanel() {
   const data = useMyPageData();
@@ -32,7 +33,6 @@ export default function RoleDashboardPanel() {
   const assignmentError = canAccessArea("semester", data.roles) && data.semesterAssignmentError
     || iguardScopeOf(data.roles) !== "none" && data.retreatDutiesError;
   const assignmentReady = assignmentLoaded && !assignmentError;
-  const newFriendsReady = data.newFriendsLoaded && !data.newFriendsError;
   const pendingDetail = (error: boolean) => error ? "정보를 불러오지 못했습니다" : "정보를 확인하고 있습니다";
 
   return (
@@ -142,18 +142,11 @@ export default function RoleDashboardPanel() {
         <section className="mypage-section" aria-labelledby="mypage-new-friends-title">
           <div className="mypage-section-header">
             <div>
-              <h4 id="mypage-new-friends-title">새친구 정착 현황</h4>
-              <p>{data.today.slice(0, 4)}년 접수 중 완료되지 않은 흐름을 먼저 집계합니다.</p>
+              <h4 id="mypage-new-friends-title">새친구</h4>
+              <p>접수와 1·2주차, 반 배정은 이제 우리틴즈 출석부에서 해요.</p>
             </div>
-            <Link href="/teams/barnabas">바나바팀 열기 <ArrowRight weight="bold" /></Link>
+            <a href={WOORITEENS_ATTENDANCE_URL} target="_blank" rel="noreferrer">우리틴즈 출석부 열기 <span aria-hidden="true">↗</span></a>
           </div>
-          {newFriendsReady ? <div className="mypage-inline-stats">
-            <InlineStat label="전체" value={data.newFriendSummary.total} />
-            <InlineStat label="진행 중" value={data.newFriendSummary.active} tone="attention" />
-            <InlineStat label="반배정 대기" value={data.newFriendSummary.classPending} tone="attention" />
-            <InlineStat label="출석부 반영 대기" value={data.newFriendSummary.rosterPending} tone="attention" />
-            <InlineStat label="완료" value={data.newFriendSummary.completed} tone="success" />
-          </div> : <div className="mypage-empty"><p>{pendingDetail(data.newFriendsError)}</p></div>}
         </section>
       )}
 
@@ -209,10 +202,6 @@ function Metric({ icon, label, value, detail, loading, unavailable = false }: {
       </span>
     </div>
   );
-}
-
-function InlineStat({ label, value, tone = "neutral" }: { label: string; value: number; tone?: "neutral" | "attention" | "success" }) {
-  return <div className={`mypage-inline-stat is-${tone}`}><span>{label}</span><strong>{value}<small>명</small></strong></div>;
 }
 
 function EmptyState({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {

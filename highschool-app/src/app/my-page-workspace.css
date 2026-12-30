@@ -101,7 +101,6 @@ html:root {
 .mypage-workspace .mypage-request-list article { border-color: var(--mp-line); }
 .mypage-workspace .mypage-request-list :is(p, time) { color: var(--mp-muted); font-size: var(--role-meta); }
 .mypage-workspace .mypage-request-list h4 { color: var(--mp-ink); font-size: var(--role-sub); }
-.mypage-workspace .mypage-inline-stats { background: var(--mp-sidebar); }
 
 @media (max-width: 1100px) and (min-width: 768px) {
   .mypage-workspace { grid-template-columns: 188px minmax(0, 1fr); }

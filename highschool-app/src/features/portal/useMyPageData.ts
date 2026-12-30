@@ -37,8 +37,6 @@ import type {
   IguardSegment,
   TeacherAttendance,
 } from "@/features/iguard/lib/types";
-import { subscribeSundayNewFriends } from "@/features/sundayMinistry/db";
-import type { SundayNewFriend } from "@/features/sundayMinistry/model";
 import { subscribeToMySiteRequests } from "@/features/suggestions/db";
 import type { SiteRequest } from "@/features/suggestions/siteRequest";
 import {
@@ -50,7 +48,7 @@ import {
 } from "@/lib/db";
 import type { Milestone, Retreat } from "@/lib/types";
 import { useLoadErrors } from "@/lib/useLoadErrors";
-import { canAccessArea, canAccessSundayTeam, iguardScopeOf, retreatEntryHref } from "./accessPolicy";
+import { canAccessArea, iguardScopeOf, retreatEntryHref } from "./accessPolicy";
 import { buildHomeActions } from "./homeActions";
 import { buildMyRetreatMinistry } from "./myRetreatMinistry";
 import { seoulDateKey } from "./dailyMinistryMessage";
@@ -61,7 +59,6 @@ import {
   canSeeCalendarKind,
   findUniqueApplicationAssignment,
   requestSummary,
-  summarizeNewFriends,
 } from "./myPageDashboard";
 
 const EMPTY_BASE = {
@@ -70,9 +67,8 @@ const EMPTY_BASE = {
   retreats: [] as Retreat[],
   milestones: [] as Milestone[],
   requests: [] as SiteRequest[],
-  newFriends: [] as SundayNewFriend[],
 };
-const BASE_LABELS = { connected: "연결 상태", semesters: "학기 목록", retreats: "수련회 목록", milestones: "공유 일정", requests: "내 요청", newFriends: "새친구" };
+const BASE_LABELS = { connected: "연결 상태", semesters: "학기 목록", retreats: "수련회 목록", milestones: "공유 일정", requests: "내 요청" };
 const EMPTY_PERIODS = { periods: [] as RetreatPeriodWithOwner[] };
 const PERIOD_LABELS = { periods: "수련회 기간" };
 const EMPTY_SEMESTER = {
@@ -148,10 +144,9 @@ export function useMyPageData() {
   const accountScope = JSON.stringify([uid ?? "signed-out", roles.semester, roles.retreat]);
   const hasPortalAccess = canAccessArea("home", roles);
   const hasSemesterAccess = canAccessArea("semester", roles);
-  const hasNewFriendsAccess = canAccessArea("sunday", roles) && canAccessSundayTeam("barnabas", roles);
   const hasFieldAccess = iguardScopeOf(roles) !== "none";
   const base = useMyPageSnapshot(accountScope, EMPTY_BASE, BASE_LABELS);
-  const { connected, semesters, retreats, milestones, requests, newFriends } = base.values;
+  const { connected, semesters, retreats, milestones, requests } = base.values;
   const { receive: receiveBase, reject: rejectBase } = base;
 
   useEffect(() => {
@@ -166,9 +161,8 @@ export function useMyPageData() {
       subscriptions.add("milestones", subscribeToMilestones);
     }
     if (hasSemesterAccess) subscriptions.add("semesters", subscribeSemesters);
-    if (hasNewFriendsAccess) subscriptions.add("newFriends", subscribeSundayNewFriends);
     return subscriptions.close;
-  }, [hasNewFriendsAccess, hasPortalAccess, hasSemesterAccess, receiveBase, rejectBase, uid]);
+  }, [hasPortalAccess, hasSemesterAccess, receiveBase, rejectBase, uid]);
 
   // 기간 시작일이 같으면 수련회 목록의 순서로 선택하므로 ID 순서를 보존한다.
   const retreatIdsKey = JSON.stringify(retreats.map((retreat) => retreat.id));
@@ -224,8 +218,7 @@ export function useMyPageData() {
 
   const baseLoaded = !!base.settled.requests
     && (!hasPortalAccess || !!base.settled.retreats && !!base.settled.milestones)
-    && (!hasSemesterAccess || !!base.settled.semesters)
-    && (!hasNewFriendsAccess || !!base.settled.newFriends);
+    && (!hasSemesterAccess || !!base.settled.semesters);
   const loaded = !uid || baseLoaded
     && (!hasPortalAccess || !!periodData.settled.periods)
     && (!currentSemesterId || !hasSemesterAccess || Object.keys(EMPTY_SEMESTER).every((key) => semesterData.settled[key as keyof typeof EMPTY_SEMESTER]))
@@ -257,8 +250,6 @@ export function useMyPageData() {
     || !!base.failed.semesters || !!semesterData.failed.sessions;
   const requestsLoaded = !uid || !!base.settled.requests;
   const requestsError = !!base.failed.requests;
-  const newFriendsLoaded = !uid || !hasNewFriendsAccess || !!base.settled.newFriends;
-  const newFriendsError = !!base.failed.newFriends;
   const semesterContextLoaded = !uid || !hasSemesterAccess || !!base.settled.semesters;
   const semesterContextError = !!base.failed.semesters;
   const retreatContextLoaded = !uid || !!base.settled.retreats && !!periodData.settled.periods;
@@ -350,8 +341,6 @@ export function useMyPageData() {
     calendarError,
     requestsLoaded,
     requestsError,
-    newFriendsLoaded,
-    newFriendsError,
     semesterContextLoaded,
     semesterContextError,
     retreatContextLoaded,
@@ -362,8 +351,6 @@ export function useMyPageData() {
     homeActions,
     requests,
     requestSummary: requestSummary(requests),
-    newFriends,
-    newFriendSummary: summarizeNewFriends(newFriends, Number(today.slice(0, 4))),
     personalApplication,
     personalAttendance,
     personalRetreat,

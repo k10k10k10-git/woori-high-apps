@@ -276,7 +276,7 @@ it("지난 학기 선택이 바나바의 연중 업무 권한·설명을 바꾸�
   fireEvent.change(screen.getByRole("combobox", { name: "운영 학기" }), { target: { value: "old" } });
   const weekly = within(screen.getByRole("region", { name: "주간 업무와 학기 기록" })).getByRole("link", { name: /주간·주일 업무/ });
   expect(weekly).toHaveAttribute("href", "/teams/barnabas/ongoing");
-  expect(weekly).toHaveTextContent("새친구 접수·등록 현황 확인·처리 대기 건 관리");
+  expect(weekly).toHaveTextContent("새친구 지난 기록 확인");
   expect(weekly).not.toHaveTextContent("주간·주일 조회");
   const actions = within(screen.getByRole("navigation", { name: "선택 학기 업무" }));
   expect(actions.getByRole("link", { name: "선택 학기 출석 열기" })).toHaveAttribute("href", "/teams/barnabas/terms/old/attendance");

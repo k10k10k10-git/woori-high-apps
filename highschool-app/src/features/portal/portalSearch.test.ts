@@ -24,7 +24,7 @@ describe("portal search", () => {
     const items = buildPortalSearchItems({ roles: { semester: "superAdmin", retreat: "superAdmin" }, semesters, retreats });
     expect(filterPortalSearchItems(items, "조편성").map((item) => item.id)).toContain("retreat-home");
     expect(filterPortalSearchItems(items, "커리큘럼").map((item) => item.id)).toContain("semester-home");
-    expect(filterPortalSearchItems(items, "처리 대기").map((item) => item.id)).toContain("sunday-ministry");
+    expect(filterPortalSearchItems(items, "등록 현황").map((item) => item.id)).toContain("sunday-ministry");
     expect(filterPortalSearchItems(items, "목양").map((item) => item.id)).toContain("ministry-guide");
     expect(filterPortalSearchItems(items, "진행안").map((item) => item.id)).toContain("program-home");
   });

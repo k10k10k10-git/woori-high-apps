@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   retreats: vi.fn(), periods: vi.fn(), groups: vi.fn(), unsubscribe: vi.fn(),
   requests: vi.fn(), semesters: vi.fn(), sessions: vi.fn(), applications: vi.fn(),
   teams: vi.fn(), trainingClasses: vi.fn(), attendance: vi.fn(), teachers: vi.fn(),
-  milestones: vi.fn(), newFriends: vi.fn(),
+  milestones: vi.fn(),
 }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@/features/semester/db", () => ({
@@ -28,7 +28,6 @@ vi.mock("@/features/iguard/lib/db", () => {
     subscribeToTeacherAttendances: mocks.teachers,
   };
 });
-vi.mock("@/features/sundayMinistry/db", () => ({ subscribeSundayNewFriends: mocks.newFriends }));
 vi.mock("@/features/suggestions/db", () => ({ subscribeToMySiteRequests: mocks.requests }));
 vi.mock("@/lib/db", () => ({
   subscribeToRetreats: mocks.retreats,
@@ -44,7 +43,7 @@ beforeEach(() => {
   mocks.auth.user = { uid: "my-page-user", displayName: "테스트 사용자" };
   mocks.auth.roles = { semester: "superAdmin", retreat: "superAdmin" };
   mocks.retreats.mockReturnValue(mocks.unsubscribe);
-  for (const subscribe of [mocks.semesters, mocks.milestones, mocks.newFriends]) {
+  for (const subscribe of [mocks.semesters, mocks.milestones]) {
     subscribe.mockImplementation((success) => { success([]); return () => {}; });
   }
   for (const subscribe of [mocks.periods, mocks.groups, mocks.requests, mocks.sessions, mocks.applications, mocks.teams, mocks.trainingClasses, mocks.teachers]) {

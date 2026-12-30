@@ -11,14 +11,13 @@ vi.mock("next/dynamic", () => ({ default: (loader: () => unknown) => loader.toSt
   : function PraiseFixture({ workspaceId, initialTab, embedded }: { workspaceId?: string; initialTab?: string; embedded?: boolean }) { return <div data-testid="praise-workspace">{workspaceId} {initialTab} {embedded ? "공통 팀 헤더 사용" : "독립 헤더"}</div>; } }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "synthetic-user" }, loading: false, roles: state.roles, teamMemberships: state.teamMemberships, canSearchOfficialRoster: state.canSearchOfficialRoster, signIn: vi.fn() }) }));
 vi.mock("@/features/sundayMinistry/db", () => ({ subscribeSundayAdminChanges: state.changes, subscribeSundayNewFriends: state.friends, subscribeSundayNewFriendsPrivate: state.friendsPrivate }));
-vi.mock("@/features/sundayMinistry/SundayMinistryTabs", () => ({ AdminChangesTab: ({ year }: { year: number }) => <p>행정 이력 {year}</p>, PendingTab: () => null, RegistrationStatusTab: () => null }));
+vi.mock("@/features/sundayMinistry/SundayMinistryTabs", () => ({ AdminChangesTab: ({ year }: { year: number }) => <p>행정 이력 {year}</p>, RegistrationStatusTab: () => null }));
 vi.mock("@/features/sundayMinistry/AttendanceBookTab", () => ({ default: ({ year }: { year: number }) => <p>출석 조회 {year}</p> }));
 vi.mock("@/features/sundayWorship/WorshipDocsTab", () => ({ default: () => null }));
 vi.mock("@/features/sundayWorship/WorshipDutyTab", () => ({ default: () => null }));
 vi.mock("@/features/sundayWorship/WorshipSeatingTab", () => ({ default: () => null }));
-vi.mock("../semester/[id]/NewFriendsTab", () => ({ default: function NewFriendsFixture({ canSyncRoster }: { canSyncRoster: boolean }) {
-  const canEdit = useSemesterCanEdit();
-  return canEdit && canSyncRoster ? <button>합성 출석부 반영</button> : null;
+vi.mock("../semester/[id]/NewFriendsTab", () => ({ default: function NewFriendsFixture() {
+  return useSemesterCanEdit() ? <p>합성 지난 기록과 연락처</p> : <p>합성 지난 기록</p>;
 } }));
 import { useSemesterCanEdit } from "@/features/semester/EditContext";
 import SundayMinistryClient, { sundayTabHref } from "./SundayMinistryClient";
@@ -203,12 +202,29 @@ it("별도 배정 없는 중앙 행정 계정의 기존 주일 업무 주소는 
   expect(screen.getByRole("tab", { name: "출석부" })).toHaveAttribute("aria-selected", "true");
 });
 
-it("행정팀 소속 계정은 바나바 업무에서 비공개 정보를 구독하고 원장 반영을 연다", () => {
+it("행정팀 소속 계정은 바나바팀에서 지난 기록을 연락처까지 본다", () => {
   state.roles = { semester: "adminTeam", retreat: "none" };
   state.teamMemberships = { admin: { active: true, role: "staff" } };
   render(<SundayMinistryClient team="barnabas" initialTab="새친구" />);
   expect(screen.getByRole("heading", { name: "바나바팀" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "합성 출석부 반영" })).toBeEnabled();
+  expect(screen.getByRole("heading", { name: "새친구 지난 기록" })).toBeInTheDocument();
+  expect(screen.getByText("합성 지난 기록과 연락처")).toBeInTheDocument();
   expect(state.friends).toHaveBeenCalled();
   expect(state.friendsPrivate).toHaveBeenCalled();
+});
+
+it.each(["새친구", "등록 현황", "처리 대기"])("바나바팀 %s 주소는 새친구를 우리틴즈 출석부에서 한다고 알리고 링크를 준다", (tab) => {
+  render(<SundayMinistryClient team="barnabas" initialTab={tab} />);
+  // 없앤 '처리 대기' 즐겨찾기는 첫 탭으로 연다.
+  expect(screen.getAllByRole("tab").map((item) => item.textContent)).toEqual(["새친구", "등록 현황"]);
+  expect(screen.getByRole("tab", { name: tab === "등록 현황" ? tab : "새친구" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("note", { name: "새친구 안내" })).toHaveTextContent("새친구는 이제 우리틴즈 출석부에서 해요");
+  const link = screen.getByRole("link", { name: "우리틴즈 출석부 열기" });
+  expect(link).toHaveAttribute("href", "https://attend.wooriteens.com");
+  expect(link).toHaveAttribute("rel", "noreferrer");
+});
+
+it("다른 팀 화면에는 새친구 안내를 보이지 않는다", () => {
+  render(<SundayMinistryClient team="worship" />);
+  expect(screen.queryByRole("note", { name: "새친구 안내" })).not.toBeInTheDocument();
 });

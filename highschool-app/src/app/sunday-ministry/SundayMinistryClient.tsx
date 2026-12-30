@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { ArrowLeft } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
 import { useAuth } from "@/context/AuthContext";
-import { canAccessArea, canAccessSundayTeam, canManageAnnualFinance, canSubmitNewFriendToRegistry, canWriteStudentRoster, ownSundayTeam } from "@/features/portal/accessPolicy";
+import { canAccessArea, canAccessSundayTeam, canManageAnnualFinance, ownSundayTeam } from "@/features/portal/accessPolicy";
 import {
   MINISTRY_AREA_LABELS,
   SUNDAY_MINISTRY_DEFAULT_TEAM,
@@ -18,21 +18,19 @@ import {
 } from "@/features/portal/featureCatalog";
 import { SemesterEditProvider } from "@/features/semester/EditContext";
 import type { NewFriend, NewFriendPrivate } from "@/features/semester/types";
-import { deriveNewFriendStage } from "@/features/semester/newFriend";
 import { subscribeSundayAdminChanges, subscribeSundayNewFriends, subscribeSundayNewFriendsPrivate } from "@/features/sundayMinistry/db";
 import {
   privateValueForSundayFriend,
   sundayFriendKey,
-  sundayWorkspaceId,
   type SundayNewFriend,
   type SundayAdminChange,
 } from "@/features/sundayMinistry/model";
 import {
   AdminChangesTab,
-  PendingTab,
   RegistrationStatusTab,
 } from "@/features/sundayMinistry/SundayMinistryTabs";
 import AttendanceBookTab from "@/features/sundayMinistry/AttendanceBookTab";
+import NewFriendMovedNotice from "@/features/sundayMinistry/NewFriendMovedNotice";
 import WorshipDocsTab from "@/features/sundayWorship/WorshipDocsTab";
 import WorshipDutyTab from "@/features/sundayWorship/WorshipDutyTab";
 import WorshipSeatingTab from "@/features/sundayWorship/WorshipSeatingTab";
@@ -78,7 +76,7 @@ function sundayTabFromHref(team: SundayTeamKey, currentHref: string): SundayTab 
 }
 
 const TAB_TITLES: Partial<Record<SundayTab, string>> = {
-  "새친구": "새친구 정착 관리",
+  "새친구": "새친구 지난 기록",
   "자리 배치": "주일 자리 배치",
 };
 
@@ -133,7 +131,7 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
     return () => window.removeEventListener("popstate", restoreTab);
   }, [teamMeta.key]);
   // 팀마다 필요한 구독만 연다 — 예배팀 화면에서 새친구 명단과 연락처를 읽을 이유가 없다.
-  const needsFriends = tabs.some((name) => name === "새친구" || name === "등록 현황" || name === "처리 대기");
+  const needsFriends = tabs.some((name) => name === "새친구" || name === "등록 현황");
   const needsAdminChanges = tab === "행정 변동 사항" && tabs.includes("행정 변동 사항");
   const [friends, setFriends] = useState<SundayNewFriend[]>([]);
   const [privateMap, setPrivateMap] = useState<Record<string, NewFriendPrivate>>({});
@@ -142,7 +140,6 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
   const [attempt, setAttempt] = useState(0);
   const adminScope = teamMeta.key === "admin" ? `${tab}|${adminYear}` : "";
   const { fail, ok, errors, message: loadError } = useLoadErrors(`sunday|${teamMeta.key}|${user?.uid ?? ""}|${adminScope}|${attempt}`);
-  const storageSid = sundayWorkspaceId(new Date().getFullYear());
 
   useEffect(() => {
     if (!user || authLoading || roleError || !allowed || teamChooser) return;
@@ -164,18 +161,12 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
     return () => { active = false; unsubs.forEach((unsubscribe) => unsubscribe()); };
   }, [adminYear, attempt, authLoading, roleError, allowed, canEdit, fail, needsAdminChanges, needsFriends, ok, teamChooser, user]);
 
-  const pendingCount = useMemo(() => friends.filter((friend) =>
-    !["완료", "종료", "보류"].includes(deriveNewFriendStage(friend)),
-  ).length, [friends]);
-  const storageSidFor = useCallback((friend: NewFriend) => (friend as SundayNewFriend).storageSid, []);
   const recordKeyFor = useCallback((friend: NewFriend) => {
     const scoped = friend as SundayNewFriend;
     return sundayFriendKey(scoped.storageSid, scoped.id);
   }, []);
   const privateValueFor = useCallback((friend: NewFriend) =>
     privateValueForSundayFriend(privateMap, friend as SundayNewFriend), [privateMap]);
-  const scopedPrivateValueFor = useCallback((friend: SundayNewFriend) =>
-    privateValueForSundayFriend(privateMap, friend), [privateMap]);
 
   if (authLoading || !user || roleError || !allowed) return <WorkspaceAccessGate allowed={allowed} area={`${teamMeta.label} 주간·주일 업무`} backHref="/teams" backLabel="팀 목록으로">{null}</WorkspaceAccessGate>;
 
@@ -254,15 +245,15 @@ function SundayMinistryClientContent({ team, initialTab, workspaceId }: { team?:
           </section>
         ) : (
           <>
+            {needsFriends && <NewFriendMovedNotice />}
             {(tab !== "연간 회계" || !hasCentralAdminAccess) && <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
               <div><h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{TAB_TITLES[tab] ?? tab}</h2></div>
-              {needsFriends && <p className="mt-2 text-xs text-slate-400 sm:mt-0">새친구 {friends.length}명 · 처리 대기 {pendingCount}명</p>}
+              {needsFriends && <p className="mt-2 text-xs text-slate-400 sm:mt-0">지난 기록 {friends.length}명</p>}
             </div>}
             <div role="tabpanel" id="sunday-tab-panel" className="min-h-[360px]">
               <SemesterEditProvider canEdit={canEdit}>
-                {tab === "새친구" && <NewFriendsTab sid={storageSid} friends={friends} privateMap={{}} canSyncRoster={canWriteStudentRoster(roles)} canSubmitRegistry={canSubmitNewFriendToRegistry(roles)} getStorageSid={storageSidFor} getPrivateValue={privateValueFor} getRecordKey={recordKeyFor} />}
+                {tab === "새친구" && <NewFriendsTab friends={friends} getPrivateValue={privateValueFor} getRecordKey={recordKeyFor} />}
                 {tab === "등록 현황" && <RegistrationStatusTab friends={friends} />}
-                {tab === "처리 대기" && <PendingTab friends={friends} privateValueFor={scopedPrivateValueFor} showPrivate={canEdit} onOpenNewFriends={() => selectTab("새친구")} />}
                 {tab === "출석부" && <AttendanceBookTab key={`attendance:${adminYear}`} year={adminYear} />}
                 {tab === "행정 변동 사항" && (adminChangesScope === `${adminYear}:${attempt}` ? <AdminChangesTab key={`changes:${adminYear}`} year={adminYear} changes={adminChanges} /> : !loadError && <p role="status" className="p-6">{adminYear}년 행정 변동 사항을 불러오는 중입니다…</p>)}
                 {tab === "연간 회계" && (canManageAnnualFinance(roles) ? <AnnualFinanceTab key={`finance:${user.uid}:${adminYear}`} year={adminYear} canEdit onBusyChange={setFinanceSaving} /> : <section className="surface-panel p-6"><p className="font-semibold">연간 회계 접근 권한이 필요합니다.</p><p className="mt-2 text-sm">회계 내역과 증빙은 행정팀·교역자·통합관리자가 확인할 수 있습니다.</p></section>)}

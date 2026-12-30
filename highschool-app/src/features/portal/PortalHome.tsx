@@ -92,7 +92,7 @@ function PortalHomeWorkspace() {
   const sundayTitle = sundayTeams.length === 1 ? sundayTeams[0].label : "팀별 운영 공간";
   const sundayDescription = sundayTeams.length === 1
     ? `${sundayTeams[0].label}의 ${sundayTeams[0].hint} 업무를 확인합니다.`
-    : "새친구·행정은 연중 관리하고, 찬양·예배는 팀별 모임과 주일 준비를 이어갑니다.";
+    : "행정은 연중 관리하고, 찬양·예배는 팀별 모임과 주일 준비를 이어갑니다.";
   const fieldAllowed = canAccessArea("retreat-field", roles);
   const retreatAdminAllowed = canAccessArea("retreat-admin", roles);
   const scope = user?.uid ?? "";
