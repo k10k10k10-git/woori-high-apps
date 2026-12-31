@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { auth, db } from "@/lib/firebase";
 import { onValue, ref } from "@/lib/rtdb";
@@ -18,6 +18,11 @@ import { maxPosterBytes, posterTypes, retreatPosterUrl } from "@/features/retrea
 
 type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; createdAt?: number };
 type FormList = Record<string, Omit<SavedForm, "id">>;
+const responseSheetId = (formId: string) => `retreat-response-sheet-${formId}`;
+const responseTabs = [
+  { key: "student", label: "학생 응답" },
+  { key: "teacher", label: "교사 응답" },
+] as const;
 
 const [titleField, ...bodyFields] = eventFields;
 const builderFields = [retreatNameField, titleField, titleAccentField, ...bodyFields] as const;
@@ -126,6 +131,38 @@ function ApplicationFields({ details, retreatName }: { details?: PublishedRetrea
       </label>
     </fieldset>
   </>;
+}
+
+function ApplicationResponseSheet({ retreatId, form }: { retreatId: string; form: SavedForm }) {
+  const [activeTab, setActiveTab] = useState(0);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const sheetId = responseSheetId(form.id);
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const last = responseTabs.length - 1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? last
+      : (activeTab + (event.key === "ArrowRight" ? 1 : last)) % responseTabs.length;
+    setActiveTab(next);
+    tabRefs.current[next]?.focus();
+  }
+
+  return <section id={sheetId} aria-label="신청 응답 시트"
+    className="flex min-w-0 flex-col gap-3 @5xl:col-start-2 @5xl:row-start-1 @5xl:row-end-3">
+    <div className="segment" role="tablist" aria-label="응답 유형" onKeyDown={handleTabKeyDown}>
+      {responseTabs.map(({ key, label }, index) => <button key={key} ref={el => { tabRefs.current[index] = el; }}
+        type="button" role="tab" id={`${sheetId}-${key}-tab`} aria-controls={`${sheetId}-${key}-panel`}
+        aria-selected={activeTab === index} tabIndex={activeTab === index ? 0 : -1}
+        onClick={() => setActiveTab(index)}>{label}</button>)}
+    </div>
+    {responseTabs.map(({ key }, index) => <div key={key} role="tabpanel" id={`${sheetId}-${key}-panel`}
+      aria-labelledby={`${sheetId}-${key}-tab`} hidden={activeTab !== index} tabIndex={activeTab === index ? 0 : -1}>
+      {activeTab === index && (key === "student"
+        ? <RetreatApplicationResponses retreatId={retreatId} formId={form.id} title={form.title} />
+        : <RetreatTeacherAttendanceResponses retreatId={retreatId} formId={form.id} />)}
+    </div>)}
+  </section>;
 }
 
 export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
@@ -271,9 +308,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
             target="_blank" rel="noreferrer">교사 참석확인서 열기</Link>
         </>}
         <button type="button" className="btn-secondary" aria-expanded={selectedId === form.id && status === "ready"}
-          aria-controls={selectedId === form.id && status === "ready"
-            ? `application-response-sheet-${form.id} teacher-attendance-responses-${form.id}`
-            : undefined}
+          aria-controls={selectedId === form.id && status === "ready" ? responseSheetId(form.id) : undefined}
           onClick={() => setSelectedId(id => id === form.id ? undefined : form.id)}>
           {selectedId === form.id ? "응답 시트 닫기" : "응답 시트 보기"}
         </button>
@@ -293,26 +328,23 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   const deletedForms = forms.filter(form => form.deleted);
   const selectedForm = status === "ready" ? forms.find(form => form.id === selectedId) : undefined;
   return (
-    <main className={`@container mx-auto space-y-5 px-4 py-6 ${selectedForm ? "max-w-[100rem]" : "max-w-6xl"}`}>
-      <div className="mx-auto max-w-3xl space-y-5">
-        <h2 className="page-title">수련회 신청서</h2>
-        <p className="text-sm text-slate-500">학생 신청서와 교사 참석확인서 링크를 각각 공유하세요. 제출된 응답은 응답 시트에서 확인할 수 있습니다.</p>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        {message && <p role="status" className="text-sm">{message}</p>}
-        {status === "failed" && <button type="button" className="btn-secondary"
-          onClick={() => { setStatus("loading"); setRetry(value => value + 1); }}>신청서 목록 다시 불러오기</button>}
-        {activeForms.length > 0 && <section className="card space-y-3 p-4" aria-label="생성한 신청서">{renderForms(activeForms)}</section>}
-        {deletedForms.length > 0 && <details className="card space-y-3 p-4">
-          <summary className="cursor-pointer font-semibold">삭제한 신청서</summary>
-          {renderForms(deletedForms)}
-        </details>}
-      </div>
-      <div className={selectedForm ? "grid items-start gap-5 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : undefined}>
-        {selectedForm && <div className="min-w-0 space-y-5 @5xl:col-start-2 @5xl:row-start-1">
-          <RetreatApplicationResponses key={selectedForm.id} retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />
-          <RetreatTeacherAttendanceResponses key={`teachers-${selectedForm.id}`} retreatId={retreatId} formId={selectedForm.id} />
-        </div>}
-        <div className="mx-auto w-full min-w-0 max-w-3xl @5xl:col-start-1 @5xl:row-start-1">
+    <main className={`@container mx-auto px-4 py-6 ${selectedForm ? "max-w-[100rem]" : "max-w-6xl"}`}>
+      <div className={`grid items-start gap-5 ${selectedForm ? "@5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @5xl:grid-rows-[auto_1fr]" : ""}`}>
+        <div className="mx-auto w-full min-w-0 max-w-3xl space-y-5 @5xl:col-start-1 @5xl:row-start-1">
+          <h2 className="page-title">수련회 신청서</h2>
+          <p className="text-sm text-slate-500">학생 신청서와 교사 참석확인서 링크를 각각 공유하세요. 제출된 응답은 응답 시트에서 확인할 수 있습니다.</p>
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {message && <p role="status" className="text-sm">{message}</p>}
+          {status === "failed" && <button type="button" className="btn-secondary"
+            onClick={() => { setStatus("loading"); setRetry(value => value + 1); }}>신청서 목록 다시 불러오기</button>}
+          {activeForms.length > 0 && <section className="card space-y-3 p-4" aria-label="생성한 신청서">{renderForms(activeForms)}</section>}
+          {deletedForms.length > 0 && <details className="card space-y-3 p-4">
+            <summary className="cursor-pointer font-semibold">삭제한 신청서</summary>
+            {renderForms(deletedForms)}
+          </details>}
+        </div>
+        {selectedForm && <ApplicationResponseSheet key={selectedForm.id} retreatId={retreatId} form={selectedForm} />}
+        <div className="mx-auto w-full min-w-0 max-w-3xl @5xl:col-start-1 @5xl:row-start-2">
           <form key={createVersion} onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
             <fieldset disabled={busy || status !== "ready"} className="space-y-4">
               <ApplicationFields retreatName={retreatName} />

@@ -97,7 +97,7 @@ export default function RetreatApplicationResponses({ retreatId, formId, title }
   function renderResponses(renderNumber?: (id: string) => ReactNode) {
     if (!Array.isArray(answers)) return null;
     return <div role="region" aria-label="시트 데이터" tabIndex={0}
-      className="max-h-[28rem] overflow-auto rounded-lg border border-[var(--color-border)]">
+      className="max-h-[min(60dvh,28rem)] overflow-auto overscroll-contain rounded-lg border border-[var(--color-border)]">
       <table className="min-w-full border-separate border-spacing-0 text-left text-sm">
         <caption className="sr-only">{sheetTitle}</caption>
         <thead className="sticky top-0 z-10 bg-[var(--color-surface-strong)]">
