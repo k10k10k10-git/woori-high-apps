@@ -4,8 +4,9 @@ import { db } from "../firebase";
 import { Cancellation, UnmatchedPayment, MedicalLog } from "../types";
 import { paths } from "../paths";
 import { snapToList, stripUndefined } from "./core";
-import { applicationResponseSheetPath, formResponsesPath, isApplicationId, readPublishedFormDetails, retreatFormPath, retreatFormsPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
+import { applicationResponseSheetPath, formResponsesPath, isApplicationId, readPublishedFormDetails, retreatFormPath, retreatFormsPath, teacherAttendanceResponsesPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
 import { participantsFromApplicationResponses, readApplicationResponses, readApplicationResponseSheet, type ApplicationResponse, type ApplicationResponseSheet } from "@/features/retreatApplication/responses";
+import { readTeacherAttendanceResponses, type TeacherAttendanceResponse } from "@/features/retreatApplication/teacherAttendance";
 
 export function subscribeToApplicationResponseSheetId(retreatId: string, callback: (formId: string | null) => void, onError: (error: Error) => void) {
   return onValue(ref(db, applicationResponseSheetPath(retreatId)), snapshot => {
@@ -40,8 +41,14 @@ export function subscribeToApplicationResponses(retreatId: string, formId: strin
   return onValue(ref(db, formResponsesPath(retreatId, formId)), snapshot => callback(readApplicationResponses(snapshot.val())), onError);
 }
 
+export function subscribeToTeacherAttendanceResponses(retreatId: string, formId: string, callback: (rows: TeacherAttendanceResponse[]) => void, onError: () => void) {
+  return onValue(ref(db, teacherAttendanceResponsesPath(retreatId, formId)), snapshot => callback(readTeacherAttendanceResponses(snapshot.val())), onError);
+}
+
 export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
-  await update(ref(db, retreatFormPath(retreatId, formId)), { ...details, posterId: details.posterId ?? null, createdAt: Date.now(), open: true });
+  await update(ref(db, retreatFormPath(retreatId, formId)), {
+    ...details, posterId: details.posterId ?? null, createdAt: Date.now(), open: true, teacherAttendanceEnabled: true,
+  });
 }
 
 export async function changeRetreatApplicationForm(
