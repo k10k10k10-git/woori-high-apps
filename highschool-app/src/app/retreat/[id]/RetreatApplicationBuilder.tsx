@@ -135,7 +135,6 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   const [forms, setForms] = useState<SavedForm[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const [editing, setEditing] = useState<{ id: string; original: PublishedRetreatFormDetails }>();
-  const selectedForm = forms.find(form => form.id === selectedId);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [retry, setRetry] = useState(0);
   const [createVersion, setCreateVersion] = useState(0);
@@ -292,8 +291,9 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
 
   const activeForms = forms.filter(form => !form.deleted);
   const deletedForms = forms.filter(form => form.deleted);
+  const selectedForm = status === "ready" ? forms.find(form => form.id === selectedId) : undefined;
   return (
-    <main className="mx-auto max-w-6xl space-y-5 px-4 py-6">
+    <main className={`@container mx-auto space-y-5 px-4 py-6 ${selectedForm ? "max-w-[100rem]" : "max-w-6xl"}`}>
       <div className="mx-auto max-w-3xl space-y-5">
         <h2 className="page-title">수련회 신청서</h2>
         <p className="text-sm text-slate-500">학생 신청서와 교사 참석확인서 링크를 각각 공유하세요. 제출된 응답은 응답 시트에서 확인할 수 있습니다.</p>
@@ -307,25 +307,29 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
           {renderForms(deletedForms)}
         </details>}
       </div>
-      {selectedForm && status === "ready" && <>
-        <RetreatApplicationResponses key={selectedForm.id} retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />
-        <RetreatTeacherAttendanceResponses key={`teachers-${selectedForm.id}`} retreatId={retreatId} formId={selectedForm.id} />
-      </>}
-      <form key={createVersion} onSubmit={create} className="card mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
-        <fieldset disabled={busy || status !== "ready"} className="space-y-4">
-          <ApplicationFields retreatName={retreatName} />
-          <button type="submit" className="btn-primary">{operation === "create" ? "생성 중…" : "생성"}</button>
-        </fieldset>
-      </form>
-      {editing && <form ref={editor} onSubmit={save} className="card mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label="신청서 수정">
-        <h3 className="font-semibold">신청서 수정</h3>
-        <fieldset disabled={busy || status !== "ready"} className="space-y-4">
-          <ApplicationFields details={editing.original} retreatName={retreatName} />
-          <button type="submit" className="btn-primary">{operation === "save" ? "저장 중…" : "수정 저장"}</button>
-        </fieldset>
-        <button type="button" className="btn-secondary" disabled={busy}
-          onClick={() => { setEditing(undefined); setError(""); }}>수정 취소</button>
-      </form>}
+      <div className={selectedForm ? "grid items-start gap-5 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : undefined}>
+        {selectedForm && <div className="min-w-0 space-y-5 @5xl:col-start-2 @5xl:row-start-1">
+          <RetreatApplicationResponses key={selectedForm.id} retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />
+          <RetreatTeacherAttendanceResponses key={`teachers-${selectedForm.id}`} retreatId={retreatId} formId={selectedForm.id} />
+        </div>}
+        <div className="mx-auto w-full min-w-0 max-w-3xl @5xl:col-start-1 @5xl:row-start-1">
+          <form key={createVersion} onSubmit={create} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
+            <fieldset disabled={busy || status !== "ready"} className="space-y-4">
+              <ApplicationFields retreatName={retreatName} />
+              <button type="submit" className="btn-primary">{operation === "create" ? "생성 중…" : "생성"}</button>
+            </fieldset>
+          </form>
+          {editing && <form ref={editor} onSubmit={save} className="card space-y-4 p-4 sm:p-6" aria-label="신청서 수정">
+            <h3 className="font-semibold">신청서 수정</h3>
+            <fieldset disabled={busy || status !== "ready"} className="space-y-4">
+              <ApplicationFields details={editing.original} retreatName={retreatName} />
+              <button type="submit" className="btn-primary">{operation === "save" ? "저장 중…" : "수정 저장"}</button>
+            </fieldset>
+            <button type="button" className="btn-secondary" disabled={busy}
+              onClick={() => { setEditing(undefined); setError(""); }}>수정 취소</button>
+          </form>}
+        </div>
+      </div>
     </main>
   );
 }

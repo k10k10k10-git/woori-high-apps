@@ -126,6 +126,8 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
   const createdForm = within(screen.getByText("Do you love me?").closest("li")!);
   expect(createdForm.getByRole("link", { name: "교사 참석확인서 열기" }))
     .toHaveAttribute("href", `/retreat/apply/sample/${createdId}/teacher-attendance`);
+  const nextTitle = screen.getByRole("textbox", { name: "제목" });
+  fireEvent.change(nextTitle, { target: { value: "작성 중인 제목" } });
   fireEvent.click(createdForm.getByRole("button", { name: "응답 시트 보기" }));
   const teacherListener = mock.listen.mock.calls.find(([path]) => path === teacherAttendanceResponsesPath("sample", createdId))?.[1];
   expect(teacherListener).toBeDefined();
@@ -133,6 +135,9 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
     [formId]: { name: "예시교사", bu: "1부", status: "부분참", partialSchedule: "토요일 오전", submittedAt: Date.now() },
   }) }));
   expect(within(screen.getByRole("region", { name: "교사 참석 응답" })).getByText("예시교사")).toBeVisible();
+  expect(screen.getByRole("textbox", { name: "제목" })).toBe(nextTitle);
+  fireEvent.click(createdForm.getByRole("button", { name: "응답 시트 닫기" }));
+  expect(screen.getByRole("textbox", { name: "제목" })).toHaveValue("작성 중인 제목");
 });
 
 it("레거시 일정에서 선택을 취소하면 복원하고 기간을 저장한 뒤 다시 열면 범위를 표시한다", async () => {
