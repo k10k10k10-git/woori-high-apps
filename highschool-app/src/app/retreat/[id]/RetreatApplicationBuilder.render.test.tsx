@@ -72,7 +72,8 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
     mock.listen.mock.calls[0][1]({ val: () => ({ [formId]: stored, [createdId]: newForm }) });
   });
   renderBuilder();
-  expect(screen.queryByRole("link", { name: "교사 참석확인서 열기" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "교사 참석확인서 열기" }))
+    .toHaveAttribute("href", `/retreat/apply/sample/${formId}/teacher-attendance`);
   const form = screen.getByRole("form", { name: "신청서 만들기" });
   const create = within(form);
   const retreatName = create.getByRole("textbox", { name: "수련회 이름" });
@@ -117,7 +118,7 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
     expect.objectContaining({
       retreatName: "2027 고등부 겨울수련회", title: "Do you love me?", titleAccent: "love me?", titleAccentColor: "#2856ba",
       dates: "2027-01-30~2027-02-02", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
-      secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000", teacherAttendanceEnabled: true,
+      secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
     }),
   ));
   await waitFor(() => expect(screen.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("시작일 ~ 종료일"));
@@ -250,6 +251,7 @@ it("삭제 확인 후 목록에서 내리고 기존 응답 경로를 계속 쓴�
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서를 삭제했습니다"));
   expect(stored).toEqual({ ...initialForm, open: false, deleted: true });
   expect(screen.queryByRole("link", { name: "신청서 열기" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "교사 참석확인서 열기" })).not.toBeInTheDocument();
   screen.getByText("삭제한 신청서").click();
   fireEvent.click(screen.getByRole("button", { name: "응답 시트 보기" }));
   expect(mock.listen.mock.calls[1][0]).toBe(formResponsesPath("sample", formId));

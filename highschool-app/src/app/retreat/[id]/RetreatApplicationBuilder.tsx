@@ -16,7 +16,7 @@ import {
 } from "@/features/retreatApplication/forms";
 import { maxPosterBytes, posterTypes, retreatPosterUrl } from "@/features/retreatApplication/poster";
 
-type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; createdAt?: number; teacherAttendanceEnabled?: boolean };
+type SavedForm = { id: string; title: string; open: boolean; deleted?: boolean; createdAt?: number };
 type FormList = Record<string, Omit<SavedForm, "id">>;
 
 const [titleField, ...bodyFields] = eventFields;
@@ -240,8 +240,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
   async function manage(form: SavedForm, action: "close" | "delete") {
     if (running.current || status !== "ready") return;
     const deleting = action === "delete";
-    const links = form.teacherAttendanceEnabled === true ? "학생과 교사의 공유 링크" : "공유 링크";
-    if (deleting && !await uiConfirm(`‘${form.title}’ 신청서를 삭제할까요? ${links}가 닫힙니다. 기존 응답은 ‘삭제한 신청서’에서 볼 수 있습니다.`)) return;
+    if (deleting && !await uiConfirm(`‘${form.title}’ 신청서를 삭제할까요? 학생과 교사의 공유 링크가 닫힙니다. 기존 응답은 ‘삭제한 신청서’에서 볼 수 있습니다.`)) return;
     if (running.current) return;
     running.current = true;
     setOperation(action);
@@ -253,8 +252,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
         setError("신청서가 변경되었거나 이미 삭제되었습니다. 목록을 확인해 주세요.");
         return;
       }
-      setMessage(deleting ? "신청서를 삭제했습니다."
-        : form.teacherAttendanceEnabled === true ? "학생과 교사 접수를 마감했습니다." : "접수를 마감했습니다.");
+      setMessage(deleting ? "신청서를 삭제했습니다." : "학생과 교사 접수를 마감했습니다.");
     } catch {
       setError(deleting ? "신청서를 삭제하지 못했습니다. 다시 시도해 주세요." : "접수를 마감하지 못했습니다. 다시 시도해 주세요.");
     } finally {
@@ -267,14 +265,15 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
     return <ul className="space-y-3">
       {rows.map(form => <li key={form.id} className="flex flex-wrap items-center gap-2">
         <strong className="mr-auto">{form.title}</strong>
-        {!form.deleted && <Link className="btn-secondary" href={formLink(retreatId, form.id)} prefetch={false}
-          target="_blank" rel="noreferrer">신청서 열기</Link>}
-        {!form.deleted && form.teacherAttendanceEnabled === true &&
+        {!form.deleted && <>
+          <Link className="btn-secondary" href={formLink(retreatId, form.id)} prefetch={false}
+            target="_blank" rel="noreferrer">신청서 열기</Link>
           <Link className="btn-secondary" href={teacherAttendanceLink(retreatId, form.id)} prefetch={false}
-            target="_blank" rel="noreferrer">교사 참석확인서 열기</Link>}
+            target="_blank" rel="noreferrer">교사 참석확인서 열기</Link>
+        </>}
         <button type="button" className="btn-secondary" aria-expanded={selectedId === form.id && status === "ready"}
           aria-controls={selectedId === form.id && status === "ready"
-            ? [`application-response-sheet-${form.id}`, form.teacherAttendanceEnabled === true && `teacher-attendance-responses-${form.id}`].filter(Boolean).join(" ")
+            ? `application-response-sheet-${form.id} teacher-attendance-responses-${form.id}`
             : undefined}
           onClick={() => setSelectedId(id => id === form.id ? undefined : form.id)}>
           {selectedId === form.id ? "응답 시트 닫기" : "응답 시트 보기"}
@@ -310,8 +309,7 @@ export default function RetreatApplicationBuilder({ retreatId, retreatName }: {
       </div>
       {selectedForm && status === "ready" && <>
         <RetreatApplicationResponses key={selectedForm.id} retreatId={retreatId} formId={selectedForm.id} title={selectedForm.title} />
-        {selectedForm.teacherAttendanceEnabled === true &&
-          <RetreatTeacherAttendanceResponses key={`teachers-${selectedForm.id}`} retreatId={retreatId} formId={selectedForm.id} />}
+        <RetreatTeacherAttendanceResponses key={`teachers-${selectedForm.id}`} retreatId={retreatId} formId={selectedForm.id} />
       </>}
       <form key={createVersion} onSubmit={create} className="card mx-auto max-w-3xl space-y-4 p-4 sm:p-6" aria-label="신청서 만들기" hidden={!!editing}>
         <fieldset disabled={busy || status !== "ready"} className="space-y-4">

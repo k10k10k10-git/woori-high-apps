@@ -47,7 +47,7 @@ export function subscribeToTeacherAttendanceResponses(retreatId: string, formId:
 
 export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
   await update(ref(db, retreatFormPath(retreatId, formId)), {
-    ...details, posterId: details.posterId ?? null, createdAt: Date.now(), open: true, teacherAttendanceEnabled: true,
+    ...details, posterId: details.posterId ?? null, createdAt: Date.now(), open: true,
   });
 }
 

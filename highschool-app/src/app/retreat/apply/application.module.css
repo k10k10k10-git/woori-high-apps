@@ -17,6 +17,20 @@
   line-height: 1.55;
 }
 
+.page[data-teacher-attendance] {
+  --paper: #fdfefc;
+  --ink: #14211d;
+  --muted: #50645f;
+  --tint: #edf6f1;
+  --rule: #cad8d1;
+  --control-border: #82988e;
+  --danger: #a3273d;
+}
+
+.page[data-teacher-attendance] :is(.hero, .formHeading) {
+  border-bottom: 2px solid var(--ink);
+}
+
 .page[data-custom-accent] {
   --accent-hover: color-mix(in srgb, var(--accent) 78%, black);
   --tint: color-mix(in srgb, var(--accent) 8%, var(--paper));

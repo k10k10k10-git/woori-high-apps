@@ -1,39 +1,61 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import TeacherAttendanceForm from "./TeacherAttendanceForm";
 
+const details = {
+  retreatName: "2027 고등부 겨울수련회", title: "예시 수련회", scripture: "예시 성구",
+  dates: "2027-01-29~2027-01-31", venue: "예시 장소", address: "예시 주소",
+};
+const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
+
+beforeEach(() => { vi.spyOn(window, "scrollTo").mockImplementation(() => {}); });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
 
-it("부분참 일정을 입력하고 전송 오류 후 같은 응답으로 다시 제출한다", async () => {
+it("세 단계에서 부분 참석과 보험 예시를 확인하고 전송 오류 후 같은 응답으로 다시 제출한다", async () => {
   const send = vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ error: "잠시 후 다시 시도해 주세요." }, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ submitted: true }, { status: 201 }));
-  const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
-  render(<TeacherAttendanceForm retreatId="sample" formId={formId} />);
+  render(<TeacherAttendanceForm retreatId="sample" formId={formId} details={details} open />);
 
-  expect(screen.queryByLabelText("부분 참석 일정")).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("이름"), { target: { value: "예시교사" } });
-  fireEvent.change(screen.getByLabelText("소속"), { target: { value: "2부" } });
-  fireEvent.click(screen.getByRole("radio", { name: "부분참" }));
-  const schedule = screen.getByLabelText("부분 참석 일정");
-  expect(schedule).toBeRequired();
-  fireEvent.change(schedule, { target: { value: "토요일 오후" } });
+  fireEvent.click(screen.getByRole("button", { name: "교사 참석 확인 작성하기" }));
+  expect(screen.queryByRole("group", { name: /부분 참석 날짜/ })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("textbox", { name: "성함" }), { target: { value: "예시교사" } });
+  fireEvent.click(screen.getByRole("radio", { name: "부분 참석" }));
+  fireEvent.click(screen.getByRole("radio", { name: "1월 30일(토) 오전 이후" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /출발 시간/ }), { target: { value: "토요일 오후" } });
+  fireEvent.click(screen.getByRole("radio", { name: "자차 이용" }));
+  fireEvent.change(screen.getByRole("textbox", { name: /자차 출발지/ }), { target: { value: "예시역" } });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
 
-  const form = screen.getByRole("form", { name: "교사 참석 응답" });
+  fireEvent.change(screen.getByRole("textbox", { name: /자녀 참석 여부/ }), { target: { value: "2명" } });
+  expect(screen.queryByRole("textbox", { name: "여행자보험 주민등록번호 예시" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: "동의합니다." }));
+  const example = screen.getByRole("textbox", { name: "여행자보험 주민등록번호 예시" });
+  fireEvent.change(example, { target: { value: "0000000000000" } });
+  expect(example).toHaveValue("000000-0000000");
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  const form = screen.getByRole("form", { name: "제출 확인" });
+  expect(form).toHaveTextContent("토요일 오후");
+  expect(form).toHaveTextContent("예시역");
   fireEvent.submit(form);
   expect(await screen.findByRole("alert")).toHaveTextContent("잠시 후 다시 시도해 주세요.");
-  expect(schedule).toHaveValue("토요일 오후");
+  expect(form).toHaveTextContent("토요일 오후");
   fireEvent.submit(form);
-  expect(await screen.findByRole("status")).toHaveTextContent("참석 응답을 제출했습니다.");
+  expect(await screen.findByRole("heading", { name: "참석 응답을 제출했습니다." })).toBeVisible();
   expect(send.mock.calls.map(([url]) => url)).toEqual([
     "/api/retreat-applications/teacher-attendance", "/api/retreat-applications/teacher-attendance",
   ]);
   expect(send.mock.calls[0][1]?.body).toBe(send.mock.calls[1][1]?.body);
-  expect(JSON.parse(send.mock.calls[0][1]?.body as string)).toMatchObject({
-    retreatId: "sample", formId, answers: { name: "예시교사", bu: "2부", status: "부분참", partialSchedule: "토요일 오후" },
+  expect(JSON.parse(send.mock.calls[0][1]?.body as string)).toEqual({
+    id: expect.any(String), retreatId: "sample", formId,
+    answers: {
+      name: "예시교사", status: "부분참", partialDate: "2027-01-30", departureTime: "토요일 오후",
+      travel: "자차 이용", departurePlace: "예시역", childrenCount: "2", insuranceConsent: true,
+    },
   });
 });
