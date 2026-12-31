@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applicationDraft } from "@/features/retreatApplication/application";
-import { eventFields, paymentAccountField } from "@/features/retreatApplication/forms";
+import { eventFields, paymentAccountField, teacherAttendanceResponsesPath } from "@/features/retreatApplication/forms";
 import { encryptInsuranceNumber } from "@/features/retreatApplication/insuranceCrypto";
 import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
 
@@ -31,6 +31,7 @@ vi.mock("@/features/praise/server/supabaseAdmin", () => ({
 }));
 
 import { POST } from "./route";
+import { POST as submitTeacherAttendance } from "./teacher-attendance/route";
 import { GET as exportPermission, POST as exportInsurance } from "./insurance-export/route";
 import { getApplicationClassChoices, getPublishedForm } from "@/features/retreatApplication/settings";
 
@@ -59,6 +60,51 @@ function submit(payload: Record<string, unknown> = answers, origin = "https://ap
     body: JSON.stringify({ id, answers: payload, retreatId: "sample", formId: target, ...extra }),
   }));
 }
+
+describe("교사 참석확인 응답", () => {
+  const teacherPath = `${teacherAttendanceResponsesPath("sample", formId)}/${id}`;
+  const teacherAnswers = { name: " 예시교사 ", bu: "2부", status: "부분참", partialSchedule: " 토요일 오전 " };
+  const teacherForm = { ...form, teacherAttendanceEnabled: true };
+
+  function submitTeacher(draft: Record<string, unknown> = teacherAnswers, origin = "https://app.example") {
+    return submitTeacherAttendance(new Request("https://app.example/api/retreat-applications/teacher-attendance", {
+      method: "POST", headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ id, formId, retreatId: "sample", answers: draft }),
+    }));
+  }
+
+  beforeEach(() => {
+    storage.clear();
+    storage.set(formPath, teacherForm);
+  });
+
+  it("교사 응답 경로에만 한 번 저장하고 동일한 제출의 재시도는 성공한다", async () => {
+    expect((await submitTeacher()).status).toBe(201);
+    const saved = storage.get(teacherPath);
+    expect(saved).toEqual({ name: "예시교사", bu: "2부", status: "부분참", partialSchedule: "토요일 오전", submittedAt: expect.any(Number) });
+    expect((await submitTeacher()).status).toBe(200);
+    expect((await submitTeacher({ ...teacherAnswers, name: "다른교사" })).status).toBe(409);
+    expect(storage.get(teacherPath)).toBe(saved);
+    expect(storage.has(responsePath)).toBe(false);
+  });
+
+  it("교사 확인서가 없거나 마감·삭제되면 접수를 막고 기존 교사 응답은 보존한다", async () => {
+    expect((await submitTeacher()).status).toBe(201);
+    const saved = storage.get(teacherPath);
+    for (const stored of [form, { ...teacherForm, open: false }, { ...teacherForm, deleted: true }]) {
+      storage.set(formPath, stored);
+      expect((await submitTeacher()).status).toBe(403);
+      expect(storage.get(teacherPath)).toBe(saved);
+    }
+  });
+
+  it("부분 참석 일정 누락, 허용하지 않은 필드와 외부 출처를 거절한다", async () => {
+    expect((await submitTeacher({ ...teacherAnswers, partialSchedule: "" })).status).toBe(400);
+    expect((await submitTeacher({ ...teacherAnswers, extra: true })).status).toBe(400);
+    expect((await submitTeacher(teacherAnswers, "https://other.example")).status).toBe(403);
+    expect([...storage.keys()]).toEqual([formPath]);
+  });
+});
 
 describe("온라인 수련회 신청 접수", () => {
   beforeEach(() => {

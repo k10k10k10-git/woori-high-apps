@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UIProvider } from "@/context/UIContext";
-import { eventFields, paymentAccountField, formResponsesPath, retreatFormsPath, retreatFormPath } from "@/features/retreatApplication/forms";
+import { eventFields, paymentAccountField, formResponsesPath, retreatFormsPath, retreatFormPath, teacherAttendanceResponsesPath } from "@/features/retreatApplication/forms";
 import RetreatApplicationBuilder from "./RetreatApplicationBuilder";
 
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
@@ -64,10 +64,15 @@ function fillRegistrationFees(form: HTMLElement) {
   }
 }
 
-it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범위를 저장한다", async () => {
+it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 별도 응답표가 생긴다", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2027, 0, 15, 12));
+  mock.update.mockImplementationOnce(async (path: string, newForm) => {
+    const createdId = path.split("/").at(-1)!;
+    mock.listen.mock.calls[0][1]({ val: () => ({ [formId]: stored, [createdId]: newForm }) });
+  });
   renderBuilder();
+  expect(screen.queryByRole("link", { name: "교사 참석확인서 열기" })).not.toBeInTheDocument();
   const form = screen.getByRole("form", { name: "신청서 만들기" });
   const create = within(form);
   const retreatName = create.getByRole("textbox", { name: "수련회 이름" });
@@ -112,10 +117,21 @@ it("생성할 때 두 달에 걸쳐 시작일과 종료일을 선택하고 범�
     expect.objectContaining({
       retreatName: "2027 고등부 겨울수련회", title: "Do you love me?", titleAccent: "love me?", titleAccentColor: "#2856ba",
       dates: "2027-01-30~2027-02-02", firstRegistrationDeadline: "2027-01-25", firstRegistrationFee: "75000",
-      secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000",
+      secondRegistrationDeadline: "2027-01-29", secondRegistrationFee: "80000", teacherAttendanceEnabled: true,
     }),
   ));
   await waitFor(() => expect(screen.getByRole("button", { name: "일정 날짜 선택" })).toHaveTextContent("시작일 ~ 종료일"));
+  const createdId = mock.update.mock.calls[0][0].split("/").at(-1);
+  const createdForm = within(screen.getByText("Do you love me?").closest("li")!);
+  expect(createdForm.getByRole("link", { name: "교사 참석확인서 열기" }))
+    .toHaveAttribute("href", `/retreat/apply/sample/${createdId}/teacher-attendance`);
+  fireEvent.click(createdForm.getByRole("button", { name: "응답 시트 보기" }));
+  const teacherListener = mock.listen.mock.calls.find(([path]) => path === teacherAttendanceResponsesPath("sample", createdId))?.[1];
+  expect(teacherListener).toBeDefined();
+  act(() => teacherListener({ val: () => ({
+    [formId]: { name: "예시교사", bu: "1부", status: "부분참", partialSchedule: "토요일 오전", submittedAt: Date.now() },
+  }) }));
+  expect(within(screen.getByRole("region", { name: "교사 참석 응답" })).getByText("예시교사")).toBeVisible();
 });
 
 it("레거시 일정에서 선택을 취소하면 복원하고 기간을 저장한 뒤 다시 열면 범위를 표시한다", async () => {

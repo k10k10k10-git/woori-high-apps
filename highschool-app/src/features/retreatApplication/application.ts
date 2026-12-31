@@ -52,6 +52,7 @@ export const GENDERS = ["남", "여"] as const;
 export const PARTS = ["1", "2"] as const;
 export const GRADES = ["1", "2", "3"] as const;
 export const DECISIONS = ["yes", "no"] as const;
+export const APPLICATION_NAME_LIMIT = 40;
 export const NOTES_MAX_LENGTH = 500;
 export const applicationSteps = [
   { title: "기본 정보·연락처", fields: ["name", "gender", "part", "grade", "classNo", "studentPhone", "guardianPhone"] },
@@ -84,10 +85,14 @@ export function normalizeApplicationStudent({ name, gender, part, grade, classNo
   };
 }
 
+export function isApplicationName(name: string) {
+  return name.length <= APPLICATION_NAME_LIMIT && /^[\p{L}\p{M} .·'’-]+$/u.test(name) && /\p{L}/u.test(name);
+}
+
 export function validateApplicationStudent(draft: ApplicationStudentDetails, classes?: readonly string[]): ApplicationErrors {
   const errors: ApplicationErrors = {};
   const mobile = /^010-\d{4}-\d{4}$/;
-  if (!draft.name || draft.name.length > 40 || !/^[\p{L}\p{M} .·'’-]+$/u.test(draft.name) || !/\p{L}/u.test(draft.name)) {
+  if (!isApplicationName(draft.name)) {
     errors.name = "이름을 40자 이내로 입력해 주세요.";
   }
   if (!GENDERS.some((value) => draft.gender === value)) errors.gender = "성별을 선택해 주세요.";
