@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
 import { retreatPosterUrl } from "@/features/retreatApplication/poster";
 import { getPublishedForm } from "@/features/retreatApplication/settings";
 import TeacherAttendanceForm from "./TeacherAttendanceForm";
@@ -18,7 +19,8 @@ export default async function TeacherAttendancePage({ params }: {
   const form = await getPublishedForm(retreatId, formId);
   if (!form) notFound();
   const { retreatName, title, titleAccent, titleAccentColor, scripture, dates, venue, address, posterId } = form.details;
+  const insuranceKey = form.open ? insuranceSettings(retreatId, formId, form.insuranceRetainedUntil)?.publicKey : undefined;
   return <TeacherAttendanceForm retreatId={retreatId} formId={formId} open={form.open}
     details={{ retreatName, title, titleAccent, titleAccentColor, scripture, dates, venue, address }}
-    posterSrc={posterId && retreatPosterUrl(retreatId, formId, posterId)} />;
+    posterSrc={posterId && retreatPosterUrl(retreatId, formId, posterId)} insuranceKey={insuranceKey} />;
 }

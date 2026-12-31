@@ -1,6 +1,7 @@
 import { isApplicationName } from "./application";
 import { readApplicationDateRange, readApplicationDates } from "./dates";
 import { isApplicationId } from "./forms";
+import { readInsuranceCiphertext } from "./insuranceCrypto";
 
 export const teacherAttendanceDepartments = ["1부", "2부", "스탭"] as const;
 export const teacherAttendanceStatuses = ["전참", "부분참", "불참"] as const;
@@ -57,7 +58,11 @@ export function readTeacherAttendanceResponses(value: unknown) {
     const answers = readTeacherAttendanceAnswers(row);
     const submittedAt = row?.submittedAt;
     return isApplicationId(id) && answers && typeof submittedAt === "number" && Number.isFinite(new Date(submittedAt).getTime())
-      ? [{ id, ...answers, submittedAt }] : [];
+      ? [{
+        id, ...answers, submittedAt,
+        insuranceSealed: "insuranceConsent" in answers && answers.insuranceConsent
+          && Number.isFinite(row.encryptedInsurance?.consentedAt) && !!readInsuranceCiphertext(row.encryptedInsurance),
+      }] : [];
   }).sort((a, b) => b.submittedAt - a.submittedAt || a.id.localeCompare(b.id));
 }
 

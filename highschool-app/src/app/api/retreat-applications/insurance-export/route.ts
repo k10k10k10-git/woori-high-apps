@@ -4,7 +4,7 @@ import { praiseJson, praiseResponse } from "@/features/praise/server/http";
 import { authenticatePraiseRequest } from "@/features/praise/server/httpAuth";
 import { getPraiseAdmin, PraiseRequestError } from "@/features/praise/server/supabaseAdmin";
 import { PraiseDomainError } from "@/features/praise/server/validation";
-import { formResponsesPath, isApplicationId, isRetreatId, readPublishedApplication, retreatFormPath } from "@/features/retreatApplication/forms";
+import { formResponsesPath, isApplicationId, isRetreatId, readPublishedApplication, retreatFormPath, teacherAttendanceResponsesPath } from "@/features/retreatApplication/forms";
 import { decryptStoredInsuranceNumber, insuranceSettings, validInsuranceForKey } from "@/features/retreatApplication/insuranceSettings";
 import { getPublishedForm } from "@/features/retreatApplication/settings";
 import type { InsuranceRow } from "@/features/retreatApplication/insuranceCrypto";
@@ -41,10 +41,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const body = await praiseJson(request, 1024) as { retreatId?: unknown; formId?: unknown; id?: unknown } | null;
-    const { retreatId, formId, id } = body ?? {};
+    const body = await praiseJson(request, 1024) as { retreatId?: unknown; formId?: unknown; id?: unknown; kind?: unknown } | null;
+    const { retreatId, formId, id, kind } = body ?? {};
     if (!isRetreatId(retreatId) || !isApplicationId(formId) || (id !== undefined && !isApplicationId(id))
-      || Object.keys(body ?? {}).some(key => !["retreatId", "formId", "id"].includes(key))) {
+      || (kind !== undefined && (kind !== "teacher" || id === undefined))
+      || Object.keys(body ?? {}).some(key => !["retreatId", "formId", "id", "kind"].includes(key))) {
       return praiseResponse({ error: "보험 신청서를 확인해 주세요." }, 400);
     }
     const access = await insuranceAccess(request, retreatId, formId);
@@ -52,20 +53,24 @@ export async function POST(request: Request) {
     const { settings, actor, dates } = access;
     const db = getPraiseAdmin().database;
     const path = retreatFormPath(retreatId, formId);
-    const responsePath = formResponsesPath(retreatId, formId);
+    const responsePath = kind === "teacher" ? teacherAttendanceResponsesPath(retreatId, formId) : formResponsesPath(retreatId, formId);
     const records: [string, unknown][] = id
       ? [[id, await db.get(`${responsePath}/${id}`)]]
       : Object.entries((await db.get(responsePath) ?? {}) as Record<string, unknown>);
     const rows: InsuranceRow[] = [];
     for (const [recordId, value] of records) {
-      const row = value as { name?: unknown; insurance?: unknown; consent?: unknown; encryptedInsurance?: { consentedAt?: unknown } } | null;
-      if (!row?.encryptedInsurance || row.insurance !== "yes" || row.consent !== true) continue;
+      const row = value as {
+        name?: unknown; insurance?: unknown; consent?: unknown; insuranceConsent?: unknown;
+        encryptedInsurance?: { consentedAt?: unknown };
+      } | null;
+      const consented = kind === "teacher" ? row?.insuranceConsent === true : row?.insurance === "yes" && row.consent === true;
+      if (!row?.encryptedInsurance || !consented) continue;
       const encrypted = validInsuranceForKey(row.encryptedInsurance, settings);
       if (!encrypted || !isApplicationId(recordId) || typeof row.name !== "string" || !row.name.trim() || row.name.length > 40
         || typeof row.encryptedInsurance.consentedAt !== "number" || !Number.isFinite(row.encryptedInsurance.consentedAt)) {
         return praiseResponse({ error: "일부 보험 응답의 암호문 또는 동의 기록을 확인할 수 없습니다." }, 409);
       }
-      const number = decryptStoredInsuranceNumber(encrypted, settings, { retreatId, formId, id: recordId });
+      const number = decryptStoredInsuranceNumber(encrypted, settings, { retreatId, formId, id: recordId, kind });
       if (!number) return praiseResponse({ error: "보험 번호의 암호문을 확인할 수 없습니다." }, 409);
       rows.push({ id: recordId, name: row.name, number });
     }
@@ -84,7 +89,7 @@ export async function POST(request: Request) {
         ...form,
         [auditField]: {
           ...form[auditField],
-          [auditId]: { actorUid: actor.uid, requestedAt, ...(id ? { responseId: id } : { count: rows.length }) },
+          [auditId]: { actorUid: actor.uid, requestedAt, ...(id ? { responseId: id, ...(kind ? { kind } : {}) } : { count: rows.length }) },
         },
       };
     });

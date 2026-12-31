@@ -5,7 +5,9 @@ import { ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "@phosphor-i
 import { APPLICATION_NAME_LIMIT, DECISIONS, isApplicationName } from "@/features/retreatApplication/application";
 import { formatApplicationDates } from "@/features/retreatApplication/dates";
 import { applicationAccent, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
-import { formatResidentNumber } from "@/features/retreatApplication/insuranceCrypto";
+import {
+  encryptInsuranceNumber, formatResidentNumber, residentNumberPattern, type InsuranceCiphertext, type InsurancePublicKey,
+} from "@/features/retreatApplication/insuranceCrypto";
 import {
   partialScheduleLimit, readTeacherAttendanceAnswers, teacherAttendanceStatuses, teacherPartialDates, teacherTravelOptions,
 } from "@/features/retreatApplication/teacherAttendance";
@@ -25,7 +27,7 @@ const exampleNumber = "000000-0000000";
 const icon = { "aria-hidden": true, size: 19 } as const;
 const emptyDraft = {
   name: "", status: "", partialDate: "", departureTime: "", travel: "", departurePlace: "",
-  childrenCount: "", consent: "", insuranceExample: "",
+  childrenCount: "", consent: "",
 };
 
 function VehicleNotice() {
@@ -36,19 +38,22 @@ function VehicleNotice() {
   </div>;
 }
 
-export default function TeacherAttendanceForm({ retreatId, formId, details, open, posterSrc }: {
-  retreatId: string; formId: string; details: Details; open: boolean; posterSrc?: string;
+export default function TeacherAttendanceForm({ retreatId, formId, details, open, posterSrc, insuranceKey }: {
+  retreatId: string; formId: string; details: Details; open: boolean; posterSrc?: string; insuranceKey?: InsurancePublicKey;
 }) {
   const { busy, run } = useSubmitLock();
   const [screen, setScreen] = useState<Screen>("intro");
   const [draft, setDraft] = useState(emptyDraft);
+  const [insuranceNumber, setInsuranceNumber] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const responseId = useRef<string | null>(null);
+  const pendingInsurance = useRef<InsuranceCiphertext | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const focusOnChange = useRef(false);
   const partial = draft.status === "부분참";
-  const insuranceAgreed = draft.consent === "yes";
+  const consent = insuranceKey ? draft.consent : "no";
+  const insuranceAgreed = consent === "yes";
   const dates = teacherPartialDates(details.dates);
   const dateLabels = dates.map((date, index) =>
     formatApplicationDates(date, "with-weekday") + (index === 0 ? " 오후 이후" : " 오전 이후"));
@@ -59,7 +64,7 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
     name: draft.name, status: draft.status, partialDate: partial ? draft.partialDate : "",
     departureTime: partial ? draft.departureTime : "", travel: partial ? draft.travel : "",
     departurePlace: partial && draft.travel === "자차 이용" ? draft.departurePlace : "",
-    childrenCount: draft.childrenCount, insuranceConsent: draft.consent ? insuranceAgreed : null,
+    childrenCount: draft.childrenCount, insuranceConsent: consent ? insuranceAgreed : null,
   });
 
   useEffect(() => {
@@ -79,6 +84,12 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
     setDraft(current => ({ ...current, [field]: value }));
   }
 
+  function changeInsuranceNumber(number: string) {
+    if (number === insuranceNumber) return;
+    pendingInsurance.current = null;
+    setInsuranceNumber(number);
+  }
+
   function next(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (screen === 0) {
@@ -89,8 +100,8 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
       }
       return;
     }
-    if (insuranceAgreed && draft.insuranceExample !== exampleNumber) {
-      setError("보험 번호 예시 칸에 000000-0000000을 입력해 주세요.");
+    if (insuranceAgreed && !residentNumberPattern.test(insuranceNumber)) {
+      setError("주민등록번호를 13자리로 입력해 주세요.");
       return;
     }
     if (!answers) {
@@ -105,12 +116,25 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
       setError("");
       try {
         const id = responseId.current ??= crypto.randomUUID();
+        let insurance: InsuranceCiphertext | undefined;
+        if (insuranceAgreed && insuranceKey) {
+          try {
+            insurance = pendingInsurance.current ??= await encryptInsuranceNumber(insuranceNumber, insuranceKey, {
+              retreatId, formId, id, kind: "teacher",
+            });
+          } catch {
+            setError("보험 번호를 암호화하지 못했습니다. 브라우저를 확인하고 다시 시도해 주세요.");
+            return;
+          }
+        }
         const response = await fetch("/api/retreat-applications/teacher-attendance", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id, retreatId, formId, answers }),
+          body: JSON.stringify({ id, retreatId, formId, answers, ...(insurance ? { insurance } : {}) }),
         });
         const result = await response.json();
         if (response.ok && result?.submitted === true) {
+          changeInsuranceNumber("");
+          setDraft(emptyDraft);
           setSubmitted(true);
           go("done");
           return;
@@ -134,7 +158,7 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
       ["자차 출발지", draft.travel === "자차 이용" ? draft.departurePlace.trim() : ""],
     ] : []),
     ["자녀 참석", answers && "childrenCount" in answers && answers.childrenCount ? answers.childrenCount + "명" : ""],
-    ["여행자보험 개인정보 동의", consentLabels[DECISIONS.findIndex(choice => choice === draft.consent)]],
+    ["여행자보험 개인정보 동의", consentLabels[DECISIONS.findIndex(choice => choice === consent)]],
   ];
 
   return <div className={styles.page} data-teacher-attendance="" data-custom-accent={accentColor ? "" : undefined}
@@ -230,16 +254,27 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
                     maxLength={5} aria-describedby="children-hint" value={draft.childrenCount}
                     onChange={event => change("childrenCount", event.target.value)} />
                 </div>
-                <Choices id="consent" label="여행자보험 개인정보 수집 및 이용 동의" values={DECISIONS}
-                  labels={consentLabels} value={draft.consent}
-                  onChange={value => setDraft(current => ({ ...current, consent: value, insuranceExample: "" }))} />
-                {insuranceAgreed && <div className={styles.field}>
-                  <label htmlFor="insurance-number">여행자보험 주민등록번호 예시<Required /></label>
-                  <p className={styles.hint} id="insurance-hint">예시 번호 {exampleNumber}만 입력할 수 있습니다.</p>
-                  <input className={styles.control} id="insurance-number" inputMode="numeric" autoComplete="off"
-                    maxLength={14} required pattern={exampleNumber} placeholder={exampleNumber} aria-describedby="insurance-hint"
-                    value={draft.insuranceExample} onChange={event => change("insuranceExample", formatResidentNumber(event.target.value, true))} />
-                </div>}
+                {insuranceKey ? <>
+                  <div className={styles.field}>
+                    <label htmlFor="insurance-number">여행자보험 주민등록번호{insuranceAgreed && <Required />}</label>
+                    <p className={styles.hint} id="insurance-hint">번호 13자리를 입력해 주세요. 하이픈은 자동으로 들어갑니다.</p>
+                    <input className={styles.control} id="insurance-number" inputMode="numeric" autoComplete="off"
+                      maxLength={14} required={insuranceAgreed} disabled={consent === "no"} pattern="[0-9]{6}-[0-9]{7}"
+                      placeholder={exampleNumber} aria-describedby="insurance-hint" value={insuranceNumber}
+                      onChange={event => changeInsuranceNumber(formatResidentNumber(event.target.value, false))} />
+                  </div>
+                  <p id="insurance-consent-notice" className={styles.notice}>
+                    <strong>개인정보 수집 동의 안내</strong><br />
+                    여행자보험 가입을 위해 이름과 주민등록번호를 {insuranceKey.insurer ?? "보험사"}에 일괄 제출합니다.
+                    교회 보관 종료일은 {new Date(insuranceKey.retainedUntil).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" })}입니다.<br />
+                    동의하지 않으면 여행자보험 신청 없이 참석 응답을 제출할 수 있습니다.
+                  </p>
+                  <Choices id="consent" label="여행자보험 개인정보 수집 및 이용 동의" descriptionId="insurance-consent-notice"
+                    values={DECISIONS} labels={consentLabels} value={consent} onChange={value => {
+                      if (value === "no") changeInsuranceNumber("");
+                      change("consent", value);
+                    }} />
+                </> : <p className={styles.notice}>현재 여행자보험 신청을 받지 않습니다. 수련회 참석 응답은 제출할 수 있습니다.</p>}
               </div>}
               {screen === 2 && <div className={styles.fields}>
                 <dl className={styles.review}>

@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 const mock = vi.hoisted(() => ({
@@ -17,7 +17,17 @@ vi.mock("@/lib/exportUtils", () => ({
     utils: { book_new: () => ({}), aoa_to_sheet: mock.sheet, book_append_sheet: vi.fn() }, writeFile: mock.writeFile,
   }),
 }));
+vi.mock("@/lib/db/private", () => ({
+  subscribeToTeacherAttendanceResponses: (_retreat: string, _form: string, receive: (rows: object[]) => void) => {
+    receive([
+      { id: "response-id", name: "가상교사", status: "전참", submittedAt: 1700000000000, insuranceConsent: true, insuranceSealed: true },
+      { id: "previous-id", name: "기존교사", status: "전참", submittedAt: 1700000000000, insuranceConsent: true, insuranceSealed: false },
+    ]);
+    return () => {};
+  },
+}));
 import RetreatInsuranceExport from "./RetreatInsuranceExport";
+import RetreatTeacherAttendanceResponses from "./RetreatTeacherAttendanceResponses";
 
 const form = { retreatId: "retreat", formId: "form", count: 1 };
 
@@ -57,6 +67,23 @@ it.each(["superAdmin", "pastor"])("행정팀이 아닌 계정(%s)은 보험 자�
   render(<RetreatInsuranceExport {...form}>{numbers => numbers?.("response-id")}</RetreatInsuranceExport>);
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("교사 응답표에서는 번호를 제출한 행의 단건 조회만 제공한다", async () => {
+  const fetch = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ allowed: true }))
+    .mockResolvedValueOnce(Response.json({ number: "000000-0000001" }));
+  render(<RetreatTeacherAttendanceResponses retreatId={form.retreatId} formId={form.formId} />);
+  await screen.findByRole("button", { name: "번호 보기" });
+  const teacher = within(screen.getByRole("row", { name: /가상교사/ }));
+  expect(within(screen.getByRole("row", { name: /기존교사/ })).queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "보험사 제출 파일 받기" })).not.toBeInTheDocument();
+  fireEvent.click(teacher.getByRole("button", { name: "번호 보기" }));
+  expect(await teacher.findByText("000000-0000001")).toBeVisible();
+  expect(fetch.mock.calls[1][1]).toMatchObject({
+    method: "POST", cache: "no-store",
+    body: JSON.stringify({ retreatId: "retreat", formId: "form", id: "response-id", kind: "teacher" }),
+  });
 });
 
 it("행정팀 담당자가 확인한 뒤 보험사 제출 자료를 내려받는다", async () => {
