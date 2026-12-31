@@ -3,6 +3,24 @@ import { readApplicationDates } from "./dates";
 export const retreatNameField = { key: "retreatName", label: "수련회 이름", max: 100 } as const;
 export const titleAccentField = { key: "titleAccent", label: "강조 문구", max: 100 } as const;
 export const defaultTitleAccentColor = "#006451";
+
+function linearChannel(channel: number) {
+  const value = channel / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+// 배경에 강조색을 8% 섞은 영역에서도 작은 글자의 대비를 4.5:1 이상 유지한다.
+const accentLuminanceLimit = (linearChannel(231) + 0.05) / 4.5 - 0.05;
+
+export function applicationAccent(color?: string) {
+  if (!color || color === defaultTitleAccentColor) return undefined;
+  const weights = [0.2126, 0.7152, 0.0722];
+  let channels = [1, 3, 5].map(index => Number.parseInt(color.slice(index, index + 2), 16));
+  const luminance = () => channels.reduce((total, channel, i) => total + weights[i] * linearChannel(channel), 0);
+  while (luminance() > accentLuminanceLimit) channels = channels.map(channel => Math.floor(channel * 0.9));
+  return "#" + channels.map(channel => channel.toString(16).padStart(2, "0")).join("");
+}
+
 export const eventFields = [
   { key: "title", label: "제목", max: 100 },
   { key: "scripture", label: "성구", max: 400 },
@@ -106,9 +124,9 @@ export function readPublishedFormDetails(value: unknown): PublishedRetreatFormDe
 
 export function readPublishedApplication(value: unknown) {
   const details = readPublishedFormDetails(value);
-  const form = value as { open?: unknown; deleted?: unknown; teacherAttendanceEnabled?: unknown } | null;
+  const form = value as { open?: unknown; deleted?: unknown } | null;
   if (!details || form?.deleted === true) return null;
-  return { details, open: form?.open === true, teacherAttendanceEnabled: form?.teacherAttendanceEnabled === true };
+  return { details, open: form?.open === true };
 }
 
 export const retreatFormsPath = (retreatId: string) => `retreatsPrivate/${retreatId}/applicationForms`;

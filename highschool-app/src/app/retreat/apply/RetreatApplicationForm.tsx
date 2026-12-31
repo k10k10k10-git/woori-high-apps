@@ -8,11 +8,12 @@ import {
   formatApplicationMobileInput, normalizeApplication, retreatApplication, retreatClassOptions, validateApplication,
   type ApplicationClassChoices, type ApplicationDraft, type ApplicationErrors, type ApplicationField,
 } from "@/features/retreatApplication/application";
-import { defaultTitleAccentColor, registrationPeriodFields, registrationRounds, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
+import { applicationAccent, registrationPeriodFields, registrationRounds, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
 import { formatApplicationDates } from "@/features/retreatApplication/dates";
 import {
   encryptInsuranceNumber, formatResidentNumber, type InsuranceCiphertext, type InsurancePublicKey,
 } from "@/features/retreatApplication/insuranceCrypto";
+import Choices, { FieldError, Required } from "./ApplicationChoices";
 import styles from "./application.module.css";
 
 type Intake = { retreatId: string; formId: string } | null;
@@ -25,58 +26,6 @@ const defaultContact = { name: "양현서 목사", phone: "010-7727-9113" };
 const wonFormat = new Intl.NumberFormat("ko-KR");
 const exampleResidentNumber = "000000-0000000";
 const iconProps = { "aria-hidden": true, size: 19 } as const;
-
-function linearChannel(channel: number) {
-  const value = channel / 255;
-  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-}
-
-// 배경에 강조색을 8% 섞은 영역에서도 작은 글자의 대비를 4.5:1 이상 유지한다.
-const accentLuminanceLimit = (linearChannel(231) + 0.05) / 4.5 - 0.05;
-
-function applicationAccent(color?: string) {
-  if (!color || color === defaultTitleAccentColor) return undefined;
-  const weights = [0.2126, 0.7152, 0.0722];
-  let channels = [1, 3, 5].map(index => Number.parseInt(color.slice(index, index + 2), 16));
-  const luminance = () => channels.reduce((total, channel, i) => total + weights[i] * linearChannel(channel), 0);
-  while (luminance() > accentLuminanceLimit) channels = channels.map(channel => Math.floor(channel * 0.9));
-  return "#" + channels.map(channel => channel.toString(16).padStart(2, "0")).join("");
-}
-
-function Required() {
-  return <span className={styles.required} aria-hidden="true"> *</span>;
-}
-
-function FieldError({ id, message }: { id: string; message?: string }) {
-  return message ? <p id={`${id}-error`} className={styles.error}>{message}</p> : null;
-}
-
-function Choices({ id, label, values, labels = values, value, onChange, error, descriptionId }: {
-  id: string;
-  label: string;
-  values: readonly string[];
-  labels?: readonly string[];
-  value: string;
-  onChange: (value: string) => void;
-  error?: string;
-  descriptionId?: string;
-}) {
-  return (
-    <fieldset id={id} className={styles.field} data-invalid={!!error}
-      aria-describedby={[descriptionId, error && `${id}-error`].filter(Boolean).join(" ") || undefined}>
-      <legend>{label}<Required /></legend>
-      <div className={styles.choices} style={{ gridTemplateColumns: `repeat(${values.length}, minmax(0, 1fr))` }}>
-        {values.map((option, index) => (
-          <label className={styles.choice} key={option}>
-            <input name={id} type="radio" value={option} checked={value === option} required onChange={() => onChange(option)} />
-            <span>{labels[index]}</span>
-          </label>
-        ))}
-      </div>
-      <FieldError id={id} message={error} />
-    </fieldset>
-  );
-}
 
 function InputField({ id, label, value, onChange, placeholder, hint, error, disabled, children }: {
   id: TextField;

@@ -1,23 +1,54 @@
 import { isApplicationName } from "./application";
+import { readApplicationDateRange, readApplicationDates } from "./dates";
 import { isApplicationId } from "./forms";
 
 export const teacherAttendanceDepartments = ["1부", "2부", "스탭"] as const;
 export const teacherAttendanceStatuses = ["전참", "부분참", "불참"] as const;
+export const teacherTravelOptions = ["자차 이용", "카풀 필요"] as const;
 export const partialScheduleLimit = 160;
+
+export function teacherPartialDates(dates: string): string[] {
+  const range = readApplicationDateRange(dates);
+  if (!range) return readApplicationDates(dates)?.slice(0, 2) ?? [];
+  const [first, last] = range;
+  return first === last ? [first] : [first, new Date(Date.parse(`${first}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)];
+}
+
+function attendanceText(value: unknown) {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  return text.length > partialScheduleLimit || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)
+    || /\d{6}[\s‐‑–—-]*\d{7}/.test(text.normalize("NFKC")) ? null : text;
+}
 
 export function readTeacherAttendanceAnswers(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const fields = value as Record<string, unknown>;
   const name = typeof fields.name === "string" ? fields.name.trim() : "";
-  const bu = teacherAttendanceDepartments.find(department => department === fields.bu);
   const status = teacherAttendanceStatuses.find(option => option === fields.status);
-  if (!isApplicationName(name) || !bu || !status || typeof fields.partialSchedule !== "string") return null;
+  if (!isApplicationName(name) || !status) return null;
 
-  const partialSchedule = fields.partialSchedule.trim();
-  if ((status === "부분참") !== !!partialSchedule || partialSchedule.length > partialScheduleLimit
-    || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(partialSchedule)
-    || /\d{6}[\s‐‑–—-]*\d{7}/.test(partialSchedule.normalize("NFKC"))) return null;
-  return { name, bu, status, partialSchedule };
+  if (!Object.hasOwn(fields, "insuranceConsent")) {
+    const bu = teacherAttendanceDepartments.find(department => department === fields.bu);
+    const partialSchedule = attendanceText(fields.partialSchedule);
+    return bu && partialSchedule !== null && (status === "부분참") === !!partialSchedule
+      ? { name, bu, status, partialSchedule } : null;
+  }
+
+  const { insuranceConsent, partialDate } = fields;
+  const departureTime = attendanceText(fields.departureTime);
+  const departurePlace = attendanceText(fields.departurePlace);
+  const travel = fields.travel === "" ? "" : teacherTravelOptions.find(option => option === fields.travel);
+  const children = typeof fields.childrenCount === "string" ? /^(?:(\d{1,2})\s*명?)?$/.exec(fields.childrenCount.trim()) : null;
+  if (typeof insuranceConsent !== "boolean" || status === "불참" || travel === undefined || !children
+    || departureTime === null || departurePlace === null || typeof partialDate !== "string"
+    || (partialDate && readApplicationDates(partialDate)?.[0] !== partialDate)
+    || (status !== "부분참" && (partialDate || departureTime || travel || departurePlace))
+    || (departurePlace && travel !== "자차 이용")) return null;
+  return {
+    name, status, partialDate, departureTime, travel, departurePlace,
+    childrenCount: children[1] ? String(Number(children[1])) : "", insuranceConsent,
+  };
 }
 
 export function readTeacherAttendanceResponses(value: unknown) {

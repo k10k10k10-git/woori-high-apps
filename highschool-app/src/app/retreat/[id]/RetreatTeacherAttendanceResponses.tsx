@@ -1,11 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatApplicationDates } from "@/features/retreatApplication/dates";
 import type { TeacherAttendanceResponse } from "@/features/retreatApplication/teacherAttendance";
 import { subscribeToTeacherAttendanceResponses } from "@/lib/db/private";
 
-const labels = ["제출 시각", "이름", "소속", "참석 여부", "부분 참석 일정"];
 const timeFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
+const attendanceLabels = { 전참: "전체 참석", 부분참: "부분 참석", 불참: "불참" };
+
+function responseCells(row: TeacherAttendanceResponse, includeDepartment: boolean) {
+  return [
+    timeFormat.format(row.submittedAt), row.name, ...(includeDepartment ? [row.bu] : []), attendanceLabels[row.status],
+    row.partialSchedule ?? formatApplicationDates(row.partialDate ?? "", "with-weekday"),
+    row.departureTime, row.travel, row.departurePlace, row.childrenCount ? row.childrenCount + "명" : "",
+    row.insuranceConsent === undefined ? "" : row.insuranceConsent ? "동의" : "미동의",
+  ];
+}
 
 export default function RetreatTeacherAttendanceResponses({ retreatId, formId }: { retreatId: string; formId: string }) {
   const [answers, setAnswers] = useState<TeacherAttendanceResponse[] | "failed" | null>(null);
@@ -22,6 +32,11 @@ export default function RetreatTeacherAttendanceResponses({ retreatId, formId }:
   }, [retreatId, formId, retry]);
 
   const sectionId = `teacher-attendance-responses-${formId}`;
+  const includeDepartment = Array.isArray(answers) && answers.some(row => !!row.bu);
+  const labels = [
+    "제출 시각", "성함", ...(includeDepartment ? ["소속"] : []), "참석 여부", "부분 참석 일정", "출발 시간",
+    "이동 수단", "자차 출발지", "자녀 참석", "여행자보험 개인정보 동의",
+  ];
   return <section className="card space-y-3 p-4" id={sectionId} aria-labelledby={`${sectionId}-title`}>
     <h3 className="font-semibold" id={`${sectionId}-title`}>교사 참석 응답</h3>
     {answers === null && <p role="status">교사 응답을 불러오는 중입니다.</p>}
@@ -33,11 +48,8 @@ export default function RetreatTeacherAttendanceResponses({ retreatId, formId }:
       <table className="min-w-full text-left text-sm">
         <thead><tr>{labels.map(label => <th key={label} scope="col" className="whitespace-nowrap border-b border-[var(--color-border)] px-3 py-2">{label}</th>)}</tr></thead>
         <tbody>{answers.map(row => <tr key={row.id} className="even:bg-[var(--color-surface-hover)]">
-          <td className="whitespace-nowrap px-3 py-2">{timeFormat.format(row.submittedAt)}</td>
-          <td className="whitespace-nowrap px-3 py-2">{row.name}</td>
-          <td className="whitespace-nowrap px-3 py-2">{row.bu}</td>
-          <td className="whitespace-nowrap px-3 py-2">{row.status}</td>
-          <td className="min-w-40 whitespace-pre-wrap break-words px-3 py-2">{row.partialSchedule || "—"}</td>
+          {responseCells(row, includeDepartment).map((value, index) =>
+            <td key={labels[index]} className="min-w-24 whitespace-pre-wrap break-words px-3 py-2">{value || "—"}</td>)}
         </tr>)}</tbody>
       </table>
     </div> : <p>아직 제출된 교사 응답이 없습니다.</p>)}

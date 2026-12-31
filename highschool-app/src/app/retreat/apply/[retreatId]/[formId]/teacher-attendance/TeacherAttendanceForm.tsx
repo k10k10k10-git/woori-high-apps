@@ -1,29 +1,104 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { APPLICATION_NAME_LIMIT } from "@/features/retreatApplication/application";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, CalendarBlank, Check, MapPin } from "@phosphor-icons/react";
+import { APPLICATION_NAME_LIMIT, DECISIONS, isApplicationName } from "@/features/retreatApplication/application";
+import { formatApplicationDates } from "@/features/retreatApplication/dates";
+import { applicationAccent, type PublishedRetreatFormDetails } from "@/features/retreatApplication/forms";
+import { formatResidentNumber } from "@/features/retreatApplication/insuranceCrypto";
 import {
-  partialScheduleLimit, readTeacherAttendanceAnswers, teacherAttendanceDepartments, teacherAttendanceStatuses,
+  partialScheduleLimit, readTeacherAttendanceAnswers, teacherAttendanceStatuses, teacherPartialDates, teacherTravelOptions,
 } from "@/features/retreatApplication/teacherAttendance";
 import { useSubmitLock } from "@/lib/useSubmitLock";
+import Choices, { Required } from "../../../ApplicationChoices";
 import styles from "../../../application.module.css";
 
-export default function TeacherAttendanceForm({ retreatId, formId }: { retreatId: string; formId: string }) {
+type Screen = "intro" | 0 | 1 | 2 | "done";
+type Details = Pick<PublishedRetreatFormDetails,
+  "retreatName" | "title" | "titleAccent" | "titleAccentColor" | "scripture" | "dates" | "venue" | "address">;
+
+const steps = ["기본 정보·참석", "보험·기타", "제출 확인"] as const;
+const statuses = teacherAttendanceStatuses.filter(status => status !== "불참");
+const attendanceLabels = ["전체 참석", "부분 참석"];
+const consentLabels = ["동의합니다.", "동의하지 않습니다."];
+const exampleNumber = "000000-0000000";
+const icon = { "aria-hidden": true, size: 19 } as const;
+const emptyDraft = {
+  name: "", status: "", partialDate: "", departureTime: "", travel: "", departurePlace: "",
+  childrenCount: "", consent: "", insuranceExample: "",
+};
+
+function VehicleNotice() {
+  return <div className={styles.notice}>
+    <strong>수련회 차량 이용 안내</strong>
+    <p>교회 드림센터에는 주차할 수 없습니다.<br />
+      버스로 함께 가는 선생님들께서는 대중교통을 이용해 주세요.</p>
+  </div>;
+}
+
+export default function TeacherAttendanceForm({ retreatId, formId, details, open, posterSrc }: {
+  retreatId: string; formId: string; details: Details; open: boolean; posterSrc?: string;
+}) {
   const { busy, run } = useSubmitLock();
-  const [attendance, setAttendance] = useState("");
+  const [screen, setScreen] = useState<Screen>("intro");
+  const [draft, setDraft] = useState(emptyDraft);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const responseId = useRef<string | null>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusOnChange = useRef(false);
+  const partial = draft.status === "부분참";
+  const insuranceAgreed = draft.consent === "yes";
+  const dates = teacherPartialDates(details.dates);
+  const dateLabels = dates.map((date, index) =>
+    formatApplicationDates(date, "with-weekday") + (index === 0 ? " 오후 이후" : " 오전 이후"));
+  const accent = details.titleAccent ?? "";
+  const accentStart = accent ? details.title.indexOf(accent) : -1;
+  const accentColor = applicationAccent(details.titleAccentColor);
+  const answers = readTeacherAttendanceAnswers({
+    name: draft.name, status: draft.status, partialDate: partial ? draft.partialDate : "",
+    departureTime: partial ? draft.departureTime : "", travel: partial ? draft.travel : "",
+    departurePlace: partial && draft.travel === "자차 이용" ? draft.departurePlace : "",
+    childrenCount: draft.childrenCount, insuranceConsent: draft.consent ? insuranceAgreed : null,
+  });
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!focusOnChange.current) return;
+    focusOnChange.current = false;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    heading.current?.focus({ preventScroll: true });
+  }, [screen]);
+
+  function go(next: Screen) {
+    setError("");
+    focusOnChange.current = true;
+    setScreen(next);
+  }
+
+  function change(field: keyof typeof emptyDraft, value: string) {
+    setDraft(current => ({ ...current, [field]: value }));
+  }
+
+  function next(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const answers = readTeacherAttendanceAnswers({
-      name: fields.get("name"), bu: fields.get("bu"), status: fields.get("status"),
-      partialSchedule: fields.get("partialSchedule") ?? "",
-    });
+    if (screen === 0) {
+      if (!isApplicationName(draft.name.trim()) || !statuses.some(status => status === draft.status)) {
+        setError("성함을 입력하고 참석 여부를 선택해 주세요.");
+      } else {
+        go(1);
+      }
+      return;
+    }
+    if (insuranceAgreed && draft.insuranceExample !== exampleNumber) {
+      setError("보험 번호 예시 칸에 000000-0000000을 입력해 주세요.");
+      return;
+    }
     if (!answers) {
-      setError("이름과 소속, 참석 여부를 확인해 주세요. 부분참이면 참석 일정을 입력해 주세요.");
+      setError("부분 참석 정보, 자녀 참석 인원과 보험 동의를 확인해 주세요.");
+      return;
+    }
+    if (screen === 1) {
+      go(2);
       return;
     }
     void run(async () => {
@@ -37,6 +112,7 @@ export default function TeacherAttendanceForm({ retreatId, formId }: { retreatId
         const result = await response.json();
         if (response.ok && result?.submitted === true) {
           setSubmitted(true);
+          go("done");
           return;
         }
         if (typeof result?.error === "string") {
@@ -48,42 +124,150 @@ export default function TeacherAttendanceForm({ retreatId, formId }: { retreatId
     });
   }
 
-  if (submitted) return <p className={styles.notice} role="status">참석 응답을 제출했습니다.</p>;
+  const review = [
+    ["성함", draft.name.trim()],
+    ["참석 여부", attendanceLabels[statuses.findIndex(status => status === draft.status)]],
+    ...(partial ? [
+      ["부분 참석 날짜", dateLabels[dates.indexOf(draft.partialDate)] ?? formatApplicationDates(draft.partialDate, "with-weekday")],
+      ["출발 시간", draft.departureTime.trim()],
+      ["이동 수단", draft.travel],
+      ["자차 출발지", draft.travel === "자차 이용" ? draft.departurePlace.trim() : ""],
+    ] : []),
+    ["자녀 참석", answers && "childrenCount" in answers && answers.childrenCount ? answers.childrenCount + "명" : ""],
+    ["여행자보험 개인정보 동의", consentLabels[DECISIONS.findIndex(choice => choice === draft.consent)]],
+  ];
 
-  return <form className={styles.form} onSubmit={submit} aria-label="교사 참석 응답">
-    <fieldset disabled={busy} className={styles.field}>
-      <div className={styles.fields}>
-        <div className={styles.field}>
-          <label htmlFor="teacher-name">이름</label>
-          <input className={styles.control} id="teacher-name" name="name" autoComplete="name" maxLength={APPLICATION_NAME_LIMIT} required />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="teacher-department">소속</label>
-          <select className={styles.control} id="teacher-department" name="bu" defaultValue="" required>
-            <option value="" disabled>선택해 주세요</option>
-            {teacherAttendanceDepartments.map(department => <option key={department}>{department}</option>)}
-          </select>
-        </div>
-        <fieldset className={styles.field}>
-          <legend>참석 여부</legend>
-          <div className={`${styles.choices} grid-cols-3`}>
-            {teacherAttendanceStatuses.map(status => <label className={styles.choice} key={status}>
-              <input type="radio" name="status" value={status} checked={attendance === status}
-                onChange={() => setAttendance(status)} required />
-              <span>{status}</span>
-            </label>)}
+  return <div className={styles.page} data-teacher-attendance="" data-custom-accent={accentColor ? "" : undefined}
+    style={accentColor ? { "--accent": accentColor } as CSSProperties : undefined}>
+    <div className={styles.column} data-screen={typeof screen === "number" ? "form" : screen}>
+      <header className={styles.masthead}><span>분당우리교회 고등부</span><span>교사 참석 확인</span></header>
+      <main>
+        {screen === "intro" && <>
+          <section className={styles.hero} aria-labelledby="teacher-retreat-title">
+            {details.retreatName && <p className={styles.eventName}>{details.retreatName}</p>}
+            <h1 className={styles.heroTitle} id="teacher-retreat-title" ref={heading} tabIndex={-1}>
+              {accentStart < 0 ? details.title : <>
+                {details.title.slice(0, accentStart)}<strong>{accent}</strong>{details.title.slice(accentStart + accent.length)}
+              </>}
+            </h1>
+            <blockquote className={styles.verse + " whitespace-pre-wrap"}>{details.scripture}</blockquote>
+          </section>
+          <dl className={styles.facts}>
+            <div><dt><CalendarBlank {...icon} /> 일정</dt><dd>{formatApplicationDates(details.dates, "with-weekday")}</dd></div>
+            <div><dt><MapPin {...icon} /> 장소</dt><dd>{details.venue}<small>{details.address}</small></dd></div>
+          </dl>
+          <section className={styles.feeInfo} aria-label="포스터 및 차량 이용 안내">
+            <VehicleNotice />
+            {posterSrc && (
+              // eslint-disable-next-line @next/next/no-img-element -- 업로드한 포스터를 원본 비율로 표시한다.
+              <img className={styles.poster} src={posterSrc} alt="수련회 포스터" decoding="async"
+                onError={event => { event.currentTarget.hidden = true; }} />
+            )}
+          </section>
+          {open && !submitted ? <>
+            <div className={styles.guideEnd} aria-hidden="true" />
+            <div className={styles.startActions}>
+              <button type="button" className={styles.primary} onClick={() => go(0)}>
+                교사 참석 확인 작성하기 <ArrowRight {...icon} />
+              </button>
+            </div>
+          </> : <p className={styles.notice} role="status">
+            {submitted ? "참석 응답을 제출했습니다." : "교사 참석 응답 접수가 마감되었습니다."}
+          </p>}
+        </>}
+
+        {typeof screen === "number" && <>
+          <button type="button" className={styles.returnLink} disabled={busy} onClick={() => go("intro")}>
+            <ArrowLeft {...icon} size={16} /> 수련회 안내
+          </button>
+          <div className={styles.formHeading}>
+            <p>{details.retreatName ?? details.title}</p>
+            <h1 ref={heading} tabIndex={-1} aria-describedby="teacher-step-title">교사 참석 확인</h1>
           </div>
-        </fieldset>
-        {attendance === "부분참" && <div className={styles.field}>
-          <label htmlFor="teacher-partial-schedule">부분 참석 일정</label>
-          <textarea className={styles.control} id="teacher-partial-schedule" name="partialSchedule" rows={2}
-            maxLength={partialScheduleLimit} placeholder="예: 토요일 오전 10시부터 오후 5시까지" required />
-        </div>}
-      </div>
-      {error && <p className={styles.error} role="alert">{error}</p>}
-      <div className={styles.actions}>
-        <button type="submit" className={styles.primary}>{busy ? "제출 중…" : "참석 응답 제출"}</button>
-      </div>
-    </fieldset>
-  </form>;
+          <ol className={styles.progress} aria-label="작성 단계">
+            {steps.map((step, index) => <li key={step} aria-current={index === screen ? "step" : undefined}
+              data-complete={index < screen}>{step}</li>)}
+          </ol>
+          <form className={styles.form} onSubmit={next} aria-labelledby="teacher-step-title">
+            <h2 id="teacher-step-title" className="sr-only">{steps[screen]}</h2>
+            <fieldset disabled={busy} className={styles.field}>
+              {screen === 0 && <div className={styles.fields}>
+                <div className={styles.field}>
+                  <label htmlFor="teacher-name">성함<Required /></label>
+                  <input className={styles.control} id="teacher-name" autoComplete="name" placeholder="예시교사"
+                    value={draft.name} onChange={event => change("name", event.target.value)} maxLength={APPLICATION_NAME_LIMIT} required />
+                </div>
+                <Choices id="attendance" label="참석 여부" values={statuses} labels={attendanceLabels}
+                  value={draft.status} onChange={value => change("status", value)} />
+                {partial && <>
+                  {dates.length > 0 ? <Choices id="partial-date" label="부분 참석 날짜" values={dates} labels={dateLabels}
+                    value={draft.partialDate} onChange={value => change("partialDate", value)} required={false} />
+                    : <div className={styles.field}>
+                      <label htmlFor="partial-date">부분 참석 날짜 <span className={styles.optional}>선택</span></label>
+                      <input className={styles.control} id="partial-date" type="date" value={draft.partialDate}
+                        onChange={event => change("partialDate", event.target.value)} />
+                    </div>}
+                  <div className={styles.field}>
+                    <label htmlFor="departure-time">부분 참석 시 출발 시간 <span className={styles.optional}>선택</span></label>
+                    <textarea className={styles.control} id="departure-time" rows={2} maxLength={partialScheduleLimit}
+                      placeholder="예: 금요일 저녁 8시" value={draft.departureTime}
+                      onChange={event => change("departureTime", event.target.value)} />
+                  </div>
+                  <Choices id="travel" label="부분 참석 시 이동 수단" values={teacherTravelOptions}
+                    value={draft.travel} onChange={value => change("travel", value)} required={false} />
+                  {draft.travel === "자차 이용" && <div className={styles.field}>
+                    <label htmlFor="departure-place">자차 출발지 (카풀 확인) <span className={styles.optional}>선택</span></label>
+                    <textarea className={styles.control} id="departure-place" rows={2} maxLength={partialScheduleLimit}
+                      value={draft.departurePlace} onChange={event => change("departurePlace", event.target.value)} />
+                  </div>}
+                </>}
+              </div>}
+              {screen === 1 && <div className={styles.fields}>
+                <div className={styles.field}>
+                  <label htmlFor="children">자녀 참석 여부 <span className={styles.optional}>선택</span></label>
+                  <p className={styles.hint} id="children-hint">자녀가 참석하는 경우 인원을 적어 주세요.</p>
+                  <input className={styles.control} id="children" inputMode="numeric" placeholder="예: 2명"
+                    maxLength={5} aria-describedby="children-hint" value={draft.childrenCount}
+                    onChange={event => change("childrenCount", event.target.value)} />
+                </div>
+                <Choices id="consent" label="여행자보험 개인정보 수집 및 이용 동의" values={DECISIONS}
+                  labels={consentLabels} value={draft.consent}
+                  onChange={value => setDraft(current => ({ ...current, consent: value, insuranceExample: "" }))} />
+                {insuranceAgreed && <div className={styles.field}>
+                  <label htmlFor="insurance-number">여행자보험 주민등록번호 예시<Required /></label>
+                  <p className={styles.hint} id="insurance-hint">예시 번호 {exampleNumber}만 입력할 수 있습니다.</p>
+                  <input className={styles.control} id="insurance-number" inputMode="numeric" autoComplete="off"
+                    maxLength={14} required pattern={exampleNumber} placeholder={exampleNumber} aria-describedby="insurance-hint"
+                    value={draft.insuranceExample} onChange={event => change("insuranceExample", formatResidentNumber(event.target.value, true))} />
+                </div>}
+              </div>}
+              {screen === 2 && <div className={styles.fields}>
+                <dl className={styles.review}>
+                  {review.filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                </dl>
+                <VehicleNotice />
+              </div>}
+            </fieldset>
+            {error && <p className={styles.error} role="alert">{error}</p>}
+            <div className={styles.actions}>
+              {screen !== 0 && <button type="button" className={styles.secondary} disabled={busy} onClick={() => go(screen === 1 ? 0 : 1)}>
+                <ArrowLeft {...icon} /> 이전
+              </button>}
+              <button type="submit" className={styles.primary} disabled={busy}>
+                {screen === 2 ? (busy ? "제출 중…" : "제출하기") : "다음"} <ArrowRight {...icon} />
+              </button>
+            </div>
+          </form>
+        </>}
+
+        {screen === "done" && <section className={styles.done}>
+          <span className={styles.checkMark}><Check {...icon} size={27} weight="bold" /></span>
+          <h1 ref={heading} tabIndex={-1}>참석 응답을 제출했습니다.</h1>
+          <button type="button" className={styles.secondary} onClick={() => go("intro")}>
+            <ArrowLeft {...icon} /> 수련회 안내로 돌아가기
+          </button>
+        </section>}
+      </main>
+    </div>
+  </div>;
 }
