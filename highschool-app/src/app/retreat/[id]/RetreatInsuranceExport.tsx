@@ -13,21 +13,22 @@ const endpoint = "/api/retreat-applications/insurance-export";
 type RenderInsuranceNumber = (id: string) => ReactNode;
 type InsuranceContent = (renderNumber?: RenderInsuranceNumber) => ReactNode;
 type NumberView = { id: string; state: "loading" | "failed" } | { id: string; state: "visible"; number: string };
-type InsuranceForm = { retreatId: string; formId: string; children?: InsuranceContent; showDownload?: boolean };
+type InsuranceForm = { retreatId: string; formId: string; kind?: "teacher"; children?: InsuranceContent; showDownload?: boolean };
 
-export default function RetreatInsuranceExport({ retreatId, formId, count, children, showDownload }: InsuranceForm & { count: number }) {
+export default function RetreatInsuranceExport({ retreatId, formId, kind, count, children, showDownload }: InsuranceForm & { count: number }) {
   const { user, loading, roleError, roles } = useAuth();
   return <>
     <p className="text-sm">암호화된 보험 번호 {count}건</p>
     {user && !loading && !roleError && canViewRetreatInsuranceNumbers(roles)
-      ? <InsuranceControls key={user.uid + "/" + retreatId + "/" + formId} user={user} retreatId={retreatId} formId={formId} showDownload={showDownload}>
+      ? <InsuranceControls key={user.uid + "/" + retreatId + "/" + formId + "/" + kind}
+          user={user} retreatId={retreatId} formId={formId} kind={kind} showDownload={showDownload}>
           {children}
         </InsuranceControls>
       : children?.()}
   </>;
 }
 
-function InsuranceControls({ user, retreatId, formId, children, showDownload = true }: InsuranceForm & { user: User }) {
+function InsuranceControls({ user, retreatId, formId, kind, children, showDownload = true }: InsuranceForm & { user: User }) {
   const { uiConfirm } = useUI();
   const [allowed, setAllowed] = useState(false);
   const [numberView, setNumberView] = useState<NumberView>();
@@ -71,7 +72,7 @@ function InsuranceControls({ user, retreatId, formId, children, showDownload = t
     const response = await fetch(endpoint, {
       method: "POST", cache: "no-store", signal,
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({ retreatId, formId, id }),
+      body: JSON.stringify({ retreatId, formId, id, kind }),
     });
     if (!sameAccount(signal)) return;
     if (response.status === 401 || response.status === 403) {
@@ -144,7 +145,7 @@ function InsuranceControls({ user, retreatId, formId, children, showDownload = t
 
   const verified = allowed && auth.currentUser?.uid === user.uid;
   return <>
-    {verified && showDownload && <button type="button" className="btn-secondary" disabled={exporting} onClick={() => void exportFile()}>
+    {verified && showDownload && !kind && <button type="button" className="btn-secondary" disabled={exporting} onClick={() => void exportFile()}>
       {exporting ? "보험사 제출 파일 준비 중…" : "보험사 제출 파일 받기"}
     </button>}
     {message && <p role="alert" className="text-sm text-red-700">{message}</p>}

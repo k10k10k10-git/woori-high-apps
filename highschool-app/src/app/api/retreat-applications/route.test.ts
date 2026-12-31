@@ -4,6 +4,7 @@ import { applicationDraft } from "@/features/retreatApplication/application";
 import { eventFields, paymentAccountField, teacherAttendanceResponsesPath } from "@/features/retreatApplication/forms";
 import { encryptInsuranceNumber } from "@/features/retreatApplication/insuranceCrypto";
 import { insuranceSettings } from "@/features/retreatApplication/insuranceSettings";
+import { readTeacherAttendanceResponses } from "@/features/retreatApplication/teacherAttendance";
 
 vi.mock("server-only", () => ({}));
 const storage = vi.hoisted(() => new Map<string, unknown>());
@@ -65,20 +66,29 @@ describe("교사 참석확인 응답", () => {
   const teacherPath = `${teacherAttendanceResponsesPath("sample", formId)}/${id}`;
   const teacherAnswers = {
     name: " 예시교사 ", status: "부분참", partialDate: "2027-01-30", departureTime: " 토요일 오전 ",
-    travel: "자차 이용", departurePlace: "예시역", childrenCount: "02명", insuranceConsent: true,
+    travel: "자차 이용", departurePlace: "예시역", childrenCount: "02명", insuranceConsent: false,
   };
   const teacherForm = { ...commonForm, dates: "2027-01-29~2027-01-31", paymentSchedule: "이전 입금 안내" };
 
-  function submitTeacher(draft: Record<string, unknown> = teacherAnswers, origin = "https://app.example") {
+  function submitTeacher(draft: Record<string, unknown> = teacherAnswers, origin = "https://app.example", extra?: Record<string, unknown>) {
     return submitTeacherAttendance(new Request("https://app.example/api/retreat-applications/teacher-attendance", {
       method: "POST", headers: { origin, "content-type": "application/json" },
-      body: JSON.stringify({ id, formId, retreatId: "sample", answers: draft }),
+      body: JSON.stringify({ id, formId, retreatId: "sample", answers: draft, ...extra }),
     }));
   }
 
   beforeEach(() => {
     storage.clear();
     storage.set(formPath, teacherForm);
+    authenticate.mockReset();
+    vi.stubEnv("RETREAT_INSURANCE_ENABLED", undefined);
+    vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", undefined);
+    vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
   });
 
   it("기존 신청서에서 새 양식의 응답을 별도로 저장하고 동일한 제출의 재시도는 성공한다", async () => {
@@ -98,6 +108,11 @@ describe("교사 참석확인 응답", () => {
     expect((await submitTeacher(previous)).status).toBe(201);
     expect((await submitTeacher(previous)).status).toBe(200);
     expect(storage.get(teacherPath)).toMatchObject(previous);
+    const oldConsent = { ...teacherAnswers, insuranceConsent: true };
+    const oldResponse = { ...oldConsent, submittedAt: Date.now() };
+    storage.set(teacherPath, oldResponse);
+    expect((await submitTeacher(oldConsent)).status).toBe(200);
+    expect(storage.get(teacherPath)).toEqual(oldResponse);
   });
 
   it("신청서가 없거나 마감·삭제되면 접수를 막고 기존 교사 응답은 보존한다", async () => {
@@ -119,6 +134,59 @@ describe("교사 참석확인 응답", () => {
     expect((await submitTeacher({ ...teacherAnswers, travel: "카풀 필요" })).status).toBe(400);
     expect((await submitTeacher(teacherAnswers, "https://other.example")).status).toBe(403);
     expect([...storage.keys()]).toEqual([formPath]);
+  });
+
+  it("동의한 교사 번호만 저장하고 수련회 행정팀에 단건으로 공개한다", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-28T09:00:00+09:00"));
+    const consented = { ...teacherAnswers, insuranceConsent: true };
+    expect((await submitTeacher(consented)).status).toBe(403);
+    const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
+    vi.stubEnv("RETREAT_INSURANCE_ENABLED", "true");
+    vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", privateKey.export({ type: "pkcs8", format: "pem" }).toString());
+    const published = await getPublishedForm("sample", formId);
+    const settings = insuranceSettings("sample", formId, published?.insuranceRetainedUntil)!;
+    const scope = { retreatId: "sample", formId, id, kind: "teacher" } as const;
+    const number = "000000-0000001";
+    const insurance = await encryptInsuranceNumber(number, settings.publicKey, scope);
+    expect((await submitTeacher(consented)).status).toBe(400);
+    expect((await submitTeacher(consented, undefined, { insurance: number })).status).toBe(400);
+    expect((await submitTeacher(consented, undefined, { insurance: { ...insurance, consent: false } })).status).toBe(400);
+    expect((await submitTeacher(teacherAnswers, undefined, { insurance })).status).toBe(400);
+    expect(storage.has(teacherPath)).toBe(false);
+    expect((await submitTeacher(consented, undefined, { insurance })).status).toBe(201);
+    expect((await submitTeacher(consented, undefined, { insurance })).status).toBe(200);
+    const saved = storage.get(teacherPath) as Record<string, unknown>;
+    expect(saved).toMatchObject({ encryptedInsurance: { ...insurance, consentedAt: Date.now() } });
+    expect(JSON.stringify(saved)).not.toContain(number);
+    const [response] = readTeacherAttendanceResponses({ [id]: saved });
+    expect(response).toMatchObject({ insuranceSealed: true, insuranceConsent: true });
+    expect(response).not.toHaveProperty("encryptedInsurance");
+
+    const reveal = (overrides: Record<string, unknown> = {}) => exportInsurance(new Request("https://app.example/api/retreat-applications/insurance-export", {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer synthetic-token" },
+      body: JSON.stringify({ ...scope, ...overrides }),
+    }));
+    for (const retreat of ["superAdmin", "pastor", "leader", "none"]) {
+      authenticate.mockResolvedValue({ uid: "other-admin", roles: { semester: "adminTeam", retreat } });
+      expect((await reveal()).status).toBe(403);
+    }
+    expect(storage.get(formPath)).not.toHaveProperty("insuranceViews");
+    authenticate.mockResolvedValue({ uid: "retreat-admin", roles: { semester: "none", retreat: "adminTeam" } });
+    expect((await reveal({ id: undefined })).status).toBe(400);
+    storage.set(teacherPath, { ...saved, insuranceConsent: false });
+    expect((await reveal()).status).toBe(404);
+    storage.set(teacherPath, saved);
+    storage.set(responsePath, { ...answers, insurance: "yes", encryptedInsurance: saved.encryptedInsurance });
+    expect((await reveal({ kind: undefined })).status).toBe(409);
+    const revealed = await reveal();
+    expect(revealed.status).toBe(200);
+    expect(revealed.headers.get("cache-control")).toContain("no-store");
+    expect(await revealed.json()).toEqual({ number });
+    const views = (storage.get(formPath) as { insuranceViews: object }).insuranceViews;
+    expect(Object.values(views)).toEqual([{ actorUid: "retreat-admin", requestedAt: Date.now(), responseId: id, kind: "teacher" }]);
+    vi.setSystemTime(new Date("2027-02-01T00:00:00+09:00"));
+    expect((await reveal()).status).toBe(403);
   });
 });
 

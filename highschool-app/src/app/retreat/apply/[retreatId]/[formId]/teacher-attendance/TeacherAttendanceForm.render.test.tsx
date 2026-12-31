@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as insuranceCrypto from "@/features/retreatApplication/insuranceCrypto";
 import TeacherAttendanceForm from "./TeacherAttendanceForm";
 
 const details = {
@@ -8,6 +9,7 @@ const details = {
   dates: "2027-01-29~2027-01-31", venue: "예시 장소", address: "예시 주소",
 };
 const formId = "1da65b73-de74-470d-8122-be84e854ad6f";
+const insuranceKey = { spki: "fixture", keyId: "a".repeat(64), retainedUntil: "2027-01-31T14:59:59.999Z" };
 
 beforeEach(() => { vi.spyOn(window, "scrollTo").mockImplementation(() => {}); });
 afterEach(() => {
@@ -15,11 +17,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("세 단계에서 부분 참석과 보험 예시를 확인하고 전송 오류 후 같은 응답으로 다시 제출한다", async () => {
+it("부분 참석과 보험 동의를 확인하고 전송 오류 후 같은 암호문으로 다시 제출한다", async () => {
+  const encrypted = { keyId: insuranceKey.keyId, ciphertext: "synthetic-ciphertext", consent: true } as const;
+  const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber").mockResolvedValue(encrypted);
   const send = vi.spyOn(globalThis, "fetch")
     .mockResolvedValueOnce(Response.json({ error: "잠시 후 다시 시도해 주세요." }, { status: 503 }))
     .mockResolvedValueOnce(Response.json({ submitted: true }, { status: 201 }));
-  render(<TeacherAttendanceForm retreatId="sample" formId={formId} details={details} open />);
+  render(<TeacherAttendanceForm retreatId="sample" formId={formId} details={details} open insuranceKey={insuranceKey} />);
 
   fireEvent.click(screen.getByRole("button", { name: "교사 참석 확인 작성하기" }));
   expect(screen.queryByRole("group", { name: /부분 참석 날짜/ })).not.toBeInTheDocument();
@@ -32,16 +36,17 @@ it("세 단계에서 부분 참석과 보험 예시를 확인하고 전송 오�
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
 
   fireEvent.change(screen.getByRole("textbox", { name: /자녀 참석 여부/ }), { target: { value: "2명" } });
-  expect(screen.queryByRole("textbox", { name: "여행자보험 주민등록번호 예시" })).not.toBeInTheDocument();
+  const number = screen.getByRole("textbox", { name: "여행자보험 주민등록번호" });
+  fireEvent.change(number, { target: { value: "0000000000001" } });
+  expect(number).toHaveValue("000000-0000001");
   fireEvent.click(screen.getByRole("radio", { name: "동의합니다." }));
-  const example = screen.getByRole("textbox", { name: "여행자보험 주민등록번호 예시" });
-  fireEvent.change(example, { target: { value: "0000000000000" } });
-  expect(example).toHaveValue("000000-0000000");
+  expect(number).toBeRequired();
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
 
   const form = screen.getByRole("form", { name: "제출 확인" });
   expect(form).toHaveTextContent("토요일 오후");
   expect(form).toHaveTextContent("예시역");
+  expect(form).not.toHaveTextContent("000000-0000001");
   fireEvent.submit(form);
   expect(await screen.findByRole("alert")).toHaveTextContent("잠시 후 다시 시도해 주세요.");
   expect(form).toHaveTextContent("토요일 오후");
@@ -51,11 +56,43 @@ it("세 단계에서 부분 참석과 보험 예시를 확인하고 전송 오�
     "/api/retreat-applications/teacher-attendance", "/api/retreat-applications/teacher-attendance",
   ]);
   expect(send.mock.calls[0][1]?.body).toBe(send.mock.calls[1][1]?.body);
+  expect(send.mock.calls[0][1]?.body).not.toContain("000000-0000001");
+  expect(encrypt).toHaveBeenCalledExactlyOnceWith("000000-0000001", insuranceKey, {
+    id: expect.any(String), retreatId: "sample", formId, kind: "teacher",
+  });
   expect(JSON.parse(send.mock.calls[0][1]?.body as string)).toEqual({
-    id: expect.any(String), retreatId: "sample", formId,
+    id: expect.any(String), retreatId: "sample", formId, insurance: encrypted,
     answers: {
       name: "예시교사", status: "부분참", partialDate: "2027-01-30", departureTime: "토요일 오후",
       travel: "자차 이용", departurePlace: "예시역", childrenCount: "2", insuranceConsent: true,
     },
   });
+});
+
+it.each([true, false])("보험 미동의 또는 접수 불가 시 번호 없이 제출한다 (보험 접수 가능 %s)", async available => {
+  const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber");
+  const send = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({ submitted: true }, { status: 201 }));
+  render(<TeacherAttendanceForm retreatId="sample" formId={formId} details={details} open insuranceKey={available ? insuranceKey : undefined} />);
+  fireEvent.click(screen.getByRole("button", { name: "교사 참석 확인 작성하기" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "성함" }), { target: { value: "예시교사" } });
+  fireEvent.click(screen.getByRole("radio", { name: "전체 참석" }));
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+
+  if (available) {
+    fireEvent.click(screen.getByRole("radio", { name: "동의합니다." }));
+    const number = screen.getByRole("textbox", { name: "여행자보험 주민등록번호" });
+    fireEvent.change(number, { target: { value: "0000000000001" } });
+    fireEvent.click(screen.getByRole("radio", { name: "동의하지 않습니다." }));
+    expect(number).toBeDisabled();
+    expect(number).toHaveValue("");
+  } else {
+    expect(screen.queryByRole("textbox", { name: "여행자보험 주민등록번호" })).not.toBeInTheDocument();
+  }
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  fireEvent.submit(screen.getByRole("form", { name: "제출 확인" }));
+  expect(await screen.findByRole("heading", { name: "참석 응답을 제출했습니다." })).toBeVisible();
+  expect(encrypt).not.toHaveBeenCalled();
+  const payload = JSON.parse(send.mock.calls[0][1]?.body as string);
+  expect(payload.answers.insuranceConsent).toBe(false);
+  expect(payload).not.toHaveProperty("insurance");
 });

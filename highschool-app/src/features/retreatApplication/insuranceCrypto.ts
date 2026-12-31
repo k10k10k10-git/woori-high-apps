@@ -8,7 +8,7 @@ export type InsurancePublicKey = {
 export type InsuranceCiphertext = { keyId: string; ciphertext: string; consent: true };
 export type SavedInsurance = InsuranceCiphertext & { consentedAt: number };
 export type InsuranceRow = { id: string; name: string; number: string };
-export type InsuranceRecordScope = { retreatId: string; formId: string; id: string };
+export type InsuranceRecordScope = { retreatId: string; formId: string; id: string; kind?: "teacher" };
 
 export const residentNumberPattern = /^\d{6}-\d{7}$/;
 
@@ -28,7 +28,9 @@ export function readInsuranceCiphertext(value: unknown): InsuranceCiphertext | n
 }
 
 export const insuranceRecordLabel = (scope: InsuranceRecordScope) =>
-  new TextEncoder().encode(JSON.stringify(["retreat-insurance-v1", scope.retreatId, scope.formId, scope.id]));
+  new TextEncoder().encode(JSON.stringify([
+    scope.kind === "teacher" ? "retreat-teacher-insurance-v1" : "retreat-insurance-v1", scope.retreatId, scope.formId, scope.id,
+  ]));
 
 const decodeBase64 = (value: string) => Uint8Array.from(atob(value), char => char.charCodeAt(0));
 const keyAlgorithm = { name: "RSA-OAEP", hash: "SHA-256" } as const;
