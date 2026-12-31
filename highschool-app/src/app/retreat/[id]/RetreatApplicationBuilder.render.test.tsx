@@ -129,12 +129,28 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
   const nextTitle = screen.getByRole("textbox", { name: "제목" });
   fireEvent.change(nextTitle, { target: { value: "작성 중인 제목" } });
   fireEvent.click(createdForm.getByRole("button", { name: "응답 시트 보기" }));
+  const studentTab = screen.getByRole("tab", { name: "학생 응답" });
+  const teacherTab = screen.getByRole("tab", { name: "교사 응답" });
+  expect(studentTab).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tabpanel", { name: "학생 응답" })).toBeVisible();
+  expect(screen.queryByRole("tabpanel", { name: "교사 응답" })).not.toBeInTheDocument();
+  expect(mock.listen.mock.calls.some(([path]) => path === teacherAttendanceResponsesPath("sample", createdId))).toBe(false);
+  fireEvent.keyDown(studentTab, { key: "ArrowRight" });
+  expect(teacherTab).toHaveFocus();
+  expect(teacherTab).toHaveAttribute("aria-selected", "true");
+  expect(screen.queryByRole("tabpanel", { name: "학생 응답" })).not.toBeInTheDocument();
   const teacherListener = mock.listen.mock.calls.find(([path]) => path === teacherAttendanceResponsesPath("sample", createdId))?.[1];
   expect(teacherListener).toBeDefined();
   act(() => teacherListener({ val: () => ({
     [formId]: { name: "예시교사", bu: "1부", status: "부분참", partialSchedule: "토요일 오전", submittedAt: Date.now() },
   }) }));
-  expect(within(screen.getByRole("region", { name: "교사 참석 응답" })).getByText("예시교사")).toBeVisible();
+  const teacherPanel = within(screen.getByRole("tabpanel", { name: "교사 응답" }));
+  expect(teacherPanel.getByText("예시교사")).toBeVisible();
+  expect(teacherPanel.getByRole("region", { name: "교사 참석 응답 표" })).toHaveClass("overflow-auto", "overscroll-contain");
+  fireEvent.click(studentTab);
+  expect(screen.queryByText("예시교사")).not.toBeInTheDocument();
+  expect(within(screen.getByRole("tabpanel", { name: "학생 응답" })).getByRole("region", { name: "시트 데이터" }))
+    .toHaveClass("overflow-auto", "overscroll-contain");
   expect(screen.getByRole("textbox", { name: "제목" })).toBe(nextTitle);
   fireEvent.click(createdForm.getByRole("button", { name: "응답 시트 닫기" }));
   expect(screen.getByRole("textbox", { name: "제목" })).toHaveValue("작성 중인 제목");

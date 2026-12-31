@@ -41,9 +41,10 @@ export default function RetreatTeacherAttendanceResponses({ retreatId, formId }:
     "이동 수단", "자차 출발지", "자녀 참석", "여행자보험 개인정보 동의",
   ];
   function renderTable(renderNumber?: (id: string) => ReactNode) {
-    return <div className="overflow-auto" tabIndex={0} role="region" aria-label="교사 참석 응답 표">
+    return <div className="max-h-[min(60dvh,28rem)] overflow-auto overscroll-contain" tabIndex={0} role="region" aria-label="교사 참석 응답 표">
       <table className="min-w-full text-left text-sm">
-        <thead><tr>{labels.map(label => <th key={label} scope="col" className="whitespace-nowrap border-b border-[var(--color-border)] px-3 py-2">{label}</th>)}</tr></thead>
+        <thead className="sticky top-0 z-10 bg-[var(--color-surface-strong)]"><tr>{labels.map(label => <th key={label}
+          scope="col" className="whitespace-nowrap border-b border-[var(--color-border)] px-3 py-2">{label}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.id} className="even:bg-[var(--color-surface-hover)]">
           {responseCells(row, includeDepartment).map((value, index) =>
             <td key={labels[index]} className="min-w-24 whitespace-pre-wrap break-words px-3 py-2">
