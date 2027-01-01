@@ -16,8 +16,14 @@ vi.mock('@/features/semester/db', async () => {
     subscribeApplicationsPrivate: (_sid: string, cb: (data: unknown) => void) => { cb({ '2_S37_05': { phone: '신청 연락처', motive: '기존 지원 동기' } }); return () => {}; },
   };
 });
-import IntakeTab from './IntakeTab';
+import type { ComponentProps } from 'react';
+import IntakeTabView from './IntakeTab';
+import { useApplicantSources } from './useApplicantSources';
 import type { Application, Team } from '@/features/semester/types';
+// 실제 화면처럼 공통 자료를 학기 화면의 훅에서 받아 넘긴다.
+function IntakeTab(props: Omit<ComponentProps<typeof IntakeTabView>, 'sources'>) {
+  return <IntakeTabView {...props} sources={useApplicantSources({ scope: props.sid, sid: props.sid, tab: '신청', shown: true, canEdit: true })} />;
+}
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 it('이동한 학생 편집은 기존 신청·비공개 정보·출석 연결 키를 유지한다', async () => {
   const app = { id: '2_S37_05', studentId: 'S37_05', personId: 'person_student_moved', bu: '2부', grade: 3, class: 7, name: '이동 학생', status: '배치', choice1: 'praise', teamId: 'praise' } as Application;

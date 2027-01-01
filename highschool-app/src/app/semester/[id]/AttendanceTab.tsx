@@ -19,6 +19,7 @@ import {
   updateCompletionEntry,
 } from "@/features/semester/db";
 import AttendanceGrid from "./AttendanceGrid";
+import { defaultAttendanceView, type AttendanceView } from "./attendanceView";
 import { applicantSortKey } from "@/features/semester/applicant";
 import {
   EDITABLE_ATTENDANCE_STATUSES,
@@ -103,11 +104,11 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
   });
   const [attAllByScope, setAttAllByScope] = useState<AttendanceByScope>(EMPTY_ATTENDANCE_BY_SCOPE);
   const [completion, setCompletion] = useState<Record<string, CompletionEntry>>({});
-  const [pickedView, setPickedView] = useState<"grid" | "session" | null>(null);
+  const [pickedView, setPickedView] = useState<AttendanceView | null>(null);
   const [retry, setRetry] = useState(0);
   const [readySession, setReadySession] = useState("");
   const [readyGrid, setReadyGrid] = useState("");
-  const view = pickedView ?? (isMobileView && !teamOverviewOnly ? "session" : "grid");
+  const view = pickedView ?? defaultAttendanceView(isMobileView, teamOverviewOnly);
   const seniorMinimum = scope === "team" ? seniorTeamCompletionMinimum(sid) : undefined;
   const defaultSessId = useMemo(() => {
     if (sessions.length === 0) return "";
@@ -122,7 +123,11 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
   const saveFeedback = useSaveFeedback(`${sid}/${scope}/${view === "session" ? activeSessId : "all"}`);
   const activeAttendanceKey = `${sid}/${scope}/${activeSessId}`;
   const att = sessionAttendance.key === activeAttendanceKey ? sessionAttendance.values : {};
-  const selectionScope = `${sid}/${scope}/${activeSessId}/${view}/${retry}`;
+  // 표는 두 출석 원장과 수료를 함께 읽으므로 사역팀↔훈련 전환은 같은 구독을 그대로 쓴다.
+  // 주차 보기는 구분·주차마다 원장이 달라, 바꿀 때마다 새 응답이 올 때까지 저장을 잠근다.
+  const selectionScope = view === "grid"
+    ? `${sid}/grid/${teamOverviewOnly}/${retry}`
+    : `${sid}/${scope}/${activeSessId}/session/${retry}`;
   const [readVersion, setReadVersion] = useState({ scope: selectionScope, value: 0 });
   if (readVersion.scope !== selectionScope) setReadVersion({ scope: selectionScope, value: readVersion.value + 1 });
   // 같은 주차로 돌아와도 해제 전의 준비 상태를 새 구독에 재사용하지 않는다.
