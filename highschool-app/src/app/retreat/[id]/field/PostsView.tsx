@@ -9,6 +9,17 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
   const [name, setName] = useState("");
   const [area, setArea] = useState("");
   const [drafts, setDrafts] = useState<Record<string, { name: string; area: string }>>({});
+  const [editingAreaId, setEditingAreaId] = useState<string | null>(null);
+  const postsByArea = useMemo(() => {
+    const groups = new Map<string, IguardPost[]>();
+    for (const post of posts) {
+      const key = (post.area ?? "").trim();
+      const group = groups.get(key);
+      if (group) group.push(post);
+      else groups.set(key, [post]);
+    }
+    return groups;
+  }, [posts]);
 
   // drafts에는 사용자가 실제로 고친 항목만 담고, 나머지는 렌더 중 서버 값에서 파생한다.
   // 예전처럼 effect로 posts 전체를 draft에 복사하면 실시간 갱신이 입력 중인 값을 덮었다.
@@ -31,7 +42,8 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
   async function saveAll() {
     const changes: Record<string, Partial<Pick<IguardPost, "name" | "area">>> = {};
     for (const post of posts) {
-      const draft = draftFor(post);
+      const draft = drafts[post.id];
+      if (!draft) continue;
       if (!draft.name.trim()) return toast("포스트 이름은 비워둘 수 없습니다.", "warning");
       const fields: Partial<Pick<IguardPost, "name" | "area">> = {};
       if (draft.name.trim() !== post.name) fields.name = draft.name.trim();
@@ -40,48 +52,94 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
     }
     try {
       await updateIguardPostFields(retreatId, changes);
+      setEditingAreaId(null);
       toast(`${Object.keys(changes).length}개 포스트를 저장했습니다.`, "success");
     } catch (error) { toast(`저장 오류: ${error instanceof Error ? error.message : String(error)}`, "error"); }
   }
 
   return (
     <div>
-      <section className="card overflow-hidden">
-        <div className="grid grid-cols-[minmax(120px,0.35fr)_minmax(220px,1fr)_auto] gap-2 table-header border-b border-slate-200 px-3 py-2">
-          <span>구역</span><span>포스트</span><span className="w-14 text-center">관리</span>
-        </div>
-        {posts.map(post => (
-          <div key={post.id} className="grid grid-cols-[minmax(120px,0.35fr)_minmax(220px,1fr)_auto] items-center gap-2 border-b border-slate-100 px-3 py-2 last:border-b-0">
-            <input
-              aria-label={`${post.name} 구역`}
-              className="input min-h-10 text-sm"
-              value={draftFor(post).area}
-              onChange={event => setDrafts(current => ({
-                ...current,
-                [post.id]: { ...draftFor(post), area: event.target.value },
-              }))}
-              placeholder="예: 4층, 식당"
-            />
-            <input
-              aria-label={`${post.name} 이름`}
-              className="input min-h-10 min-w-0 text-sm"
-              value={draftFor(post).name}
-              onChange={event => setDrafts(current => ({
-                ...current,
-                [post.id]: { ...draftFor(post), name: event.target.value },
-              }))}
-              placeholder="예: 강당 엘리베이터 앞"
-            />
-            <button onClick={() => del(post)} className="min-h-10 w-14 text-xs text-slate-400 hover:text-red-500">삭제</button>
-          </div>
-        ))}
-        <div className="grid grid-cols-[minmax(120px,0.35fr)_minmax(220px,1fr)_auto] items-center gap-2 bg-slate-50 px-3 py-3">
-          <input className="input min-h-10 text-sm" placeholder="새 구역" value={area}
-          onChange={e => setArea(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
-          <input className="input min-h-10 min-w-0 text-sm" placeholder="새 포스트 이름" value={name}
-          onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
-          <button onClick={add} className="btn-secondary min-h-10 w-14 px-1 text-xs">추가</button>
-        </div>
+      <section className="card overflow-x-auto">
+        <table aria-label="포스트 편집" className="w-full min-w-[380px] table-fixed border-collapse text-sm">
+          <thead>
+            <tr className="table-header border-b border-slate-200">
+              <th scope="col" className="w-1/4 border-r border-slate-200 px-3 py-2 text-left">구역</th>
+              <th scope="col" className="px-3 py-2 text-left">포스트</th>
+              <th scope="col" className="w-28 px-2 py-2 text-center">관리</th>
+            </tr>
+          </thead>
+          {[...postsByArea].map(([groupArea, groupPosts]) => (
+            <tbody key={groupArea} className="border-b border-slate-200">
+              {groupPosts.map((post, index) => {
+                const draft = draftFor(post);
+                const editingArea = editingAreaId === post.id;
+                return (
+                  <tr key={post.id} className="[box-shadow:none]! [&:not(:last-child)>td]:border-b [&>td]:border-slate-100">
+                    {index === 0 && (
+                      <th scope="rowgroup" rowSpan={groupPosts.length} className="border-r border-slate-200 px-3 py-3 text-left align-top font-semibold break-words">
+                        {groupArea || "미지정"}
+                      </th>
+                    )}
+                    <td className="px-3 py-2">
+                      <input
+                        aria-label={`${post.name} 이름`}
+                        className="input min-h-10 w-full min-w-0 text-sm"
+                        value={draft.name}
+                        onChange={event => setDrafts(current => ({
+                          ...current,
+                          [post.id]: { ...draft, name: event.target.value },
+                        }))}
+                        placeholder="예: 강당 엘리베이터 앞"
+                      />
+                      {editingArea && (
+                        <input
+                          autoFocus
+                          aria-label={`${post.name} 구역`}
+                          className="input mt-2 min-h-10 w-full min-w-0 text-sm"
+                          value={draft.area}
+                          onChange={event => setDrafts(current => ({
+                            ...current,
+                            [post.id]: { ...draft, area: event.target.value },
+                          }))}
+                          placeholder="예: 4층, 식당"
+                        />
+                      )}
+                    </td>
+                    <td className="px-2 py-2 align-top">
+                      <div className="flex justify-center gap-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          aria-label={`${post.name} 구역 변경`}
+                          aria-expanded={editingArea}
+                          onClick={() => setEditingAreaId(editingArea ? null : post.id)}
+                          className="min-h-10 text-xs text-slate-600 hover:underline"
+                        >
+                          구역 변경
+                        </button>
+                        <button onClick={() => del(post)} className="min-h-10 px-1 text-xs text-slate-400 hover:text-red-500">삭제</button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
+          <tfoot className="bg-slate-50">
+            <tr>
+              <td className="px-3 py-3">
+                <input className="input min-h-10 w-full min-w-0 text-sm" placeholder="새 구역" value={area}
+                  onChange={e => setArea(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
+              </td>
+              <td className="px-3 py-3">
+                <input className="input min-h-10 w-full min-w-0 text-sm" placeholder="새 포스트 이름" value={name}
+                  onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && add()} />
+              </td>
+              <td className="px-2 py-3 text-center">
+                <button onClick={add} className="btn-secondary min-h-10 w-14 px-1 text-xs">추가</button>
+              </td>
+            </tr>
+          </tfoot>
+        </table>
       </section>
       <div className="sticky bottom-3 mt-3 flex justify-end">
         <button onClick={saveAll} disabled={changedCount === 0} className="btn-primary min-h-11 shadow-lg disabled:opacity-50">
