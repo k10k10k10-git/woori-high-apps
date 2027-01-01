@@ -351,7 +351,7 @@
 .fields { display: grid; gap: 17px; }
 .field { min-width: 0; margin: 0; padding: 0; border: 0; }
 .field > :is(label, legend) { display: block; padding: 0; font-weight: var(--role-strong); }
-.required { color: var(--accent); }
+.required { color: var(--danger); }
 .optional { margin-left: 3px; color: var(--muted); font-size: var(--role-meta); font-weight: var(--role-regular); }
 .hint { margin: 3px 0 0; color: var(--muted); font-size: var(--role-sub); }
 .control, .choices { margin-top: 6px; }

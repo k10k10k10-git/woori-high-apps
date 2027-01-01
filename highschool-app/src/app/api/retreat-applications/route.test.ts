@@ -106,9 +106,10 @@ describe("교사 참석확인 응답", () => {
     expect(storage.has(responsePath)).toBe(false);
   });
 
-  it("이미 열려 있던 양식의 제출과 같은 응답의 재시도를 지원한다", async () => {
+  it("필수 항목이 생기기 전에 저장된 응답의 재시도를 지원한다", async () => {
     const previous = { name: "예전교사", bu: "1부", status: "부분참", partialSchedule: "토요일 오전" };
-    expect((await submitTeacher(previous)).status).toBe(201);
+    expect((await submitTeacher(previous)).status).toBe(400);
+    storage.set(teacherPath, { ...previous, submittedAt: Date.now() });
     expect((await submitTeacher(previous)).status).toBe(200);
     expect(storage.get(teacherPath)).toMatchObject(previous);
     const oldConsent = { ...teacherAnswers, insuranceConsent: true };
@@ -116,6 +117,12 @@ describe("교사 참석확인 응답", () => {
     storage.set(teacherPath, oldResponse);
     expect((await submitTeacher(oldConsent)).status).toBe(200);
     expect(storage.get(teacherPath)).toEqual(oldResponse);
+  });
+
+  it.each(["partialDate", "departureTime", "travel", "departurePlace"])("부분 참석 응답에서 %s가 비면 저장하지 않는다", async field => {
+    const draft = { ...teacherAnswers, ...(field === "travel" ? { departurePlace: "" } : {}), [field]: "" };
+    expect((await submitTeacher(draft)).status).toBe(400);
+    expect(storage.has(teacherPath)).toBe(false);
   });
 
   it("신청서가 없거나 마감·삭제되면 접수를 막고 기존 교사 응답은 보존한다", async () => {
