@@ -180,10 +180,6 @@ export function buildBadgeCard(staffId: string, input: BadgeCardInput): BadgeCar
   };
 }
 
-function row(label: string, value: string): string {
-  return `<div class="badge-row"><b>${escapeHtml(label)}</b><span>${escapeHtml(value || "-")}</span></div>`;
-}
-
 export function splitGbsPrintColumns(
   items: BadgeCardData["gbs"],
 ): [BadgeCardData["gbs"], BadgeCardData["gbs"]] {
@@ -210,87 +206,119 @@ function gbsGrid(items: BadgeCardData["gbs"]): string {
       return `<div class="badge-gbs-item"><strong>${escapeHtml(groups)}</strong><span>${escapeHtml(item.place)}</span></div>`;
     }).join("")}</div>`)
     .join("");
-  return `<div class="badge-row badge-gbs-row">
-    <b>GBS 장소</b>
-    <div class="badge-gbs-grid">${columns || '<span class="badge-empty">-</span>'}</div>
-  </div>`;
+  return `<h2>GBS 장소</h2>${columns
+    ? `<div class="badge-gbs-grid">${columns}</div>`
+    : '<p class="badge-empty">등록된 장소 없음</p>'}`;
 }
 
-function timelineGrid(items: BadgeCardData["timeline"]): string {
-  const days = [...new Set(items.map(item => item.day))].sort((a, b) => a - b);
-  const columns = days.map(day => {
-    const rows = items
-      .filter(item => item.day === day)
-      .map(item => `<div class="badge-timeline-item">
-        <time>${escapeHtml(item.time)}</time>
-        <span><strong>${escapeHtml(item.label)}</strong>${item.assignments.length
-          ? `<small>${escapeHtml(item.assignments.join(" / "))}</small>`
-          : ""}</span>
-      </div>`).join("");
-    return `<section class="badge-day">
-      <h3>${escapeHtml(`${day}일차`)}</h3>
-      <div>${rows}</div>
-    </section>`;
-  }).join("");
-  return `<div class="badge-timeline-row">
-    <b>전체 일정</b>
-    <div class="badge-timeline-grid">${columns || '<span class="badge-empty">-</span>'}</div>
-  </div>`;
+function busTable(buses: BadgeCardData["buses"]): string {
+  return `<h2>호차·동승</h2>${buses.length ? `
+    <table class="badge-bus">
+      <colgroup><col><col><col></colgroup>
+      <thead><tr><th scope="col">호차</th><th scope="col">배정 조</th><th scope="col">동승 스탭</th></tr></thead>
+      <tbody>${buses.map(bus => `<tr>
+        <th scope="row">${escapeHtml(`${bus.day}일차 ${bus.busNo}호차`)}</th>
+        <td>${escapeHtml(bus.groups.join(", ") || "조 미지정")}</td>
+        <td>${escapeHtml(bus.companions.join(", ") || "-")}</td>
+      </tr>`).join("")}</tbody>
+    </table>` : '<p class="badge-empty">배정된 호차 없음</p>'}`;
+}
+
+function chunk<T>(items: readonly T[], size: number): T[][] {
+  const lines: T[][] = [];
+  for (let index = 0; index < items.length; index += size) {
+    lines.push(items.slice(index, index + size));
+  }
+  return lines;
+}
+
+function printTableHeading(header: string, columns: number): string {
+  return `<tr><td colspan="${columns}" class="badge-table-heading">${header}</td></tr>`;
+}
+
+function routeTable(rows: Array<{ label: string; lines: string[] }>, heading: string, order: string, header: string): string {
+  if (!rows.length) return `${header}<p class="badge-empty">등록된 이동 순서 없음</p>`;
+  return `<table class="badge-route">
+    <colgroup><col><col></colgroup>
+    <thead>${printTableHeading(header, 2)}<tr><th scope="col">${escapeHtml(heading)}</th><th scope="col">${escapeHtml(order)}</th></tr></thead>
+    <tbody>${rows.map(({ label, lines }) => `<tr>
+      <th scope="row">${escapeHtml(label)}</th>
+      <td>${lines.length ? lines.map(line => `<div class="badge-route-line">${escapeHtml(line)}</div>`).join("") : "미배정"}</td>
+    </tr>`).join("")}</tbody>
+  </table>`;
+}
+
+function timelineTable(items: BadgeCardData["timeline"], header: string): string {
+  if (!items.length) return `${header}<p class="badge-empty">등록된 일정 없음</p>`;
+  return `<table class="badge-timeline">
+    <colgroup><col><col><col></colgroup>
+    <thead>${printTableHeading(header, 3)}<tr><th scope="col">시간</th><th scope="col">일정</th><th scope="col">담당</th></tr></thead>
+    <tbody>${items.map(item => `<tr>
+      <td class="badge-time">${escapeHtml(item.time)}</td>
+      <th scope="row">${escapeHtml(item.label)}</th>
+      <td>${item.assignments.length
+        ? item.assignments.map(assignment => `<div class="badge-assignment">${escapeHtml(assignment)}</div>`).join("")
+        : "-"}</td>
+    </tr>`).join("")}</tbody>
+  </table>`;
 }
 
 /** 사용자·운영 데이터는 이 함수에서 모두 escapeHtml을 거쳐 인쇄 HTML로 변환한다. */
 export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year: number): string {
+  const retreatLabel = escapeHtml(`${retreatName} · ${year}년`);
   const cardHtml = cards.map(card => {
-    const buses = card.buses.map(bus =>
-      `${bus.day}일차 ${bus.busNo}호차 (${bus.groups.join(", ") || "조 미지정"})${bus.companions.length ? ` · 동승 ${bus.companions.join(", ")}` : ""}`,
-    ).join("\n");
-    const meals = card.meals.map(meal => `${meal.label}: ${meal.groups.join(" → ")}`).join("\n");
-    const seating = card.seating.map(session =>
-      `${session.label}: ${session.zoneGroups.map(groups => groups.join(" · ") || "미배정").join(" / ")}`,
-    ).join("\n");
-    return `<section class="badge-card">
-      <header><strong>${escapeHtml(card.staffName)}</strong><small>${escapeHtml(`${retreatName} · ${year}년`)}</small></header>
-      ${row("호차·동승", buses)}
-      ${row("식사 이동", meals)}
-      ${gbsGrid(card.gbs)}
-      ${row("집회 이동", seating)}
-      ${timelineGrid(card.timeline)}
-    </section>`;
+    const staffName = escapeHtml(card.staffName);
+    const header = (title: string) => `<header><div><small>${retreatLabel}</small><h1>${escapeHtml(title)}</h1></div><strong>${staffName}</strong></header>`;
+    const meals = card.meals.map(({ label, groups }) => ({
+      label,
+      lines: chunk(groups, 5).map((line, index) => `${index ? "→ " : ""}${line.join(" → ")}`),
+    }));
+    const seating = card.seating.map(({ label, zoneGroups }) => {
+      const lines = chunk(zoneGroups.map(groups => groups.join(" · ") || "미배정"), 2);
+      return { label, lines: lines.map((line, index) => `${line.join(" / ")}${index < lines.length - 1 ? " /" : ""}`) };
+    });
+    const days = [...new Set([1, 2, 3, ...card.timeline.map(item => item.day)])];
+    const pages = [
+      header("호차·동승 / GBS 장소") + busTable(card.buses) + gbsGrid(card.gbs),
+      routeTable(meals, "식사", "이동 순서", header("식사 이동")),
+      routeTable(seating, "프로그램", "구역별 조 순서", header("집회 이동")),
+      ...days.map(day => timelineTable(card.timeline.filter(item => item.day === day), header(`${day}일차 일정`))),
+    ];
+    return pages.map(body => `<section class="badge-page">${body}</section>`).join("");
   }).join("");
 
   return `<style>
-    .badge-grid { display:block; }
-    .badge-card { min-height:250mm; border:1.5px solid #1e293b; border-radius:4mm; padding:8mm; break-inside:avoid; page-break-inside:avoid; }
-    .badge-card + .badge-card { margin-top:10mm; }
-    .badge-card header { display:flex; align-items:baseline; justify-content:space-between; gap:4mm; padding-bottom:4mm; margin-bottom:3mm; border-bottom:2px solid #1e293b; }
-    .badge-card header strong { font-size:24px; }
-    .badge-card header small { color:#64748b; font-size:11px; text-align:right; }
-    .badge-row { display:grid; grid-template-columns:27mm 1fr; gap:3mm; padding:3mm 0; border-bottom:1px solid #e2e8f0; font-size:11px; line-height:1.5; white-space:pre-line; }
-    .badge-row b { color:#475569; }
-    .badge-row span { overflow-wrap:anywhere; }
-    .badge-gbs-row { align-items:start; white-space:normal; }
-    .badge-gbs-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:6mm; row-gap:1mm; }
-    .badge-gbs-column { display:grid; align-content:start; gap:1mm; min-width:0; }
-    .badge-gbs-item { display:grid; grid-template-columns:10mm minmax(0, 1fr); gap:1.5mm; min-width:0; font-size:10px; line-height:1.35; }
-    .badge-gbs-item strong { color:#334155; white-space:nowrap; }
-    .badge-gbs-item span { color:#475569; }
-    .badge-empty { color:#94a3b8; }
-    .badge-timeline-row { padding-top:3mm; }
-    .badge-timeline-row > b { display:block; margin-bottom:2mm; color:#475569; font-size:11px; }
-    .badge-timeline-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:3mm; align-items:start; }
-    .badge-day { min-width:0; overflow:hidden; border:1px solid #cbd5e1; border-radius:2mm; }
-    .badge-day h3 { margin:0; padding:1.5mm 2mm; background:#1e293b; color:#fff; font-size:10px; }
-    .badge-timeline-item { display:grid; grid-template-columns:20mm minmax(0, 1fr); gap:1.5mm; padding:1.2mm 2mm; border-top:1px solid #e2e8f0; font-size:8.5px; line-height:1.25; }
-    .badge-timeline-item:first-child { border-top:0; }
-    .badge-timeline-item time { color:#64748b; font-family:monospace; white-space:nowrap; }
-    .badge-timeline-item span { min-width:0; overflow-wrap:anywhere; }
-    .badge-timeline-item strong { display:block; color:#334155; }
-    .badge-timeline-item small { display:block; margin-top:.5mm; color:#a21caf; font-size:7.5px; line-height:1.2; }
-    @media print {
-      body { padding:0 !important; }
-      .badge-card { width:100%; height:277mm; min-height:277mm; border-radius:3mm; padding:7mm; page-break-after:always; break-after:page; }
-      .badge-card:last-child { page-break-after:auto; break-after:auto; }
-      .badge-card + .badge-card { margin-top:0; }
+    .badge-page { color:#17202b; font-size:11pt; line-height:1.45; overflow-wrap:anywhere; }
+    .badge-page header { display:grid; grid-template-columns:minmax(0, 1fr) minmax(24mm, 32%); align-items:end; gap:4mm; padding-bottom:3mm; margin-bottom:5mm; border-bottom:2px solid #065f46; break-after:avoid; }
+    .badge-page header small { color:#475569; font-size:10pt; }
+    .badge-page header strong { font-size:15pt; text-align:right; }
+    .badge-page h1 { margin:1mm 0 0; font-size:20pt; line-height:1.25; }
+    .badge-page h2 { margin:4mm 0 2mm; padding:0; border:0; color:#065f46; font-size:12pt; break-after:avoid; }
+    .badge-page table { table-layout:fixed; margin:0 0 4mm; font-size:inherit; }
+    .badge-page th, .badge-page td { border:1px solid #d3ddd7; padding:2mm 3mm; text-align:left; vertical-align:top; }
+    .badge-page thead { display:table-header-group; }
+    .badge-page thead th { background:#edf5f0; color:#244737; }
+    .badge-page tbody th { background:#fff; }
+    .badge-page tbody tr:nth-child(even) > * { background:#f7f9f8; }
+    .badge-page tr, .badge-gbs-item { break-inside:avoid; }
+    .badge-bus col:nth-child(-n+2), .badge-route col:first-child { width:25%; }
+    .badge-route-line + .badge-route-line { margin-top:.4mm; }
+    .badge-gbs-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(65mm, 100%), 1fr)); gap:4mm; }
+    .badge-gbs-item { display:grid; grid-template-columns:13mm minmax(0, 1fr); gap:2mm; padding:1.6mm 2mm; border-bottom:1px solid #d3ddd7; }
+    .badge-gbs-item strong, .badge-assignment { color:#065f46; }
+    .badge-empty { color:#475569; margin:0 0 4mm; }
+    .badge-timeline col:first-child { width:20%; }
+    .badge-timeline col:nth-child(2) { width:30%; }
+    .badge-timeline th, .badge-timeline td { padding:1mm 2.5mm; line-height:1.3; }
+    .badge-page .badge-table-heading { padding:0; border:0; }
+    .badge-time { font-variant-numeric:tabular-nums; }
+    @media screen {
+      html { background:#edf0f3; }
+      .badge-page { max-width:210mm; margin:0 auto 6mm; padding:clamp(12px, 4vw, 10mm); background:#fff; }
     }
-  </style><div class="badge-grid">${cardHtml}</div>`;
+    @media print {
+      body { padding:0; }
+      .badge-page + .badge-page { page-break-before:always; break-before:page; }
+    }
+  </style>${cardHtml}`;
 }
