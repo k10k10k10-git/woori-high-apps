@@ -1,74 +1,48 @@
 import type { IguardScheduleBlock } from "@/features/iguard/lib/types";
-import { compareBlocks, timeRangeLabel, toMinutes } from "@/features/iguard/lib/scheduleTime";
+import { toMinutes } from "@/features/iguard/lib/scheduleTime";
 
-export interface ScheduleOverviewRow {
-  start: string;
-  end: string | null;
-  cells: Record<number, IguardScheduleBlock[]>;
-  rowSpans: Record<number, number>;
-  coveredDays: number[];
+export const OVERVIEW_SLOT_MINUTES = 30;
+const MIN_BLOCK_MINUTES = 15;
+
+function timeLabel(minutes: number): string {
+  const hours = String(Math.floor(minutes / 60)).padStart(2, "0");
+  return `${hours}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-export interface ScheduleOverviewGrid {
-  days: number[];
-  rows: ScheduleOverviewRow[];
-}
+/** 전체 일차가 같은 30분 눈금을 쓰고, 일정의 시간은 분 단위로 배치한다. */
+export function buildScheduleOverview(schedule: IguardScheduleBlock[]) {
+  const dayNumbers = [...new Set(schedule.map(block => block.day))].sort((a, b) => a - b);
+  const timedBlocks = schedule.flatMap(block => {
+    const start = toMinutes(block.start);
+    return start === null ? [] : [{ block, start }];
+  }).sort((a, b) => a.start - b.start);
+  const startMinute = timedBlocks[0]?.start ?? 0;
+  let endMinute = startMinute;
 
-/** schedule만으로 전체 개요 격자를 만든다. DB에 별도 개요 데이터를 저장하지 않는다. */
-export function buildScheduleOverview(schedule: IguardScheduleBlock[]): ScheduleOverviewGrid {
-  const days = [...new Set(schedule.map(block => block.day))].sort((a, b) => a - b);
-  const starts = new Set(schedule.map(block => block.start));
-  const boundaries = [...new Set(schedule.flatMap(block => [block.start, block.end].filter((value): value is string => !!value)))]
-    .sort((a, b) => (toMinutes(a) ?? Number.MAX_SAFE_INTEGER) - (toMinutes(b) ?? Number.MAX_SAFE_INTEGER)
-      || a.localeCompare(b));
-  const rowStarts = boundaries.filter((boundary, index) => index < boundaries.length - 1 || starts.has(boundary));
-  const covered = new Map<number, Set<string>>(days.map(day => [day, new Set<string>()]));
-  const rows = rowStarts.map((start, rowIndex) => {
-    const cells: Record<number, IguardScheduleBlock[]> = {};
-    const rowSpans: Record<number, number> = {};
-    const coveredDays: number[] = [];
-    days.forEach(day => {
-      if (covered.get(day)?.has(start)) {
-        cells[day] = [];
-        rowSpans[day] = 0;
-        coveredDays.push(day);
-        return;
-      }
-      cells[day] = schedule
-        .filter(block => block.day === day && block.start === start)
-        .sort(compareBlocks);
-      if (!cells[day].length) {
-        rowSpans[day] = 1;
-        return;
-      }
-      const explicitEnds = cells[day]
-        .map(block => block.end)
-        .filter((value): value is string => !!value)
-        .map(value => boundaries.indexOf(value))
-        .filter(index => index > rowIndex);
-      const nextDayStart = rowStarts.findIndex((candidate, index) =>
-        index > rowIndex && schedule.some(block => block.day === day && block.start === candidate),
-      );
-      const endIndex = explicitEnds.length
-        ? Math.max(...explicitEnds)
-        : nextDayStart >= 0
-          ? nextDayStart
-          : rowIndex + 1;
-      const span = Math.max(1, endIndex - rowIndex);
-      rowSpans[day] = span;
-      rowStarts.slice(rowIndex + 1, rowIndex + span).forEach(value => covered.get(day)?.add(value));
+  const days = dayNumbers.map(day => {
+    const entries = timedBlocks.filter(({ block }) => block.day === day);
+    let laneEnds: number[] = [];
+    let overlapEnd = 0;
+    const placements = entries.map(({ block, start }) => {
+      const explicitEnd = toMinutes(block.end);
+      const end = explicitEnd !== null && explicitEnd > start
+        ? explicitEnd
+        : entries.find(entry => entry.start > start)?.start ?? start + OVERVIEW_SLOT_MINUTES;
+      const displayEnd = Math.max(end, start + MIN_BLOCK_MINUTES);
+      if (start >= overlapEnd) laneEnds = [];
+      const availableLane = laneEnds.findIndex(laneEnd => laneEnd <= start);
+      const lane = availableLane === -1 ? laneEnds.length : availableLane;
+      laneEnds[lane] = displayEnd;
+      overlapEnd = Math.max(overlapEnd, displayEnd);
+      endMinute = Math.max(endMinute, displayEnd);
+      return { block, offset: start - startMinute, duration: displayEnd - start, lane, overlapLanes: laneEnds };
     });
-    return {
-      start,
-      end: rowStarts[rowIndex + 1] ?? null,
-      cells,
-      rowSpans,
-      coveredDays,
-    };
+    const blocks = placements.map(({ overlapLanes, ...placement }) => ({ ...placement, laneCount: overlapLanes.length }));
+    return { day, blocks, laneCount: Math.max(1, ...blocks.map(block => block.laneCount)) };
   });
-  return { days, rows };
-}
 
-export function overviewBlockLabel(block: IguardScheduleBlock): string {
-  return `${timeRangeLabel(block)} · ${block.label}`;
+  const slots = Array.from({ length: Math.ceil((endMinute - startMinute) / OVERVIEW_SLOT_MINUTES) }, (_, index) =>
+    timeLabel(startMinute + index * OVERVIEW_SLOT_MINUTES),
+  );
+  return { days, slots, unplaced: schedule.filter(block => toMinutes(block.start) === null) };
 }
