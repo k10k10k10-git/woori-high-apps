@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Copy } from "@phosphor-icons/react";
 import {
   Retreat, MealSlot, MealAdjustment, MealRoleCounts, MealPersonAssignment, MealRole,
@@ -13,6 +13,7 @@ import {
 import { toYMD } from "@/lib/dateFormat";
 import { useUI } from "@/context/UIContext";
 import { buildMealPartialPeople, isMealIncludedForDayAttendance, retreatDateForDay } from "@/lib/mealCountPeople";
+import { EMPTY_COUNTS, mergeMealDraft, sameValue, toMealDraft, type MealDraft } from "./mealCountDraft";
 
 // DB에서 끌어온 후발/선복귀 대상자 한 명 (교사 부분참 · 스탭 후발대/부분참 · 학생 부분참)
 interface DbPerson {
@@ -28,7 +29,6 @@ interface DbPerson {
 
 interface Props { retreat: Retreat; }
 
-const EMPTY_COUNTS: MealRoleCounts = { staff: 0, teacher: 0, minister: 0, student: 0, extra: 0 };
 const ROLE_LABELS: { key: keyof MealRoleCounts; label: string }[] = [
   { key: "staff", label: "스탭" },
   { key: "teacher", label: "교사" },
@@ -76,18 +76,27 @@ function generateMealsFromPeriods(periods: RetreatPeriod[]): MealSlot[] {
   return out;
 }
 
+function mergeArrived(form: { saved: MealDraft; draft: MealDraft }, arrived: MealDraft) {
+  const draft = mergeMealDraft(form.saved, form.draft, arrived);
+  return { saved: arrived, draft: { ...draft, meals: sortMeals(draft.meals) } };
+}
+
 export default function MealCountTab({ retreat }: Props) {
   const { toast, uiConfirm } = useUI();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
 
-  const [base, setBase] = useState<MealRoleCounts>(EMPTY_COUNTS);
-  const [extraLabel, setExtraLabel] = useState("음향/조명");
-  const [meals, setMeals] = useState<MealSlot[]>([]);
-  const [adjustments, setAdjustments] = useState<MealAdjustment[]>([]);
-  const [personAssignments, setPersonAssignments] = useState<Record<string, MealPersonAssignment>>({});
+  // saved: 입력을 시작한 서버 값, draft: 화면 값. 둘이 다르면 저장할 것이 있다.
+  const [{ saved, draft }, setForm] = useState(() => ({ saved: toMealDraft(null), draft: toMealDraft(null) }));
+  const { base, extraLabel, meals, adjustments, personAssignments } = draft;
+  const dirty = useMemo(() => !sameValue(saved, draft), [saved, draft]);
+  const edit = (change: (current: MealDraft) => Partial<MealDraft>) =>
+    setForm(form => ({ ...form, draft: { ...form.draft, ...change(form.draft) } }));
+  // 저장이 끝나기 전의 구독 값(내 저장의 즉시 반영·실패 때 되돌림)은 결과를 안 뒤에 합친다.
+  const savingRef = useRef(false);
+  const arrivedRef = useRef<MealDraft | null>(null);
+
   const [periods, setPeriods] = useState<RetreatPeriod[]>([]);
   const [suggesting, setSuggesting] = useState(false);
 
@@ -102,6 +111,8 @@ export default function MealCountTab({ retreat }: Props) {
   const [newMeal, setNewMeal] = useState({ date: "", name: "점심" });
 
   useEffect(() => {
+    let first = true;
+    arrivedRef.current = null;
     const onDbError = (error: Error) => setDbListError(error.message);
     const unsubs = [
       subscribeToTeachers(retreat.id, setDbTeachers, onDbError),
@@ -109,12 +120,13 @@ export default function MealCountTab({ retreat }: Props) {
       subscribeToRetreatStudentsByYear(retreat.id, retreat.year, setDbStudents, onDbError),
       subscribeToPartialAttendances(retreat.id, setDbPartials, onDbError),
       subscribeToMealCount(retreat.id, (data) => {
-        if (data) {
-          setBase({ ...EMPTY_COUNTS, ...(data.base || {}) });
-          setExtraLabel(data.extraLabel ?? "음향/조명");
-          setMeals(sortMeals(data.meals || []));
-          setAdjustments(data.adjustments || []);
-          setPersonAssignments(data.personAssignments || {});
+        if (data || first) {
+          const server = toMealDraft(data);
+          const arrived = { ...server, meals: sortMeals(server.meals) };
+          if (first) setForm({ saved: arrived, draft: arrived });
+          else if (savingRef.current) arrivedRef.current = arrived;
+          else setForm(form => mergeArrived(form, arrived));
+          first = false;
         }
         setLoading(false);
       }, (error) => { setLoadError(error.message); setLoading(false); }),
@@ -126,13 +138,19 @@ export default function MealCountTab({ retreat }: Props) {
 
   async function handleSave() {
     setSaving(true);
+    savingRef.current = true;
+    const submitted = draft;
     try {
-      await saveMealCount(retreat.id, { base, extraLabel, meals, adjustments, personAssignments });
-      setDirty(false);
+      await saveMealCount(retreat.id, submitted);
+      setForm(form => ({ ...form, saved: submitted }));
       toast("식사 인원을 저장했습니다.", "success");
     } catch (e) {
       toast(`저장 오류: ${e instanceof Error ? e.message : String(e)}`, "error");
     } finally {
+      savingRef.current = false;
+      const arrived = arrivedRef.current;
+      arrivedRef.current = null;
+      if (arrived) setForm(form => mergeArrived(form, arrived));
       setSaving(false);
     }
   }
@@ -147,8 +165,7 @@ export default function MealCountTab({ retreat }: Props) {
       const studentCount = Object.keys(parts).filter(k => colors[k] !== "red").length;
       const staffCount = teachers.filter(t => t.bu === "스탭" && t.status !== "불참").length;
       const teacherCount = teachers.filter(t => t.bu !== "스탭" && t.status !== "불참").length;
-      setBase(p => ({ ...p, student: studentCount, staff: staffCount, teacher: teacherCount }));
-      setDirty(true);
+      edit(d => ({ base: { ...d.base, student: studentCount, staff: staffCount, teacher: teacherCount } }));
       toast(`자동 제안: 학생 ${studentCount} · 교사 ${teacherCount} · 스탭 ${staffCount} (기타는 직접 입력)`, "success");
     } catch (e) {
       toast(`불러오기 오류: ${e instanceof Error ? e.message : String(e)}`, "error");
@@ -161,46 +178,40 @@ export default function MealCountTab({ retreat }: Props) {
   function generateMeals() {
     if (periods.length === 0) return toast("수련회 기간이 없습니다. 홈 화면에서 기간을 먼저 등록해주세요.", "warning");
     const generated = generateMealsFromPeriods(periods);
-    setMeals(generated);
-    setDirty(true);
+    edit(() => ({ meals: generated }));
   }
 
   function addMeal() {
     if (!newMeal.date) return toast("날짜를 선택해주세요.", "warning");
     if (meals.some(m => m.date === newMeal.date && m.name === newMeal.name))
       return toast("이미 있는 끼니입니다.", "warning");
-    setMeals(prev => sortMeals([...prev, { id: `m_${newMeal.date}_${newMeal.name}_${Date.now()}`, date: newMeal.date, name: newMeal.name }]));
-    setDirty(true);
+    edit(d => ({ meals: sortMeals([...d.meals, { id: `m_${newMeal.date}_${newMeal.name}_${Date.now()}`, date: newMeal.date, name: newMeal.name }]) }));
   }
 
   function removeMeal(id: string) {
-    setMeals(prev => prev.filter(m => m.id !== id));
-    setDirty(true);
+    edit(d => ({ meals: d.meals.filter(m => m.id !== id) }));
   }
 
   // ── 조정 그룹 ──────────────────────────────────────────
   function addAdjustment(type: "후발" | "선복귀") {
     if (meals.length === 0) return toast("끼니 목록을 먼저 만들어주세요.", "warning");
     const defaultMeal = type === "후발" ? meals[Math.min(1, meals.length - 1)] : meals[meals.length - 1];
-    setAdjustments(prev => [...prev, {
+    edit(d => ({ adjustments: [...d.adjustments, {
       id: `adj_${Date.now()}`,
       type,
       label: "",
       counts: { ...EMPTY_COUNTS },
       mealId: defaultMeal.id,
-    }]);
-    setDirty(true);
+    }] }));
   }
 
   function updateAdjustment(id: string, patch: Partial<MealAdjustment>) {
-    setAdjustments(prev => prev.map(a => a.id === id ? { ...a, ...patch } : a));
-    setDirty(true);
+    edit(d => ({ adjustments: d.adjustments.map(a => a.id === id ? { ...a, ...patch } : a) }));
   }
 
   async function removeAdjustment(id: string) {
     if (!await uiConfirm("이 조정 항목을 삭제하시겠습니까?")) return;
-    setAdjustments(prev => prev.filter(a => a.id !== id));
-    setDirty(true);
+    edit(d => ({ adjustments: d.adjustments.filter(a => a.id !== id) }));
   }
 
   // ── DB 명단 (교사 부분참 · 스탭 후발대/부분참 · 학생 부분참) ──
@@ -247,8 +258,7 @@ export default function MealCountTab({ retreat }: Props) {
   }
 
   function updateAssignment(p: DbPerson, patch: Partial<MealPersonAssignment>) {
-    setPersonAssignments(prev => ({ ...prev, [p.key]: { ...getAssignment(p), ...patch } }));
-    setDirty(true);
+    edit(d => ({ personAssignments: { ...d.personAssignments, [p.key]: { ...(d.personAssignments[p.key] ?? { kind: p.defaultKind }), ...patch } } }));
   }
 
   // ── 끼니별 계산 ────────────────────────────────────────
@@ -346,12 +356,12 @@ export default function MealCountTab({ retreat }: Props) {
               <label className="text-xs text-slate-500 mb-1 block">
                 {key === "extra" ? (
                   <input className="input text-xs py-0.5 px-1.5 w-24" value={extraLabel} aria-label="기타 인원 설명"
-                    onChange={e => { setExtraLabel(e.target.value); setDirty(true); }} />
+                    onChange={e => edit(() => ({ extraLabel: e.target.value }))} />
                 ) : label}
               </label>
               <input type="number" className="input" value={base[key] || ""}
                 aria-label={`${label} 인원`}
-                onChange={e => { setBase(p => ({ ...p, [key]: parseInt(e.target.value) || 0 })); setDirty(true); }} />
+                onChange={e => edit(d => ({ base: { ...d.base, [key]: parseInt(e.target.value) || 0 } }))} />
             </div>
           ))}
           <div>
