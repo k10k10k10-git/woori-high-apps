@@ -2,6 +2,7 @@
 //
 // 데이터 세 겹:
 //  1) serverRoot: 서버에서 읽어 온 트리. 구독 중인 위치("뿌리")만 들고 있고, 구독이 끝나면 버린다.
+//     버린 값은 held 에 잠깐 따로 남겨, 탭을 옮겼다 돌아오면 먼저 보여 주고 뒤에서 다시 확인한다.
 //  2) overlays: 아직 서버가 확인하지 않은 쓰기(pending)와, 확인됐지만 새로 읽기 전인 쓰기(acked).
 //     화면 값 = serverRoot 위에 overlays 를 순서대로 덮은 것. 그래서 쓰기는 즉시 보이고, 거부되면 빠진다.
 //  3) views: 같은 경로·같은 query 의 구독 묶음. 값이 바뀔 때마다 이전 값과 비교해 이벤트를 만든다.
@@ -9,9 +10,10 @@
 // 서버와 맞추기: Realtime 으로 `rtdb.changes` INSERT(바뀐 경로)를 받으면, 겹치는 뿌리만 다시 읽는다.
 // 같은 알림을 비공개 Broadcast 채널 `rtdb:changes`(이벤트 `changes`, 내용 `{ id, paths }`)로도 받는다 — 옮겨 가는 동안 두 길이
 // 함께 오므로 같은 변경 번호는 한 번만 처리한다(DB 0131 뒤 0132 가 옛 길을 닫는다). 연결 상태는 둘 중 하나라도 붙어 있으면 연결이고, 한 길이라도 끊겼다 다시 붙으면 구독을 모두 다시 읽는다.
-// 뿌리 아래 경로가 바뀌면 그 경로만 읽어 끼워 넣는다(splice). 읽기는 한 번에 하나씩, 짧게 묶어서 보낸다
-// — 그래서 늦게 보낸 읽기가 먼저 보낸 읽기에 덮이지 않는다.
+// 뿌리 아래 경로가 바뀌면 그 경로만 읽어 끼워 넣는다(splice). 읽기는 짧게 묶어서 두 줄로 보낸다: 처음 읽기(새 탭)와
+// 다시 읽기. 겹치는 경로는 어느 줄이든 동시에 읽지 않는다 — 그래서 늦게 보낸 읽기가 먼저 보낸 읽기에 덮이지 않는다.
 import { getDeniedError, listenDeniedError, offlineError, rtdbError, transactionError, writeDeniedError } from "./errors";
+import { canHold, changesRoles, stripPrivate } from "./holdPolicy";
 import { nodeToValue } from "./ordering";
 import { isAncestorOrSelf, isInfoPath, normalizePath, pathSegments, pathsOverlap, relativePath } from "./path";
 import { applyQuery, orderedKeys, type QueryParams } from "./queryParams";
@@ -40,6 +42,10 @@ export interface RepoOptions {
   retryDelayMs?: (attempt: number) => number;
   /** 로컬 반영과 push ID 에 쓰는 시각. */
   now?: () => number;
+  /** 구독이 끝난 값을 남겨 두는 시간(ms). 0 이면 남기지 않는다. */
+  holdMs?: number;
+  /** 남겨 두는 경로 수 상한(넘으면 오래된 것부터 버린다). */
+  holdLimit?: number;
 }
 
 export class TransactionResult {
@@ -72,8 +78,27 @@ interface View {
 interface Overlay {
   entries: Array<[string, Node]>;
   state: "pending" | "acked";
-  /** 이 번호 이상의 새로고침이 끝나면 서버 값이 이 쓰기를 담고 있다. */
+  /** 이 번호 이상의 읽기는 서버가 이 쓰기를 받은 뒤에 보낸 것이다(확인은 settleOverlays 가 경로마다 한다). */
   confirmSeq: number;
+}
+
+/** 서버에 보낸 읽기 하나. */
+interface Batch {
+  readonly seq: number;
+  readonly paths: Set<string>;
+  /** first: 아직 값이 없는 뿌리의 처음 읽기. refresh: 이미 보이는 값의 다시 읽기. */
+  readonly lane: "first" | "refresh";
+  /** 보낼 때 아직 읽지 않았거나 다른 줄에서 읽는 중이던 경로. */
+  readonly left: string[];
+  /** 보낸 뒤 구독이 없는 동안 바뀐 경로(다시 구독하면 이 응답만으로는 모자란다). */
+  readonly missed: Set<string>;
+}
+
+/** 구독이 끝난 뿌리의 마지막 서버 값. changed 와 겹치는 구독에는 쓰지 않는다. */
+interface Held {
+  readonly node: Node;
+  readonly until: number;
+  readonly changed: Set<string>;
 }
 
 interface QueueItem {
@@ -87,6 +112,10 @@ const MAX_TRANSACTION_TRIES = 25;
 const MAX_REMEMBERED_CHANGES = 1000;
 /** get() 이 끊김을 만나면 Firebase 처럼 잠깐(약 3초) 다시 시도한 뒤 포기한다. */
 const GET_RETRIES = 2;
+const DEFAULT_HOLD_MS = 5 * 60_000;
+const DEFAULT_HOLD_LIMIT = 60;
+/** 동시에 보내는 처음 읽기 수. 탭을 빠르게 옮겨도 요청이 한없이 쌓이지 않게 한다. */
+const MAX_FIRST_READS = 3;
 
 const defaultRetryDelay = (attempt: number) => Math.min(1000 * 2 ** attempt, 30_000);
 
@@ -138,12 +167,19 @@ export class Repo implements RepoHandle {
   private pumping = false;
 
   private readonly dirty = new Set<string>();
-  private inFlight: Set<string> | null = null;
+  private readonly batches = new Set<Batch>();
+  private firstTimer: ReturnType<typeof setTimeout> | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private refreshDueAt = Infinity;
   private refreshFailures = 0;
   private nextSeq = 1;
-  private completedSeq = 0;
+
+  private readonly holdMs: number;
+  private readonly holdLimit: number;
+  private readonly held = new Map<string, Held>();
+  private heldTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 남긴 값으로 먼저 보여 주고 서버 확인을 기다리는 뿌리. until: 그 값이 유효한 시한, changed: 그 뒤 바뀜. */
+  private readonly unverified = new Map<string, { until: number; changed: boolean }>();
 
   private readonly events: Array<() => void> = [];
   private draining = false;
@@ -182,6 +218,8 @@ export class Repo implements RepoHandle {
     this.refreshDelayMs = options.refreshDelayMs ?? 30;
     this.retryDelayMs = options.retryDelayMs ?? defaultRetryDelay;
     this.now = options.now ?? Date.now;
+    this.holdMs = options.holdMs ?? DEFAULT_HOLD_MS;
+    this.holdLimit = options.holdLimit ?? DEFAULT_HOLD_LIMIT;
   }
 
   // ── 시작·정리 ─────────────────────────────────────────────
@@ -222,6 +260,7 @@ export class Repo implements RepoHandle {
         }
         if (uid === this.authUser) return;
         this.authUser = uid;
+        this.forgetAccount();
         // 로그인 사용자가 바뀌면 Firebase 처럼 모든 구독을 새 권한으로 다시 읽는다(거부되면 cancel).
         // supabase-js 는 이 콜백 안에서 다른 호출을 하면 막힐 수 있어 다음 차례로 미룬다.
         setTimeout(() => this.refreshAllRoots(), 0);
@@ -302,6 +341,9 @@ export class Repo implements RepoHandle {
     this.disposed = true;
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     this.refreshTimer = null;
+    if (this.firstTimer) clearTimeout(this.firstTimer);
+    this.firstTimer = null;
+    this.clearHeld();
     this.cleanups.splice(0).forEach((cleanup) => cleanup());
     this.retryWaiters.splice(0).forEach((wake) => wake());
   }
@@ -315,6 +357,7 @@ export class Repo implements RepoHandle {
     const rejoined = status === "SUBSCRIBED" && !wasUp && (this.channelEverUp.has(kind) || this.channelUp.has(kind));
     this.channelUp.set(kind, status === "SUBSCRIBED");
     if (status === "SUBSCRIBED") this.channelEverUp.add(kind);
+    else this.clearHeld(); // 한 길이라도 내려가면 남긴 값이 바뀌었는지 알 수 없다.
     const up = [...this.channelUp.values()].some(Boolean);
     if (up) {
       if (this.realtimeSubscribed) {
@@ -350,6 +393,7 @@ export class Repo implements RepoHandle {
     const connected = this.realtimeSubscribed && this.browserOnline && !this.networkOffline;
     if (connected === this.infoConnected) return;
     this.infoConnected = connected;
+    if (!connected) this.clearHeld();
     this.infoRoot = { ".info": { connected, serverTimeOffset: 0 } };
     this.recomputeOverlapping([".info"]);
     this.drain();
@@ -436,12 +480,19 @@ export class Repo implements RepoHandle {
     for (const root of roots) {
       if (this.loaded.has(root)) continue;
       // 이미 읽어 둔 상위 구독이 있었다면 그 값이 아직 맞다 — 다시 읽지 않고 넘겨받는다.
-      if (this.isLoadedCovered(root)) this.loaded.add(root);
-      else if (!this.inFlight?.has(root)) this.dirty.add(root);
+      if (this.isLoadedCovered(root)) {
+        const seeded = [...this.unverified].find(([mark]) => isAncestorOrSelf(mark, root));
+        if (seeded) this.unverified.set(root, { ...seeded[1] });
+        this.loaded.add(root);
+      } else {
+        if (![...this.batches].some((batch) => batch.paths.has(root) && ![...batch.missed].some((path) => pathsOverlap(path, root)))) this.dirty.add(root);
+        this.restoreHeld(root);
+      }
     }
     this.roots = roots;
     for (const mark of [...this.loaded]) {
       if (!roots.some((root) => isAncestorOrSelf(root, mark))) {
+        this.hold(mark);
         this.loaded.delete(mark);
         this.pruneMark(mark, true);
       }
@@ -453,6 +504,99 @@ export class Repo implements RepoHandle {
       if (!roots.some((root) => pathsOverlap(root, path))) this.dirty.delete(path);
     }
     this.scheduleRefresh(this.refreshDelayMs);
+  }
+
+  // ── 떠난 값 잠깐 남기기 ─────────────────────────────────────
+
+  /**
+   * 구독이 끝난 뿌리의 서버 값을 남긴다. 남기는 동안은 서버에 묻지 않고 바뀐 경로만 적는다.
+   * 모든 알림 길이 붙어 있을 때만 남긴다 — 그래야 "바뀌지 않았다"고 말할 수 있다.
+   */
+  private hold(mark: string): void {
+    const unverified = this.unverified.get(mark);
+    this.unverified.delete(mark);
+    this.held.delete(mark);
+    const listening = this.infoConnected && this.channelUp.get("changes") === true && this.channelUp.get("broadcast") === true;
+    if (this.holdMs <= 0 || typeof this.authUser !== "string" || !listening || !canHold(mark)) return;
+    if (this.heldFor(mark)) return; // 상위 경로로 이미 남긴 값과 같다.
+    const { node, removed } = stripPrivate(mark, getChild(this.serverRoot, mark));
+    const changed = new Set(removed);
+    // 아직 못 읽은 변경이 있으면 그 경로는 옛 값이다. 남긴 값을 확인하던 중이었을 뿐이면 처음 시한만 이어 간다.
+    const checking = unverified !== undefined && !unverified.changed;
+    for (const path of this.unread()) if (pathsOverlap(path, mark) && !(checking && path === mark)) changed.add(path);
+    for (const overlay of this.overlays) {
+      if (overlay.state === "acked") for (const [path] of overlay.entries) if (pathsOverlap(path, mark)) changed.add(path);
+    }
+    if ([...changed].some((path) => isAncestorOrSelf(path, mark))) return; // 통째로 옛 값이다.
+    for (const under of [...this.held.keys()]) {
+      if (isAncestorOrSelf(mark, under) && ![...changed].some((path) => pathsOverlap(path, under))) this.held.delete(under);
+    }
+    this.held.set(mark, { node, until: checking ? unverified.until : Date.now() + this.holdMs, changed });
+    while (this.held.size > this.holdLimit) this.held.delete(this.held.keys().next().value as string);
+    this.expireHeld();
+  }
+
+  /** 남긴 값이 그대로면 뿌리에 되돌려 바로 보이게 한다. 뿌리는 dirty(또는 읽는 중)로 남아 뒤에서 확인되고, 그동안 get() 은 서버로 간다. */
+  private restoreHeld(root: string): void {
+    const found = this.heldFor(root);
+    if (!found) return;
+    const [mark, entry] = found;
+    this.serverRoot = setChild(this.serverRoot, root, getChild(entry.node, relativePath(mark, root)));
+    this.loaded.add(root);
+    this.unverified.set(root, { until: entry.until, changed: false });
+    if (mark === root) this.held.delete(mark);
+  }
+
+  /** path 에 쓸 수 있는 남긴 값: 시한 안이고 그 뒤 path 와 겹치는 변경이 없다. */
+  private heldFor(path: string): [string, Held] | undefined {
+    return [...this.held].find(([mark, entry]) => isAncestorOrSelf(mark, path) && entry.until > Date.now()
+      && ![...entry.changed].some((changed) => pathsOverlap(changed, path)));
+  }
+
+  private dropHeld(path: string): void {
+    for (const mark of [...this.held.keys()]) if (pathsOverlap(mark, path)) this.held.delete(mark);
+  }
+
+  private isUnverified(path: string): boolean {
+    for (const root of this.unverified.keys()) if (isAncestorOrSelf(root, path)) return true;
+    return false;
+  }
+
+  private expireHeld(): void {
+    if (this.heldTimer) clearTimeout(this.heldTimer);
+    this.heldTimer = null;
+    let next = Infinity;
+    for (const [mark, entry] of [...this.held]) {
+      if (entry.until <= Date.now()) this.held.delete(mark);
+      else next = Math.min(next, entry.until);
+    }
+    if (next < Infinity) this.heldTimer = setTimeout(() => this.expireHeld(), next - Date.now());
+  }
+
+  /** 남긴 값을 모두 버린다. 이미 보여 주고 확인을 기다리는 값도 더는 "그대로"라고 믿지 않는다(다시 떠나도 남기지 않는다). */
+  private clearHeld(): void {
+    this.held.clear();
+    for (const state of this.unverified.values()) state.changed = true;
+    if (this.heldTimer) clearTimeout(this.heldTimer);
+    this.heldTimer = null;
+  }
+
+  /** 로그인 사용자가 바뀌었다: 이전 사람이 읽은 값과 아직 오지 않은 응답을 그 자리에서 버린다. */
+  private forgetAccount(): void {
+    this.clearHeld();
+    this.unverified.clear();
+    this.batches.clear(); // 늦게 온 응답은 read 가 버린다.
+    this.loaded.clear();
+    this.serverRoot = null;
+    for (const root of this.roots) this.dirty.add(root);
+  }
+
+  /** 경로가 바뀌었음을 구독 밖의 값(남긴 값·보내 둔 읽기)에도 적는다. */
+  private noteChange(path: string): void {
+    if (changesRoles(path)) this.clearHeld();
+    for (const [mark, entry] of this.held) if (pathsOverlap(mark, path)) entry.changed.add(path);
+    for (const [root, state] of this.unverified) if (pathsOverlap(root, path)) state.changed = true;
+    for (const batch of this.batches) batch.missed.add(path);
   }
 
   /** 더 이상 구독하지 않는 위치의 서버 값을 버린다. keepRoots 면 그 아래 다른 뿌리 값은 남긴다. */
@@ -505,7 +649,9 @@ export class Repo implements RepoHandle {
     view.last = node;
     const active = view.registrations.filter((registration) => registration.active);
     const known = active.filter((registration) => registration.initialized);
-    const fresh = active.filter((registration) => !registration.initialized);
+    // 한 번만 받는 구독은 get 처럼 쓰이므로, 남긴 값이 아니라 확인한 값을 준다.
+    const unverified = this.isUnverified(view.path);
+    const fresh = active.filter((registration) => !registration.initialized && !(registration.onlyOnce && unverified));
     if (previous !== undefined && known.length > 0 && !deepEqual(previous, node)) this.queueEvents(view, previous, node, known, false);
     if (fresh.length > 0) {
       for (const registration of fresh) registration.initialized = true;
@@ -597,6 +743,7 @@ export class Repo implements RepoHandle {
         const node = this.visible(path, false, normalize(outcome.data));
         return new DataSnapshot(applyQuery(node, params), reference, params.index);
       }
+      if (outcome.kind === "denied") this.dropHeld(path);
       if (outcome.kind === "denied" || outcome.kind === "invalid") throw getDeniedError(outcome.message);
       if (outcome.kind !== "network") throw rtdbError("UNKNOWN_ERROR", outcome.message || "get failed");
       this.setNetworkOffline(true);
@@ -606,20 +753,29 @@ export class Repo implements RepoHandle {
   }
 
   private isStale(path: string): boolean {
-    for (const dirty of this.dirty) if (pathsOverlap(dirty, path)) return true;
-    if (this.inFlight) for (const pending of this.inFlight) if (pathsOverlap(pending, path)) return true;
-    return false;
+    return this.unread().some((unread) => pathsOverlap(unread, path));
+  }
+
+  /** 아직 읽지 않았거나 읽는 중인 경로. */
+  private unread(): string[] {
+    return [...this.dirty, ...[...this.batches].flatMap((batch) => [...batch.paths])];
+  }
+
+  private isReading(path: string): boolean {
+    return [...this.batches].some((batch) => [...batch.paths].some((reading) => pathsOverlap(reading, path)));
   }
 
   // ── 서버 다시 읽기 ───────────────────────────────────────
 
   private refreshAllRoots(): void {
+    this.clearHeld(); // 놓친 알림이 있을 수 있다.
     for (const root of this.roots) this.dirty.add(root);
     this.scheduleRefresh(0);
   }
 
   /** 바뀐 경로 하나를 다시 읽을 목록에 넣는다(뿌리 아래면 그 경로, 뿌리 위면 뿌리). */
   private markChanged(path: string): void {
+    this.noteChange(path);
     for (const root of this.roots) {
       if (isAncestorOrSelf(root, path)) this.dirty.add(path);
       else if (isAncestorOrSelf(path, root)) this.dirty.add(root);
@@ -627,36 +783,60 @@ export class Repo implements RepoHandle {
   }
 
   private scheduleRefresh(delay: number): void {
-    if (this.disposed || this.dirty.size === 0 || this.inFlight) return;
-    const urgent = [...this.dirty].some((path) => this.roots.includes(path) && !this.loaded.has(path));
-    const dueAt = Date.now() + (urgent ? 0 : delay);
+    if (this.disposed || this.dirty.size === 0) return;
+    if (!this.firstTimer && this.nextFirstReads().length > 0) {
+      this.firstTimer = setTimeout(() => {
+        this.firstTimer = null;
+        const paths = this.nextFirstReads();
+        for (const path of paths) this.dirty.delete(path);
+        void this.read("first", paths);
+      }, 0);
+    }
+    if (this.isRefreshing()) return;
+    const dueAt = Date.now() + delay;
     if (this.refreshTimer && this.refreshDueAt <= dueAt) return;
     if (this.refreshTimer) clearTimeout(this.refreshTimer);
     this.refreshDueAt = dueAt;
     this.refreshTimer = setTimeout(() => {
       this.refreshTimer = null;
       this.refreshDueAt = Infinity;
-      void this.runRefresh();
-    }, Math.max(0, dueAt - Date.now()));
+      if (!this.isRefreshing()) void this.read("refresh", this.takeDirty());
+    }, delay);
   }
 
-  /** 다시 읽을 경로를 줄인다: 덮이는 경로 제거, 안 읽은 뿌리는 통째로, 너무 많은 조각은 뿌리로. */
+  /** 다시 읽기는 한 번에 하나만 보낸다. */
+  private isRefreshing(): boolean {
+    return [...this.batches].some((batch) => batch.lane === "refresh");
+  }
+
+  /** 아직 값이 없는 뿌리 중 지금 보내도 되는 것. 앞 읽기가 끝나기를 기다리지 않되, 겹치는 읽기와는 함께 보내지 않는다. */
+  private nextFirstReads(): string[] {
+    if ([...this.batches].filter((batch) => batch.lane === "first").length >= MAX_FIRST_READS) return [];
+    return [...this.dirty].filter((path) => this.roots.includes(path) && !this.loaded.has(path) && !this.isReading(path));
+  }
+
+  /**
+   * 다시 읽을 경로를 꺼내며 줄인다: 덮이는 경로 제거, 너무 많은 조각은 상위로.
+   * 처음 읽기를 기다리는 뿌리와, 다른 줄이 읽는 중인 뿌리의 경로는 dirty 에 그대로 둔다.
+   */
   private takeDirty(): string[] {
     const result = new Set<string>();
     const splices = new Map<string, string[]>();
-    for (const path of this.dirty) {
-      const root = this.roots.find((candidate) => isAncestorOrSelf(candidate, path));
-      if (root === undefined) {
-        for (const under of this.roots) if (isAncestorOrSelf(path, under)) result.add(under);
-        continue;
-      }
-      if (path === root || !this.loaded.has(root)) {
-        result.add(root);
-        continue;
-      }
-      splices.set(root, [...(splices.get(root) ?? []), path]);
-    }
+    const paths = [...this.dirty];
     this.dirty.clear();
+    const take = (root: string, path: string) => {
+      if (!this.loaded.has(root)) {
+        // 뿌리째 처음 읽을 차례면 그 아래 조각은 따로 읽지 않아도 된다.
+        this.dirty.add(paths.includes(root) ? root : path);
+      } else if (this.isReading(root)) this.dirty.add(path);
+      else if (path === root) result.add(root);
+      else splices.set(root, [...(splices.get(root) ?? []), path]);
+    };
+    for (const path of paths) {
+      const root = this.roots.find((candidate) => isAncestorOrSelf(candidate, path));
+      if (root !== undefined) take(root, path);
+      else for (const under of this.roots) if (isAncestorOrSelf(path, under)) take(under, under);
+    }
     for (const [root, list] of splices) {
       if (result.has(root)) continue;
       for (const path of coarsen(root, list)) result.add(path);
@@ -664,13 +844,11 @@ export class Repo implements RepoHandle {
     return [...result];
   }
 
-  private async runRefresh(): Promise<void> {
-    if (this.disposed || this.inFlight || this.dirty.size === 0) return;
-    const paths = this.takeDirty();
-    if (paths.length === 0) return;
-    const seq = this.nextSeq;
+  private async read(lane: Batch["lane"], paths: string[]): Promise<void> {
+    if (this.disposed || paths.length === 0) return;
+    const batch: Batch = { seq: this.nextSeq, lane, paths: new Set(paths), left: this.unread(), missed: new Set() };
     this.nextSeq += 1;
-    this.inFlight = new Set(paths);
+    this.batches.add(batch);
     let results: Record<string, unknown> | null = null;
     let failure: Extract<RpcOutcome<unknown>, { ok: false }> | null = null;
     try {
@@ -684,10 +862,9 @@ export class Repo implements RepoHandle {
       else failure = outcome;
     } catch (error) {
       failure = { ok: false, kind: "error", message: error instanceof Error ? error.message : String(error), code: "" };
-    } finally {
-      this.inFlight = null;
     }
-    if (this.disposed) return;
+    // 그 사이 로그인 사용자가 바뀌었으면(forgetAccount) 이전 사람의 응답이므로 버린다.
+    if (!this.batches.delete(batch) || this.disposed) return;
     if (failure) {
       this.handleRefreshFailure(paths, failure);
       this.drain();
@@ -701,24 +878,46 @@ export class Repo implements RepoHandle {
       if (isDenied(value)) this.handleDenied(path);
       else this.applyServerData(path, value ?? null);
     }
-    this.completedSeq = seq;
-    const confirmed = this.overlays.filter((overlay) => overlay.state === "acked" && overlay.confirmSeq <= seq);
-    if (confirmed.length > 0) {
-      this.overlays = this.overlays.filter((overlay) => !confirmed.includes(overlay));
-      for (const overlay of confirmed) touched.push(...overlay.entries.map(([path]) => path));
-    }
+    touched.push(...this.settleOverlays(batch));
     this.recomputeOverlapping(touched);
     this.drain();
     this.scheduleRefresh(this.refreshDelayMs);
   }
 
+  /**
+   * 서버 값에 이미 담긴 내 쓰기를 걷어 내고, 걷어 낸 경로를 돌려준다. 읽기가 두 줄이라 "더 늦은 읽기가 끝났다"만으로는
+   * 모자라다 — 그 경로를 읽기가 아직 남았는데 걷으면 옛 값이 잠깐 보인다. 경로마다 둘 중 하나면 걷는다:
+   *  - 그 경로에 남은 읽기가 없다.
+   *  - 쓰기 뒤에 보낸 읽기가 끝났고, 그 읽기를 보낼 때 이 경로의 읽기가 따로 남아 있지 않았다(계속 바뀌는 경로도 걷힌다).
+   */
+  private settleOverlays(batch?: Batch): string[] {
+    const settled: string[] = [];
+    this.overlays = this.overlays.filter((overlay) => {
+      if (overlay.state !== "acked") return true;
+      overlay.entries = overlay.entries.filter(([path]) => {
+        const read = batch !== undefined && overlay.confirmSeq <= batch.seq && !batch.left.some((left) => pathsOverlap(left, path));
+        if (!read && this.isStale(path)) return true;
+        settled.push(path);
+        return false;
+      });
+      return overlay.entries.length > 0;
+    });
+    return settled;
+  }
+
   private handleRefreshFailure(paths: string[], failure: Extract<RpcOutcome<unknown>, { ok: false }>): void {
     if (failure.kind === "network") this.setNetworkOffline(true);
     // 처음 읽기가 서버 오류(함수 없음 등)로 실패하면 구독을 오류로 끝낸다 — 화면이 무한히 기다리지 않게.
+    // 남긴 값을 보여 준 채 확인에 실패한 경우도 같다 — 확인하지 못한 값을 오류 없이 계속 보이지 않게.
     if (failure.kind === "error" || failure.kind === "invalid") {
       const error = rtdbError("UNKNOWN_ERROR", failure.message || "listen failed");
-      const unloaded = paths.filter((path) => this.roots.includes(path) && !this.loaded.has(path));
+      const unloaded = paths.filter((path) => this.roots.includes(path) && (!this.loaded.has(path) || this.unverified.has(path)));
       for (const path of unloaded) {
+        this.dropHeld(path);
+        if (this.unverified.delete(path)) {
+          this.loaded.delete(path);
+          this.pruneMark(path, false);
+        }
         for (const view of [...this.views.values()]) {
           if (!isInfoPath(view.path) && isAncestorOrSelf(path, view.path)) this.cancelView(view, error);
         }
@@ -752,17 +951,20 @@ export class Repo implements RepoHandle {
 
   private markLoaded(root: string): void {
     this.loaded.add(root);
+    for (const seeded of [...this.unverified.keys()]) if (isAncestorOrSelf(root, seeded)) this.unverified.delete(seeded);
     for (const mark of [...this.loaded]) if (mark !== root && isAncestorOrSelf(root, mark)) this.loaded.delete(mark);
   }
 
   /** 읽기가 거부됐다: 그 위치를 덮는 구독은 Firebase 처럼 cancel 하고, 나머지는 각자 다시 읽는다. */
   private handleDenied(path: string): void {
+    this.dropHeld(path);
     for (const view of [...this.views.values()]) {
       if (!isInfoPath(view.path) && isAncestorOrSelf(view.path, path)) this.cancelView(view, listenDeniedError(view.path));
     }
     for (const mark of [...this.loaded]) {
       if (pathsOverlap(mark, path)) {
         this.loaded.delete(mark);
+        this.unverified.delete(mark);
         this.pruneMark(mark, false);
       }
     }
@@ -786,7 +988,8 @@ export class Repo implements RepoHandle {
     if (Array.isArray(record.paths)) {
       for (const raw of record.paths) if (typeof raw === "string") this.markChanged(normalizePath(raw));
     } else {
-      for (const root of this.roots) this.dirty.add(root);
+      this.clearHeld();
+      for (const root of this.roots) this.markChanged(root);
     }
     this.scheduleRefresh(this.refreshDelayMs);
   }
@@ -818,6 +1021,7 @@ export class Repo implements RepoHandle {
   private acknowledge(overlay: Overlay, changeId: number | null): void {
     overlay.state = "acked";
     const paths = overlay.entries.map(([path]) => path);
+    for (const path of paths) this.noteChange(path);
     if (!this.roots.some((root) => paths.some((path) => pathsOverlap(root, path)))) {
       this.dropOverlay(overlay);
       return;
@@ -825,7 +1029,8 @@ export class Repo implements RepoHandle {
     if (changeId !== null && this.notified.has(changeId)) {
       overlay.confirmSeq = this.notified.get(changeId)!;
       this.notified.delete(changeId);
-      if (overlay.confirmSeq <= this.completedSeq) this.dropOverlay(overlay);
+      // 알림이 먼저 와서 그 변경을 이미 읽었으면 남은 읽기가 없다.
+      this.recomputeOverlapping(this.settleOverlays());
       return;
     }
     if (changeId !== null) {

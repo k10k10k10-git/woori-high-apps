@@ -83,7 +83,7 @@ describe("구독: 처음 읽기와 캐시", () => {
     await vi.waitFor(() => expect(mine.values).toEqual([1]));
   });
 
-  it("구독을 끝내면 캐시를 버리고, 다시 구독하면 새로 읽는다", async () => {
+  it("실시간 연결 전에는 구독을 끝내면 캐시를 버리고, 다시 구독하면 새로 읽는다", async () => {
     const { fake, db } = setup({ a: 1 });
     const first = watch(db, "a");
     await vi.waitFor(() => expect(first.values).toEqual([1]));
