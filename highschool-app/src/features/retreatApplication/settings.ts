@@ -57,7 +57,7 @@ export async function getApplicationClassChoices(retreatId: string, dates: strin
     if (key !== `${group}-${classNum}` || !PARTS.some(part => Number(part) === buNum)
       || !GRADES.some(value => Number(value) === grade) || classNum < 1 || classNum > 99) continue;
     const names = classTeacherNames(homerooms[key]) || classTeacherNames((room as { teacher?: unknown }).teacher);
-    (choices[group] ??= {})[classNum] = names ? `${classNum}반-${names}선생님` : `${classNum}반`;
+    (choices[group] ??= {})[classNum] = names ? `${classNum}반-${names}T` : `${classNum}반`;
   }
   return choices;
 }
