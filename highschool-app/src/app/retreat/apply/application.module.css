@@ -499,6 +499,7 @@ select.control {
   .facts dt { margin: 2px 0 0; }
   .facts dd { font-size: var(--role-body); }
   .feeInfo { margin-top: 0; }
+  .poster:not([hidden]) + .feeInfo { margin-top: 16px; }
 
   .startActions { width: calc(100% - 2 * var(--mobile-gutter)); }
 
