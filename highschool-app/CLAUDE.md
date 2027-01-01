@@ -25,7 +25,7 @@
 
 - `/`: 통합 홈
 - `/ministry-guide`: 위키에서 추린 월별 사역 흐름·부서 운영 가이드 라인(권한 있는 담당자 편집 가능)
-- `/teams`, `/teams/[team]`: 팀 중심 운영의 기본 진입점. 각 팀 안에서 상시 업무와 연결된 학기(`terms/[semesterId]`)를 함께 관리합니다.
+- `/teams`, `/teams/[team]`: 팀 중심 운영의 기본 진입점. 각 팀 안에서 상시 업무와 연결된 학기(`terms/[semesterId]`)를 함께 관리합니다. `/teams/[team]`은 `SUNDAY_MINISTRY_TEAMS`로 빌드 때 만드는 정적 화면이므로 서버에서 `searchParams`·쿠키·개인 자료를 읽지 않고, 권한은 `TeamWorkspace`가 판정합니다.
 - `/training`, `/training/terms/[semesterId]/[section]`: 기존 `semesters/*` 학기 원장을 그대로 읽는 훈련 중심 진입점. 훈련반·명단·훈련 출석·커리큘럼을 모으며 별도 DB를 만들지 않습니다. 연락처는 Rules와 같은 중앙 역할만 `semestersPrivate/*`에서 신청 ID로 결합합니다.
 - `/operations`, `/operations/semesters/[semesterId]`: 통합관리자·교역자·행정팀의 학기 개설·신청·배치·공용 자료·계정·로그 운영센터입니다. `/semesters`, `/semester/[id]`는 기존 주소 호환용으로 유지합니다.
 - `/sunday-ministry`, `/sunday-ministry/[team]`: 기존 주일 업무 주소. 팀은 `행정팀`(`admin`)·`바나바팀`(`barnabas`)·`예배팀`(`worship`)·`찬양팀`(`praise`)·`미디어팀`(`media`)·`기획디자인팀`(`design`) 여섯이며 팀 중심 주소와 같은 원장을 사용합니다.
