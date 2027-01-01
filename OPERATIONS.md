@@ -73,7 +73,9 @@ npx vercel --prod
 
 - 배포 URL: https://woorihigh-app.vercel.app (구 주소 `highschool-app-flame.vercel.app`도 같은 배포를 가리키게 남겨 둠 — 기존 링크·북마크 보호)
 - 주소 변경/이관: `npx vercel alias set <배포 URL> woorihigh-app.vercel.app`
-- **Ignored Build Step**: `git diff --quiet HEAD^ HEAD -- .` — `highschool-app/` 밖만 바뀐 푸시(예: `attendance-app` 수정, 문서만 수정)는 빌드를 건너뛴다. 이때 `vercel ls`에 새 배포가 안 잡히는 것은 정상이며 실패가 아니다.
+- **Ignored Build Step**: `highschool-app/scripts/ignore-build.mjs`(`vercel.json`의 `ignoreCommand`) — `highschool-app/` 밖만 바뀐 푸시(예: `attendance-app` 수정, 문서만 수정)는 빌드를 건너뛴다. 이때 `vercel ls`에 새 배포가 안 잡히는 것은 정상이며 실패가 아니다.
+- **요금 차단(2027-01-01)**: 같은 스크립트가 Pro 기본 제공 사용량을 넘긴 추가 사용액이 Spend Management 팀 한도에 닿으면 새 빌드를 막는다. 운영 사이트는 계속 열린다. 풀려면 Spend Management의 한도를 올리고 다시 배포한다. Production 환경변수 `VERCEL_BUDGET_TOKEN`이 없거나 조회가 실패하면 막지 않고 빌드한다. 사용액은 늦게 집계돼 한도를 조금 넘을 수 있다.
+- **미리보기 배포는 2027-01-01부터 꺼 두었다**(프로젝트 설정 `previewDeploymentsDisabled`, 요금 절약). PR에 Vercel 미리보기 주소가 없는 것은 정상이다.
 - CLI가 `Not authorized`이면 `npx vercel login`의 device URL을 **이미 로그인된 Vercel 브라우저**에서 승인한 뒤 같은 배포 명령을 다시 실행한다. 새 토큰 생성이나 프로젝트 재연결은 필요 없다.
 - 배포 후 `curl -s https://woorihigh-app.vercel.app/api/version`의 `buildId`와 `git rev-parse HEAD`를 대조하고 `npx vercel ls`에서 Ready를 확인한다.
 - 독립 `retreat-app`·`iguard-app` Vercel 프로젝트와 Firebase Hosting 사이트는 2026-08-05 제거했다.
