@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>출석부를 옮겼어요</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; align-content: center; background: #f6f8f6; color: #1d2e27; font: 1.0625rem/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+    main { width: 100%; max-width: 480px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 1.625rem; line-height: 1.35; margin: 0 0 12px; text-wrap: balance; }
+    p { margin: 0; }
+    a { display: flex; min-height: 56px; margin: 28px 0 32px; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 12px; background: #077451; color: #fff; font-size: 1.125rem; font-weight: 700; text-align: center; text-decoration: none; }
+    a:focus-visible { outline: 3px solid #1d2e27; outline-offset: 3px; }
+    small { display: block; font-size: .9375rem; color: #5c6b64; text-wrap: pretty; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>우리틴즈 출석부로 옮겼어요</h1>
+    <p>이제 출석은 우리틴즈에서 적어 주세요.<br>여기에서는 더 적을 수 없어요.</p>
+    <a href="https://attend.wooriteens.com">우리틴즈 출석부 열기</a>
+    <small>홈 화면에 있던 옛 출석부 아이콘은 지워 주세요.<br>새 출석부는 사파리나 크롬에서 attend.wooriteens.com을 연 다음 홈 화면에 추가하면 돼요.</small>
+  </main>
+  <script>
+    // 이 기기에 남은 옛 출석부를 치운다: 로그인 정보는 여기서, 저장된 화면은 새 sw.js 가. 실패해도 안내와 링크는 그대로다.
+    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
+    if ('serviceWorker' in navigator) {
+      // sw.js 가 "옛 화면이냐"고 물으면 대답한다(대답한 쪽은 다시 열지 않는다).
+      navigator.serviceWorker.addEventListener('message', function (e) { if (e.ports[0]) e.ports[0].postMessage('closed'); });
+      navigator.serviceWorker.getRegistrations().then(function (all) {
+        all.forEach(function (one) { one.update().catch(function () { one.unregister(); }); });
+      });
+    }
+  </script>
+</body>
+</html>

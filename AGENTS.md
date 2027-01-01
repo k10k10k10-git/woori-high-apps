@@ -101,7 +101,7 @@ npm run build
 - `highschool-app`은 Vercel 프로젝트 `highschool-app`으로 배포되며 `main` 푸시가 자동 배포를 유발한다. **앱 내부 `AGENTS.md` 변경도 앱 경로 변경**이므로 문서라고 무조건 배포가 생략되는 것은 아니다. 검증·문서 수정 요청만으로 푸시하지 않는다.
 - 수동 Vercel 배포는 승인된 경우 저장소 루트에서 실행한다. 운영 확인은 `/api/version`의 `buildId`와 배포 대상 커밋 SHA 대조, Production `Ready` 확인이다. CLI 인증·네트워크 제약은 세션마다 확인하며 과거 원격 환경의 실패를 현재 사실로 단정하지 않는다.
 - 통합 앱 운영 주소: `https://woorihigh-app.vercel.app`. 구 별칭 `highschool-app-flame.vercel.app`은 기존 링크 보호용이다.
-- 학생 앱 운영 주소: `https://woori-high.web.app`. `attendance-app/`에서 정적 build 후 승인된 `firebase deploy --only hosting`을 사용한다. `vercel.json`의 `ignoreCommand: exit 0`은 학생 앱 Vercel 빌드를 생략한다. Hosting predeploy는 `out/sw.js` 캐시 버전을 갱신한다.
+- 학생 출석부는 2027년 1월에 닫았다. 옛 주소 `https://woori-high.web.app`에는 옮김 안내(`attendance-app/closed/`)만 올리며 배포·되돌리기는 `OPERATIONS.md` 1장을 따른다. `vercel.json`의 `ignoreCommand: exit 0`은 학생 앱 Vercel 빌드를 생략한다.
 - 2026-09-05 감사 보강은 PR #6 병합 커밋 `a20a790`으로 운영 반영됐다. 배포 직전 Rules를 `tmp/rules-backup/`에 다시 백업하고 기존 운영본과 일치함을 확인한 뒤 **Rules → 라이브 Rules 대조 → Hosting** 순서로 배포했으며, 라이브 Rules와 소스가 일치한다. 통합 앱도 `/api/version`의 `buildId`가 같은 병합 SHA이고 Vercel Production `Ready`임을 확인했다. 이후 Rules 변경도 같은 백업·대조·중단 절차를 반복한다.
 - 2026-09-05 사용자가 학생 앱 데모 모드 유지를 요청해 당시 공용 데모 로그인과 반 선택을 복구했다. 2026-09-23 보안 개편에서는 `NEXT_PUBLIC_DEMO_MODE=1`과 반 선택을 유지하되 가상 학생·출석만 브라우저 안에서 다루며, 공개 이메일·비밀번호와 운영 DB 데모 쓰기를 제거한다. 새 Hosting 화면을 확인한 뒤 과거 데모의 `attendanceAdmins/{demoUid}` 1건을 백업·회수하고 해당 Firebase Auth 계정을 비활성화해야 출시가 완료된다. 이 두 운영 변경은 각각 실제 상태를 재조회해 확인하고, 과거 공개 자격정보를 다시 빌드에 넣거나 계정을 재활성화하지 않는다.
 - 스테이징은 변경 파일을 명시한다. `git add .`·`git add -A`로 사용자 작업·미추적 파일을 섞지 않는다. `.env*`, `.auth/`, `.vercel/`, 인증 상태·토큰·운영 스냅샷은 출력·커밋하지 않는다.

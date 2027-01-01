@@ -24,7 +24,7 @@ function Editor({ kind, year, ck }: { kind: 'note' | 'visit'; year: number; ck: 
     <button onClick={() => kind === 'note' ? notes.setSuggestStudentId('s1') : visits.setVisitStudentId('s1')}>학생 선택</button>
     <button disabled={saving} onClick={() => kind === 'note' ? notes.handleSuggestSubmit('합성학생') : visits.handleVisitSubmit('합성학생', 'person_student_a')}>등록</button></>;
 }
-function Harness({ kind = 'note', year = 2026, ck = '1-1-1' }: { kind?: 'note' | 'visit'; year?: number; ck?: string }) {
+function Harness({ kind = 'note', year = initialState.curYear, ck = '1-1-1' }: { kind?: 'note' | 'visit'; year?: number; ck?: string }) {
   const { dispatch } = useApp();
   const [visible, setVisible] = useState(true);
   useEffect(() => { dispatch({ type: 'SET_USER_ROLE', payload: { role: 'admin' } }); }, [dispatch]);
@@ -120,7 +120,7 @@ describe('세션 안의 교사 작성 초안', () => {
     expect((screen.getByLabelText('초안') as HTMLTextAreaElement).value).toBe('등록할 내용');
     fireEvent.click(screen.getByText('등록'));
     await waitFor(() => expect((screen.getByLabelText('초안') as HTMLTextAreaElement).value).toBe(''));
-    if (kind === 'visit') expect(mocks.push).toHaveBeenLastCalledWith('suggestions/2026/1-1-1', expect.objectContaining({ studentPersonId: 'person_student_a' }));
+    if (kind === 'visit') expect(mocks.push).toHaveBeenLastCalledWith(`suggestions/${initialState.curYear}/1-1-1`, expect.objectContaining({ studentPersonId: 'person_student_a' }));
   });
   it('저장 중 재진입은 중복 전송하지 않고 새로 쓴 내용도 지우지 않는다', async () => {
     let finish!: () => void;
