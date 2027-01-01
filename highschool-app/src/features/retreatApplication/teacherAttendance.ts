@@ -74,3 +74,14 @@ export function readTeacherAttendanceResponses(value: unknown) {
 }
 
 export type TeacherAttendanceResponse = ReturnType<typeof readTeacherAttendanceResponses>[number];
+
+export function matchTeacherAttendanceResponse(
+  response: Pick<TeacherAttendanceResponse, "name" | "bu">,
+  teachers: readonly { name: string; bu: string; classKey: string }[],
+) {
+  const normalize = (name: string) => name.normalize("NFKC").replace(/\s+/g, "");
+  const name = normalize(response.name);
+  const matches = teachers.filter(teacher => normalize(teacher.name) === name && (!response.bu || response.bu === teacher.bu));
+  if (matches.length === 1) return [matches[0].bu, matches[0].classKey].filter(Boolean).join(" ");
+  return matches.length ? "동명이인 확인 필요" : "명단에 없음";
+}

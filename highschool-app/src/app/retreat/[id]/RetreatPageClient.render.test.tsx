@@ -107,6 +107,19 @@ it("이가드팀은 신청서 탭을 볼 수 있어도 생성 화면을 열 수 
   expect(mocks.mounted.some(name => name.includes("RetreatApplicationBuilder"))).toBe(false);
 });
 
+it.each(["adminTeam", "leader"])("교사 응답 연동을 기존 비공개 응답 권한 안에서만 연다 (%s)", role => {
+  mocks.roles = { semester: "none", retreat: role };
+  render(<RetreatPageClient />);
+  act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2027 }));
+  fireEvent.click(screen.getByRole("tab", { name: "편성" }));
+  fireEvent.click(screen.getByRole("tab", { name: "교사 참석" }));
+  expect(mocks.mounted.some(name => name.includes("TeacherResponseLink"))).toBe(role === "adminTeam");
+  mocks.mounted.length = 0;
+  fireEvent.click(screen.getByRole("tab", { name: "이동·참석" }));
+  fireEvent.click(screen.getByRole("tab", { name: "카풀·자차" }));
+  expect(mocks.mounted.some(name => name.includes("TeacherResponseLink"))).toBe(role === "adminTeam");
+});
+
 it("행정 그룹을 가로 탭에 모두 표시하고 물품·비용과 현장을 바로 연다", () => {
   render(<RetreatPageClient />);
   act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2026 }));

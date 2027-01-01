@@ -4,7 +4,7 @@ import { db } from "../firebase";
 import { Cancellation, UnmatchedPayment, MedicalLog } from "../types";
 import { paths } from "../paths";
 import { snapToList, stripUndefined } from "./core";
-import { applicationResponseSheetPath, formResponsesPath, isApplicationId, readPublishedFormDetails, retreatFormPath, retreatFormsPath, teacherAttendanceResponsesPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
+import { applicationResponseSheetPath, formResponsesPath, isApplicationId, readPublishedFormDetails, retreatFormPath, retreatFormsPath, teacherAttendanceResponsesPath, teacherAttendanceSheetPath, type PublishedRetreatFormDetails, type RetreatFormDetails } from "@/features/retreatApplication/forms";
 import { participantsFromApplicationResponses, readApplicationResponses, readApplicationResponseSheet, type ApplicationResponse, type ApplicationResponseSheet } from "@/features/retreatApplication/responses";
 import { readTeacherAttendanceResponses, type TeacherAttendanceResponse } from "@/features/retreatApplication/teacherAttendance";
 
@@ -43,6 +43,22 @@ export function subscribeToApplicationResponses(retreatId: string, formId: strin
 
 export function subscribeToTeacherAttendanceResponses(retreatId: string, formId: string, callback: (rows: TeacherAttendanceResponse[]) => void, onError: () => void) {
   return onValue(ref(db, teacherAttendanceResponsesPath(retreatId, formId)), snapshot => callback(readTeacherAttendanceResponses(snapshot.val())), onError);
+}
+
+export function subscribeToTeacherAttendanceSheet(retreatId: string, callback: (formId: string | null) => void, onError: (error: Error) => void) {
+  return onValue(ref(db, teacherAttendanceSheetPath(retreatId)), snapshot => {
+    const value = snapshot.val();
+    if (value === null || isApplicationId(value)) callback(value);
+    else onError(new Error("저장된 교사 응답 시트를 확인해 주세요."));
+  }, onError);
+}
+
+export async function saveTeacherAttendanceSheet(retreatId: string, formId: string | null) {
+  if (formId !== null && (!isApplicationId(formId)
+    || !readApplicationResponseSheet(formId, (await get(ref(db, retreatFormPath(retreatId, formId)))).val()))) {
+    throw new Error("이 수련회의 교사 응답 시트를 선택해 주세요.");
+  }
+  await set(ref(db, teacherAttendanceSheetPath(retreatId)), formId);
 }
 
 export async function saveRetreatApplicationForm(retreatId: string, formId: string, details: RetreatFormDetails): Promise<void> {
