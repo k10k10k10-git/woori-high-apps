@@ -202,3 +202,14 @@ it.each([
   expect(screen.queryByLabelText("ParticipantsTab")).not.toBeInTheDocument();
   expect(mocks.unmounts.sort()).toEqual(["ParticipantsTab", "RetreatApplicationBuilder"]);
 });
+
+it("주소를 여는 동안의 로딩은 수련회 정보를 기다리는 첫 화면과 같은 틀이다", async () => {
+  const { default: Loading } = await import("@/app/events/[id]/administration/loading");
+  const { container, unmount } = render(<Loading />);
+  const loading = container.innerHTML;
+  expect(screen.getByRole("status")).toHaveTextContent("수련회 행정 화면을 불러오는 중입니다.");
+  expect(mocks.subscribe).not.toHaveBeenCalled();
+  unmount();
+  const { default: RetreatPageClient } = await import("./RetreatPageClient");
+  expect(render(<RetreatPageClient />).container.innerHTML).toBe(loading);
+});

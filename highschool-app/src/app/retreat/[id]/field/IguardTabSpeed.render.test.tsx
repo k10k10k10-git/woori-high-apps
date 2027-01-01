@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   roles: { semester: "superAdmin", retreat: "superAdmin" },
   isMobileView: false,
   dataLoading: false,
+  lock: null as null | undefined,
   query: "",
   router: { push: vi.fn(), prefetch: vi.fn() },
 }));
@@ -18,7 +19,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => mocks.router, useParams: ()
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "fixture" }, loading: false, roles: mocks.roles, roleError: false, memberName: "테스트" }) }));
 vi.mock("@/context/ViewModeContext", () => ({ useViewMode: () => ({ isMobileView: mocks.isMobileView }) }));
-vi.mock("@/features/portal/useRetreatPinGate", () => ({ useRetreatPinGate: () => ({ lock: null, unlocked: true, lockError: null, markUnlocked: vi.fn(), retryLock: vi.fn() }) }));
+vi.mock("@/features/portal/useRetreatPinGate", () => ({ useRetreatPinGate: () => ({ lock: mocks.lock, unlocked: true, lockError: null, markUnlocked: vi.fn(), retryLock: vi.fn() }) }));
 const data = vi.hoisted(() => ({
   retreat: { id: "fixture", name: "가상 수련회", year: 2026 }, retreatLoading: false, loadError: null, retryData: () => {}, connected: true,
   groups: [], rooms: [], students: {}, participants: {}, adminTeachers: [], meals: [], schedule: [], segments: [], posts: [], movements: [],
@@ -58,6 +59,7 @@ beforeEach(() => {
   mocks.roles = { semester: "superAdmin", retreat: "superAdmin" };
   mocks.isMobileView = mocks.dataLoading = false;
   mocks.query = "";
+  mocks.lock = null;
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("requestIdleCallback", (run: () => void) => { mocks.idle.set(++idleId, run); return idleId; });
   vi.stubGlobal("cancelIdleCallback", (id: number) => { mocks.idle.delete(id); });
@@ -116,4 +118,14 @@ it("휴대폰의 주요 업무·정보 탭도 손을 대는 순간 받되 열 �
   fireEvent.touchStart(info.getByRole("tab", { name: "버스 · 권한 필요" }));
   await settle();
   expect(mocks.requested).toEqual(["ChecklistView", "PublishedProgramsView"]);
+});
+
+it("주소를 여는 동안의 로딩은 잠금을 확인하는 첫 화면과 같은 틀이다", async () => {
+  const { default: Loading } = await import("@/app/events/[id]/field/loading");
+  const { container, unmount } = render(<Loading />);
+  const loading = container.innerHTML;
+  unmount();
+  mocks.lock = undefined;
+  const { default: FieldPage } = await import("./page");
+  expect(render(<FieldPage />).container.innerHTML).toBe(loading);
 });
