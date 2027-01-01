@@ -45,7 +45,7 @@ it("첫 화면에서 포스터 없이 신청서를 시작할 수 있다", () => 
   expect(screen.getByRole("link", { name: "모바일로 보기" })).toHaveAttribute("href", "/retreat/apply?view=mobile");
 });
 
-it("포스터를 안내보다 위에 표시하고 안내 끝에서만 신청 버튼을 보여준다", () => {
+it("기존 신청서의 일정·장소와 회비 사이에 포스터를 표시하고 안내 끝에서 신청 버튼을 보여준다", () => {
   let intersect: (ratio: number) => void = () => {};
   const scroll = vi.fn();
   vi.stubGlobal("IntersectionObserver", class {
@@ -64,7 +64,9 @@ it("포스터를 안내보다 위에 표시하고 안내 끝에서만 신청 버
   const poster = screen.getByRole("img", { name: "수련회 포스터" });
   const title = screen.getByRole("heading", { level: 1, name: "마스터 플랜" });
   expect(poster).toHaveAttribute("src", "/test-poster.png");
-  expect(poster.nextElementSibling).toContainElement(title);
+  expect(poster.previousElementSibling).toContainElement(screen.getByText("일정"));
+  expect(poster.previousElementSibling).toContainElement(screen.getByText("장소"));
+  expect(poster.nextElementSibling).toBe(screen.getByRole("region", { name: "신청 및 회비" }));
   expect(title.querySelector("strong")).toHaveTextContent("플랜");
   expect(screen.getByText(/출발 4일 전\(월요일\)까지 100% 환불/)).toBeVisible();
   expect(screen.getByText(/양현서 목사/)).toBeVisible();
@@ -115,7 +117,7 @@ it("공유 신청서에서 강조색을 함께 쓰고 일정과 입금 마감일
     scripture: "가상 성구", dates: "2026-12-30~2027-01-02", venue: "가상 장소",
     address: "가상 주소", firstRegistrationDeadline: "2026-12-20", firstRegistrationFee: "75000",
     secondRegistrationDeadline: "2026-12-26", secondRegistrationFee: "80000", paymentAccount: "가상 계좌",
-  }} intake={{ retreatId: "example", formId: "example" }} />);
+  }} intake={{ retreatId: "example", formId: "example" }} posterSrc="/test-poster.png" />);
   const title = screen.getByRole("heading", { level: 1, name: "Do you love me?" });
   expect(title).toBeVisible();
   expect(title.previousElementSibling).toHaveTextContent("2027 고등부 겨울수련회");
@@ -129,7 +131,11 @@ it("공유 신청서에서 강조색을 함께 쓰고 일정과 입금 마감일
   expect(theme).toContainElement(screen.getByText("2027 고등부 겨울수련회"));
   expect(theme).toContainElement(screen.getByRole("button", { name: "신청서 작성하기" }));
   expect(screen.getByText("12월 30일(수) ~ 1월 2일(토)")).toBeVisible();
-  const fees = within(screen.getByRole("region", { name: "입금 및 회비" }));
+  const feeSection = screen.getByRole("region", { name: "입금 및 회비" });
+  const poster = screen.getByRole("img", { name: "수련회 포스터" });
+  expect(poster.previousElementSibling).toContainElement(screen.getByText("12월 30일(수) ~ 1월 2일(토)"));
+  expect(poster.nextElementSibling).toBe(feeSection);
+  const fees = within(feeSection);
   expect(fees.getAllByRole("term").map(term => term.textContent)).toEqual([
     "1차 등록 12월 20일(주일) 마감", "2차 등록 12월 26일(토) 마감",
   ]);
