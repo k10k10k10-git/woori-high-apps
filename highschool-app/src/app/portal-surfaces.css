@@ -149,11 +149,11 @@ a.mypage-row:hover { background: var(--color-surface-hover); }
 .mypage-module small { margin-top: 4px; color: var(--color-text-muted); font-size: var(--role-meta); }
 .mypage-module > svg { color: var(--color-text-faint); }
 .mypage-module-access { border-radius: 999px; background: var(--color-surface-hover); padding: 4px 7px; color: var(--color-text-secondary); font-size: var(--role-meta); font-weight: var(--role-strong); white-space: nowrap; }
-.mypage-module--semester { --module-tone: #4c8de8; }
+.mypage-module--semester { --module-tone: #19a7ce; }
 .mypage-module--sunday { --module-tone: #d99a2b; }
-.mypage-module--retreat { --module-tone: #2ca77b; }
-.mypage-module--field { --module-tone: #738177; }
-.mypage-module--guide { --module-tone: #8a72bd; }
+.mypage-module--retreat { --module-tone: #146c94; }
+.mypage-module--field { --module-tone: #7f929c; }
+.mypage-module--guide { --module-tone: #8386b8; }
 .mypage-assignment { min-height: 174px; padding: 16px; }
 .mypage-assignment-title { display: flex; align-items: center; gap: 10px; }
 .mypage-assignment-title > span, .mypage-feature-icon { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: var(--role-radius-control); background: var(--color-surface-hover); color: var(--color-primary); font-size: var(--role-section); }

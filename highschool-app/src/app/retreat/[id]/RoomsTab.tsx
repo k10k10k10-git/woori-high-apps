@@ -482,18 +482,18 @@ export default function RoomsTab({ retreat }: Props) {
 
     const roomBox = (r: Room) => {
       const isMale = r.type === "남";
-      const headBg = isMale ? "#1e3a8a" : "#9d174d"; // 도면의 진한 박스 느낌 — 남 남색 / 여 자주
+      const headBg = isMale ? "#146c94" : "#9d174d"; // 도면의 진한 박스 느낌 — 남 남색 / 여 자주
       const assigned = (r.studentIds || []).filter(sid => cellColors[sid] !== "red").length;
       const infoLine = roomInfoLine(r, groupIndex);
 
-      const teacherChips = (r.teachers || []).map(t => chip(t, "#dcfce7", "#86efac", "#166534")).join("");
+      const teacherChips = (r.teachers || []).map(t => chip(t, "#afd3e2", "#86b9cf", "#0b3a50")).join("");
       const studentChips = (r.studentIds || []).map(sid => {
         const s = students[sid];
         const color = cellColors[sid];
         const name = s ? s.name : sid;
         if (color === "red") return chip(`${name} (취소)`, "#fee2e2", "#fca5a5", "#991b1b", true);
         if (color === "orange") return chip(`${name} (부분참)`, "#ffedd5", "#fdba74", "#9a3412");
-        return chip(name, isMale ? "#eff6ff" : "#fdf2f8", isMale ? "#bfdbfe" : "#fbcfe8", isMale ? "#1e40af" : "#9d174d");
+        return chip(name, isMale ? "#e4f6fb" : "#fdf2f8", isMale ? "#9bdcf0" : "#fbcfe8", isMale ? "#0a6480" : "#9d174d");
       }).join("");
       return `<div style="border:1.5px solid #334155;border-radius:4px;width:132px;page-break-inside:avoid;overflow:hidden;background:#fff">
         <div style="background:${headBg};color:#fff;padding:2px 6px;font-size:11px;display:flex;justify-content:space-between;align-items:center">
@@ -551,18 +551,18 @@ export default function RoomsTab({ retreat }: Props) {
 
     return cards.map((r, i) => {
       const isMale = r.type === "남";
-      const headBg = isMale ? "#1e3a8a" : "#9d174d"; // 도면 인쇄와 동일 색 체계
-      const accent = isMale ? "#1e40af" : "#9d174d";
-      const softBg = isMale ? "#eff6ff" : "#fdf2f8";
-      const softBorder = isMale ? "#bfdbfe" : "#fbcfe8";
+      const headBg = isMale ? "#146c94" : "#9d174d"; // 도면 인쇄와 동일 색 체계
+      const accent = isMale ? "#0a6480" : "#9d174d";
+      const softBg = isMale ? "#e4f6fb" : "#fdf2f8";
+      const softBorder = isMale ? "#9bdcf0" : "#fbcfe8";
       const assigned = (r.studentIds || []).filter(sid => cellColors[sid] !== "red").length;
       const infoLine = roomInfoLine(r, groupIndex);
       const dong = (r.dong ?? "").trim();
 
       const teacherCards = (r.teachers || []).map(t =>
-        `<div style="background:#dcfce7;border:1.5px solid #86efac;border-radius:10px;padding:12px 14px;text-align:center">
-          <span style="font-size:26px;font-weight:700;color:#166534">${escapeHtml(t)}</span>
-          <div style="font-size:13px;color:#15803d;margin-top:2px">교사</div>
+        `<div style="background:#afd3e2;border:1.5px solid #86b9cf;border-radius:10px;padding:12px 14px;text-align:center">
+          <span style="font-size:26px;font-weight:700;color:#0b3a50">${escapeHtml(t)}</span>
+          <div style="font-size:13px;color:#115b7d;margin-top:2px">교사</div>
         </div>`).join("");
       const studentCards = (r.studentIds || []).flatMap(sid => {
         if (cellColors[sid] === "red") return []; // 취소자는 문 앞 명단에서 제외

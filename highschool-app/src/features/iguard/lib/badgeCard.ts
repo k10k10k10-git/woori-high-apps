@@ -371,10 +371,10 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     .badge-print { width:210mm; margin-inline:auto; }
     .badge-sheet { display:grid; grid-template-columns:repeat(2,105mm); grid-auto-rows:148mm; align-content:start; position:relative; width:210mm; height:296mm; background:#fff; }
     .badge-sheet::before, .badge-sheet::after { content:""; position:absolute; pointer-events:none; }
-    .badge-sheet::before { top:0; bottom:0; left:105mm; border-left:.2mm dashed #a0aaa4; }
-    .badge-sheet::after { left:0; right:0; top:148mm; border-top:.2mm dashed #a0aaa4; }
+    .badge-sheet::before { top:0; bottom:0; left:105mm; border-left:.2mm dashed #9fadb5; }
+    .badge-sheet::after { left:0; right:0; top:148mm; border-top:.2mm dashed #9fadb5; }
     .badge-page { width:105mm; height:148mm; padding:5mm; color:#17202b; background:#fff; font-size:10pt; line-height:1.25; overflow-wrap:anywhere; }
-    .badge-page header { padding-bottom:1mm; margin-bottom:1.4mm; border-bottom:1px solid #065f46; }
+    .badge-page header { padding-bottom:1mm; margin-bottom:1.4mm; border-bottom:1px solid #146c94; }
     .badge-meta, .badge-title { display:flex; align-items:baseline; justify-content:space-between; gap:2mm; }
     .badge-meta { color:#475569; font-size:8pt; }
     .badge-title { margin-top:.6mm; }
@@ -382,22 +382,22 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     .badge-title strong { max-width:37%; font-size:10pt; text-align:right; }
     .badge-body { display:flow-root; }
     .badge-page table { width:100%; table-layout:fixed; margin:0 0 1.2mm; font-size:inherit; }
-    .badge-page caption { color:#065f46; text-align:left; font-weight:700; font-size:10pt; padding:0 0 .45mm; }
-    .badge-page th, .badge-page td { border:1px solid #d3ddd7; padding:.65mm 1mm; background:#fff; text-align:left; vertical-align:top; }
-    .badge-page thead th { background:#edf5f0; color:#244737; }
-    .badge-page tbody tr:nth-child(even) > * { background:#f5f8f6; }
+    .badge-page caption { color:#146c94; text-align:left; font-weight:700; font-size:10pt; padding:0 0 .45mm; }
+    .badge-page th, .badge-page td { border:1px solid #d6e1e7; padding:.65mm 1mm; background:#fff; text-align:left; vertical-align:top; }
+    .badge-page thead th { background:#e9f3f8; color:#0b3a50; }
+    .badge-page tbody tr:nth-child(even) > * { background:#f6f9fb; }
     .badge-bus th:first-child { width:26%; }
     .badge-bus td:nth-child(2), .badge-bus thead th:nth-child(2) { width:32%; }
     .badge-gbs td { padding-block:.6mm; }
-    .badge-gbs b { color:#065f46; }
+    .badge-gbs b { color:#146c94; }
     .badge-meals, .badge-seating { font-family: Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; line-height:1.14; }
     .badge-page .badge-meals td, .badge-page .badge-seating td { padding:.35mm .8mm; font-size:9.5pt; }
-    .badge-page .badge-route-label { color:#40534b; font-size:8pt; font-weight:600; line-height:1.18; word-break:keep-all; }
+    .badge-page .badge-route-label { color:#3f525d; font-size:8pt; font-weight:600; line-height:1.18; word-break:keep-all; }
     .badge-meals .badge-route-label { display:block; margin-bottom:.25mm; }
     .badge-meal-line { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); font-variant-numeric:tabular-nums; }
     .badge-meal-group { display:flex; min-width:0; align-items:baseline; justify-content:space-between; }
     .badge-meal-group > :first-child { min-width:0; }
-    .badge-arrow { font-size:6.5pt; color:#40534b; flex:none; }
+    .badge-arrow { font-size:6.5pt; color:#3f525d; flex:none; }
     .badge-page .badge-seating th { width:18%; padding:.35mm .8mm; }
     .badge-page .badge-timeline th, .badge-page .badge-timeline td { padding:.4mm .85mm; line-height:1.16; word-break:keep-all; }
     .badge-timeline thead th:first-child { width:15%; }

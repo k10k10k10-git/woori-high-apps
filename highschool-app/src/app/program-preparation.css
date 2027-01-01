@@ -389,7 +389,7 @@
 .program-alliance-teams { display: grid; margin-top: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
 .program-alliance-team { min-width: 0; border-radius: var(--role-radius-control); background: var(--color-surface-hover); padding: 12px; }
 .program-alliance-team__top { display: grid; align-items: center; grid-template-columns: 10px minmax(0, 1fr) 40px; gap: 7px; }
-.program-team-swatch { width: 9px; height: 26px; border-radius: var(--role-radius-cell); background: #60a5fa; }
+.program-team-swatch { width: 9px; height: 26px; border-radius: var(--role-radius-cell); background: #19a7ce; }
 .program-alliance-team[data-color="red"] .program-team-swatch { background: #f87171; }
 .program-alliance-team[data-color="yellow"] .program-team-swatch { background: #fbbf24; }
 .program-alliance-team[data-color="green"] .program-team-swatch { background: #34d399; }

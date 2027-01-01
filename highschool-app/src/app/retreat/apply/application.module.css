@@ -1,13 +1,13 @@
 .page {
   --paper: #ffffff;
-  --ink: #1d2e27;
-  --muted: #5c6b64;
-  --accent: #006451;
-  --accent-hover: #004c3d;
-  --tint: #eaf5ee;
-  --rule: #dfe5e1;
-  --control-border: #76847d;
-  --progress-complete: #86ae9e;
+  --ink: #16303d;
+  --muted: #52656f;
+  --accent: #146c94;
+  --accent-hover: #115b7d;
+  --tint: #e9f3f8;
+  --rule: #dbe5ea;
+  --control-border: #6f838d;
+  --progress-complete: #86b9cf;
   --danger: #a83e44;
   color-scheme: light;
   min-height: 100svh;
@@ -18,12 +18,12 @@
 }
 
 .page[data-teacher-attendance] {
-  --paper: #fdfefc;
-  --ink: #14211d;
-  --muted: #50645f;
-  --tint: #edf6f1;
-  --rule: #cad8d1;
-  --control-border: #82988e;
+  --paper: #ffffff;
+  --ink: #10242f;
+  --muted: #52656f;
+  --tint: #e9f3f8;
+  --rule: #c6d6de;
+  --control-border: #6f838d;
   --danger: #a3273d;
 }
 

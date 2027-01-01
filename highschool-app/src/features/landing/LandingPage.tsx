@@ -15,7 +15,7 @@ import {
 function Brand() {
   return (
     <a href="#top" className="landing-brand" aria-label="고등부 통합사이트 처음으로">
-      <span className="landing-brand-mark">W</span>
+      <span className="landing-brand-mark" aria-hidden="true" />
       <span><strong>WOORI HIGH</strong><small>고등부 통합사이트</small></span>
     </a>
   );

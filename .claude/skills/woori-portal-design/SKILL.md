@@ -72,16 +72,16 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 
 | 역할 | 토큰 | 라이트 | 다크 |
 |---|---|---|---|
-| 주색(강조) | `--color-primary` | `#077451` | `#3ccb92` |
-| 정보 강조 | `--color-accent` | `#38638b` | `#8db3de` |
-| 페이지 배경 | `--color-bg` | `#f6f8f6` | `#0c110f` |
-| 표면(카드) | `--color-surface` | `#ffffff` | `#131a17` |
-| 표면 2(hover·표 머리) | `--color-surface-hover` | `#f0f5f1` | `#18211d` |
-| 표면 3 | `--color-surface-strong` | `#e5ede7` | `#212c27` |
+| 주색(강조) | `--color-primary` | `#146c94` | `#5cc0de` |
+| 정보 강조 | `--color-accent` | `#0a6480` | `#9bdcf0` |
+| 페이지 배경 | `--color-bg` | `#f4f8fa` | `#0a1217` |
+| 표면(카드) | `--color-surface` | `#ffffff` | `#111d24` |
+| 표면 2(hover·표 머리) | `--color-surface-hover` | `#eef4f7` | `#172730` |
+| 표면 3 | `--color-surface-strong` | `#e5edf1` | `#1e303a` |
 | 구분선 | `--color-border` | 글자색 10% | 글자색 9% |
-| 입력칸 선 | `--color-control-border` | `#76847d` | `#6f7d76` |
-| 본문 | `--color-text-primary` | `#1d2e27` | `#e6eeea` |
-| 흐린 텍스트 | `--color-text-muted` | `#5c6b64` | `#a3b2aa` |
+| 입력칸 선 | `--color-control-border` | `#6f838d` | `#6b808b` |
+| 본문 | `--color-text-primary` | `#16303d` | `#e6eff3` |
+| 흐린 텍스트 | `--color-text-muted` | `#52656f` | `#a1b4bd` |
 | 위험 | `--color-danger` | `#b3454b` | `#f28a90` |
 | 경고 | `--color-warning` | `#825710` | `#e8b866` |
 
@@ -89,9 +89,14 @@ description: 고등부 통합 사역 플랫폼(highschool-app)의 디자인 시�
 Tailwind 색 이름(`bg-emerald-50` 등)은 `palette.css`가 같은 다섯 갈래로 모은다.
 
 **어두운 배경 위 전용**(현장 지도 등): `--color-on-dark-primary` `#f8fafc`,
-`--color-on-dark-accent` `#7de2bc`. **라이트 화면에 쓰면 안 된다** — 밝은 배경에서 대비가 무너진다.
+`--color-on-dark-accent` `#8fd8ec`. **라이트 화면에 쓰면 안 된다** — 밝은 배경에서 대비가 무너진다.
 
-베이스 뉴트럴은 순회색이 아니라 **초록 쪽으로 살짝 치우친 회색**이다(`#e5ede7`, `#f6f8f6`).
+색의 원천은 로고 팔레트의 파랑 세 가지다(2027-01-01 사용자 지정): 스카이블루 `#AFD3E2`(강조 선·비활성),
+오션블루 `#19A7CE`(정보·점), 딥블루 `#146C94`(단추·글자·선택). 오션블루는 흰 바탕 글자로 쓰면 대비가 모자라 글자에는 `#0a6480`을 쓴다.
+바탕은 스카이블루를 아주 옅게 푼 `#F4F8FA`다. 팔레트의 소프트 화이트 `#F6F1F1`은 분홍빛이 돌아 넓은 바탕에 쓰면
+파랑·흰색과 부딪혀 사용자가 비교 화면을 보고 바꿨다. 바탕으로 되돌리지 않는다.
+베이스 뉴트럴은 순회색이 아니라 **파랑 쪽으로 살짝 치우친 회색**이다(`#e5edf1`, `#f2f6f8`).
+초록 색값이 다시 들어오면 `cssArchitecture.test.ts`의 브랜드 색 계약이 막는다.
 `slate`도 `palette.css`에서 같은 계열로 바꿔 두었다. 규칙은 `highschool-app/DESIGN.md`의 "우리틴즈 디자인 시스템"이 원천이다.
 
 ## 타입 스케일

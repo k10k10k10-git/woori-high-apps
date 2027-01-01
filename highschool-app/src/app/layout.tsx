@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import "./globals.css";
 import "./palette.css";
@@ -27,6 +27,15 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
   },
+  // 아이폰 홈 화면에 붙는 이름. 아이콘은 apple-icon.png·icon.svg·manifest.ts가 맡는다.
+  other: { "apple-mobile-web-app-title": "WOORI HIGH" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#111d24" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

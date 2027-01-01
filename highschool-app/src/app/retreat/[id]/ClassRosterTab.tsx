@@ -418,13 +418,13 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
         const isMismatch = mismatchedStudentIds.has(student.id);
         const colorKey = `${cls.buNum}_${student.id}`;
         const color = effectiveColorOf(colorKey);
-        const bg = color === "blue"   ? "#bfdbfe"
+        const bg = color === "blue"   ? "#9bdcf0"
                  : color === "orange" ? "#fed7aa"
                  : color === "red"    ? "#fecaca"
-                 : color === "green"  ? "#bbf7d0"
+                 : color === "green"  ? "#dbe8ef"
                  : color === "purple" ? "#e9d5ff"
                  : (isMismatch || mismatchCandidateIds.has(student.id)) ? "#fef08a"
-                 : isParticipant ? (isGreenBu ? "#bbf7d0" : "#e9d5ff")
+                 : isParticipant ? (isGreenBu ? "#dbe8ef" : "#e9d5ff")
                  : "transparent";
         const fw = (color || isParticipant) ? "600" : "400";
         return `<td style="${C};padding:1px 3px;text-align:center;font-size:9px;background:${bg};font-weight:${fw};white-space:nowrap">${escapeHtml(student.name)}</td>`;
@@ -439,8 +439,8 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
     const bodyRows = regBody + jangBody;
 
     const legendItems = [
-      { bg: isGreenBu ? "#bbf7d0" : "#e9d5ff", label: "신청" },
-      { bg: "#bfdbfe", label: "입금완료" },
+      { bg: isGreenBu ? "#dbe8ef" : "#e9d5ff", label: "신청" },
+      { bg: "#9bdcf0", label: "입금완료" },
       { bg: "#fed7aa", label: "부분참" },
       { bg: "#fecaca", label: "신청취소" },
     ].map(l => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:10px;font-size:10px">
@@ -528,7 +528,7 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
             onClick={e => e.stopPropagation()}
           >
             {[
-              { color: cls.buNum === 1 ? "green" : "purple", label: cls.buNum === 1 ? "1부 신청자" : "2부 신청자", cls: cls.buNum === 1 ? "bg-green-400" : "bg-purple-400" },
+              { color: cls.buNum === 1 ? "green" : "purple", label: cls.buNum === 1 ? "1부 신청자" : "2부 신청자", cls: cls.buNum === 1 ? "bg-green-200" : "bg-purple-400" },
               { color: "blue",   label: "입금완료", cls: "bg-blue-400" },
               { color: "orange", label: "부분참",   cls: "bg-orange-400" },
               { color: "red",    label: "신청취소", cls: "bg-red-400" },
