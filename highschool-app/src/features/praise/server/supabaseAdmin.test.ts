@@ -86,6 +86,16 @@ describe("Firebase Admin 과 같은 값 모양", () => {
 });
 
 describe("규칙 없는 서버 DB", () => {
+  it("수련회 공동 담임은 서버 전용 읽기 함수로 조회한다", async () => {
+    const { readRetreatHomeroomNames } = admin();
+    const data = { "1-1-3": ["예시담임", "공동담임"] };
+    const abortSignal = vi.fn().mockResolvedValue({ data, error: null });
+    mocks.rpc.mockReturnValueOnce({ abortSignal });
+    expect(await readRetreatHomeroomNames(2027)).toEqual(data);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("hs_retreat_homeroom_names", { p_year: 2027 }, { get: true });
+    expect(abortSignal).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
+  });
+
   it("읽기는 rtdb_admin_get, 얕은 목록은 키만 돌려준다", async () => {
     const { database } = admin();
     mocks.rpc.mockResolvedValueOnce({ data: { b: { deep: 1 }, a: true }, error: null });
