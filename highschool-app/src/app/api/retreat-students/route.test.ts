@@ -64,6 +64,8 @@ describe("수련회 현장 학생 API", () => {
     mocks.homerooms.mockRejectedValue(new Error("조회 실패"));
     const response = await GET(new Request("https://example.test/api/retreat-students?retreatId=camp"));
     expect(response.status).toBe(200);
-    expect((await response.json()).classes["1-1-1"]).toMatchObject({ teacher: "대표담임" });
+    const body = await response.json();
+    expect(body.classes["1-1-1"]).toMatchObject({ teacher: "대표담임" });
+    expect(body.homeroomsUnavailable).toBe(true);
   });
 });
