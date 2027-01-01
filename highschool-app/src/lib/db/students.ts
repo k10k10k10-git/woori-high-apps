@@ -141,15 +141,26 @@ export function subscribeToAttendanceEventsByYear(
 export interface LoadableTeacher { name: string; bu: string; classKey: string; originKey: string; gender?: "남" | "여"; }
 export interface LoadTeachersResult {
   teachers: LoadableTeacher[];
+  /** 공동 담임을 읽지 못해 반마다 대표 담임만 담겼다. */
+  coTeachersUnavailable?: true;
   hasStaffNode: boolean; // teacherStaff/{year} 존재 여부 — 없으면 공식스탭이 비어 나옴(연도 가드용)
 }
 
-export async function loadTeachersFromDB(year: number): Promise<LoadTeachersResult> {
-  const [classSnap, staffSnap, specialSnap, extraSnap] = await Promise.all([
+/** 출석부 사본에는 대표 담임만 있어 공동 담임은 명단 API에서 받는다(2027년부터, 두 명 이상인 반만). */
+async function readCoTeachers(retreatId: string, year: number): Promise<Record<string, string[]> | null> {
+  if (year < 2027) return {};
+  const roster = await getRetreatRoster(retreatId, year).catch(() => null);
+  if (!roster || roster.homeroomsUnavailable) return null;
+  return Object.fromEntries(Object.entries(roster.classes).flatMap(([classKey, room]) => room?.teachers ? [[classKey, room.teachers]] : []));
+}
+
+export async function loadTeachersFromDB(year: number, retreatId: string): Promise<LoadTeachersResult> {
+  const [classSnap, staffSnap, specialSnap, extraSnap, coTeachers] = await Promise.all([
     get(ref(db, paths.classes(year))),
     get(ref(db, paths.teacherStaff(year))),
     get(ref(db, paths.teacherSpecial(year))),
     get(ref(db, paths.teacherExtra(year))),
+    readCoTeachers(retreatId, year),
   ]);
 
   const result: LoadableTeacher[] = [];
@@ -169,12 +180,15 @@ export async function loadTeachersFromDB(year: number): Promise<LoadTeachersResu
       // 새로 불러오는 명단의 이름은 현재 출석부 원장만 사용한다.
       const teacherName = cd.teacher?.trim();
       if (!teacherName) return;
-      result.push({
-        name: teacherName,
+      const names = [...new Set([teacherName, ...(coTeachers?.[classKey] ?? [])])];
+      names.forEach((name) => result.push({
+        name,
         bu: buNum === 1 ? "1부" : "2부",
         classKey: extra?.title?.trim() || `${grade}학년 ${cls}반`,
-        originKey: `class:${classKey}`, // 반 단위 안정 키 (부-학년-반)
-      });
+        // 반 단위 안정 키 (부-학년-반). 담임이 둘 이상이면 이름까지 넣는다 — 대표 담임은 가나다순이라
+        // 공동 담임이 늘면 바뀌고, 반 키만 쓰면 다른 선생님의 참석·배정 기록에 이름이 덮인다.
+        originKey: names.length > 1 ? `class:${classKey}:${name}` : `class:${classKey}`,
+      }));
     });
   }
 
@@ -209,6 +223,7 @@ export async function loadTeachersFromDB(year: number): Promise<LoadTeachersResu
   }
 
   return {
+    ...(coTeachers === null ? { coTeachersUnavailable: true as const } : {}),
     teachers: result.sort((a, b) => a.bu.localeCompare(b.bu) || a.classKey.localeCompare(b.classKey, "ko")),
     hasStaffNode: staffSnap.exists(),
   };

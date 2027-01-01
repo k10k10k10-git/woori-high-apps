@@ -7,6 +7,8 @@ export type RetreatRosterSnapshot = {
   students: Record<string, Student>;
   /** teachers는 공동 담임이 있는 반에만 온다. teacher는 지금처럼 대표 담임 한 명이다. */
   classes: Record<string, { teacher?: string; teachers?: string[]; students?: Record<string, Student> }>;
+  /** 공동 담임을 읽지 못해 대표 담임만 담겼다. */
+  homeroomsUnavailable?: true;
 };
 
 /** 수련회 화면은 서버에서 현재 역할을 재검증하고 해당 행사에 필요한 명단만 받는다. */
@@ -22,7 +24,7 @@ export async function getRetreatRoster(retreatId: string, year: number, signal?:
   if (auth.currentUser?.uid !== user.uid) throw new Error("로그인 계정이 바뀌었습니다.");
   if (!response.ok) throw new Error(typeof body?.error === "string" ? body.error : "수련회 명단을 불러오지 못했습니다.");
   if (body?.year !== year) throw new Error("수련회 연도가 바뀌었습니다. 새로고침해 주세요.");
-  return { year, students: body.students ?? {}, classes: body.classes ?? {} };
+  return { year, students: body.students ?? {}, classes: body.classes ?? {}, ...(body.homeroomsUnavailable === true ? { homeroomsUnavailable: true as const } : {}) };
 }
 
 export function subscribeRetreatRoster(

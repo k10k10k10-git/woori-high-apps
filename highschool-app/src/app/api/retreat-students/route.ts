@@ -7,11 +7,11 @@ import type { Participant, Student } from "@/lib/types";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** 우리틴즈가 원장인 해의 공동 담임. 두 명 이상인 반만 오고, 못 읽으면 출석부 담임 한 명만 보인다. */
-async function readHomerooms(year: number): Promise<Record<string, string[]>> {
+/** 우리틴즈가 원장인 해의 공동 담임. 두 명 이상인 반만 온다. 못 읽으면 null이고 화면은 출석부 담임 한 명만 쓴다. */
+async function readHomerooms(year: number): Promise<Record<string, string[]> | null> {
   if (year < 2027) return {};
   const value = await getPraiseAdmin().readRetreatHomeroomNames(year).catch(() => null);
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return Object.fromEntries(Object.entries(value).flatMap(([classKey, names]) => {
     const teachers = Array.isArray(names)
       ? names.filter((name): name is string => typeof name === "string").map((name) => name.trim()).filter(Boolean) : [];
@@ -37,6 +37,7 @@ export async function GET(request: Request) {
     let classes: unknown;
     let retreat: Record<string, unknown>;
     let homerooms: Record<string, string[]>;
+    let homeroomsUnavailable = false;
     try {
       const fields = ["participants", "groups", "rooms", "cellColors", "partialAttendances"];
       const [values, names] = await Promise.all([
@@ -44,7 +45,8 @@ export async function GET(request: Request) {
           .map((path) => database.get(path))),
         readHomerooms(year),
       ]);
-      homerooms = names;
+      homerooms = names ?? {};
+      homeroomsUnavailable = names === null;
       [classes] = values;
       retreat = Object.fromEntries(fields.map((field, index) => [field, values[index + 1]]));
     } catch {
@@ -75,7 +77,7 @@ export async function GET(request: Request) {
         ? Object.fromEntries(Object.entries(classes).map(([classKey, value]) =>
           [classKey, homerooms[classKey] && value && typeof value === "object" ? { ...value, teachers: homerooms[classKey] } : value]))
         : classes;
-      return { year, students, classes: withTeachers };
+      return { year, students, classes: withTeachers, ...(homeroomsUnavailable ? { homeroomsUnavailable } : {}) };
     }
     const allowed = new Set<string>();
     const participants = retreat?.participants;
@@ -114,6 +116,6 @@ export async function GET(request: Request) {
         classByKey[location.classKey].students[location.studentId] = selectedStudents[key];
       }
     }
-    return { year, students: selectedStudents, classes: classByKey };
+    return { year, students: selectedStudents, classes: classByKey, ...(homeroomsUnavailable ? { homeroomsUnavailable } : {}) };
   });
 }
