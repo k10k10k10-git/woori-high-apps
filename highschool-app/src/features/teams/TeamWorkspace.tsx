@@ -6,13 +6,14 @@ import { ArrowRight } from "@phosphor-icons/react";
 import { useAuth } from "@/context/AuthContext";
 import { subscribeApplications, subscribeSemesters, subscribeSessions, subscribeTeams } from "@/features/semester/db";
 import { featuredTerm, TERM_PHASE_LABEL, type TermPhase } from "@/features/semester/termPhase";
+import { termSubscriptions } from "@/features/semester/termSubscriptions";
 import type { Application, Semester, Session, Team } from "@/features/semester/types";
 import { semesterRoster, splitStudentsAndStaff } from "@/features/semester/roster";
 import { sessionDateLabel } from "@/features/semester/sessionDate";
 import { sessionDisplayLabel } from "@/features/semester/sessionKind";
 import { canManageAnnualFinance } from "@/features/portal/accessPolicy";
 import { sundayTeamOf, type SundayTeamKey } from "@/features/portal/featureCatalog";
-import { activeTeamKeys, canAccessTeam, canBrowseEveryTeam, canBrowseTeam, canEditTeam, membershipLabel, semesterTeamForKey } from "./teamModel";
+import { activeTeamKeys, canAccessTeam, canBrowseEveryTeam, canBrowseTeam, canEditTeam, membershipLabel, semesterTeamForKey, type TeamMemberships } from "./teamModel";
 import { TeamAccessState } from "./TeamAccessState";
 import { useLoadErrors } from "@/lib/useLoadErrors";
 import styles from "./TeamWorkspace.module.css";
@@ -58,36 +59,38 @@ function TeamWorkspaceContent({ teamKey, pickedSemesterId, onSelectSemester, onR
   const assigned = canAccessTeam(teamKey, roles, teamMemberships);
   const teamMeta = sundayTeamOf(teamKey)!;
 
+  const everyTeam = canBrowseEveryTeam(roles);
+  const membershipsKey = JSON.stringify(teamMemberships);
+  // 권한 객체가 같은 내용으로 새로 만들어져도 구독을 다시 열지 않게 내용으로 비교한다.
+  const visibleTerm = useMemo(() => {
+    const memberships = JSON.parse(membershipsKey) as TeamMemberships;
+    return (semesterId: string) => everyTeam || activeTeamKeys(memberships, semesterId).includes(teamKey);
+  }, [everyTeam, membershipsKey, teamKey]);
+
+  // 학기 이름(meta)을 기다리지 않고 ID가 정해지는 대로 볼 수 있는 학기의 팀 연결을 읽는다. 화면에는 목록이 온 학기만 낸다.
   useEffect(() => {
     if (!uid || loading || roleError || !allowed) return;
     let active = true;
-    const unsubscribe = subscribeSemesters((items) => { if (!active) return; setSemesters(items); setLoaded(true); ok("학기 목록"); }, (reason) => { if (!active) return; fail("학기 목록")(reason); setLoaded(true); });
-    return () => { active = false; unsubscribe(); };
-  }, [uid, loading, roleError, allowed, fail, ok]);
+    const teamLinks = termSubscriptions((id) => subscribeTeams(id, (teams) => {
+      if (!active) return;
+      setTermTeams((current) => ({ ...current, [id]: teams }));
+      setTermLoaded((current) => ({ ...current, [id]: true }));
+      ok(`${id} 팀 연결`);
+    }, (reason) => {
+      if (!active) return;
+      fail(`${id} 팀 연결`)(reason);
+      setTermLoaded((current) => ({ ...current, [id]: true }));
+    }));
+    const unsubscribe = subscribeSemesters((items) => {
+      if (!active) return;
+      setSemesters(items); setLoaded(true); ok("학기 목록");
+      teamLinks.sync(items.map(({ id }) => id).filter(visibleTerm));
+    }, (reason) => { if (!active) return; fail("학기 목록")(reason); setLoaded(true); },
+    (ids) => { if (active) teamLinks.sync(ids.filter(visibleTerm)); });
+    return () => { active = false; unsubscribe(); teamLinks.stop(); };
+  }, [uid, loading, roleError, allowed, visibleTerm, fail, ok]);
 
-  const visibleSemesters = useMemo(() => canBrowseEveryTeam(roles)
-    ? semesters
-    : semesters.filter((semester) => activeTeamKeys(teamMemberships, semester.id).includes(teamKey)),
-  [roles, semesters, teamKey, teamMemberships]);
-  const semesterIds = useMemo(() => visibleSemesters.map((semester) => semester.id).join("\u0000"), [visibleSemesters]);
-  useEffect(() => {
-    if (!uid || loading || roleError || !allowed || !semesterIds) return;
-    const ids = semesterIds.split("\u0000");
-    let active = true;
-    return (() => {
-      const unsubs = ids.map((id) => subscribeTeams(id, (teams) => {
-        if (!active) return;
-        setTermTeams((current) => ({ ...current, [id]: teams }));
-        setTermLoaded((current) => ({ ...current, [id]: true }));
-        ok(`${id} 팀 연결`);
-      }, (reason) => {
-        if (!active) return;
-        fail(`${id} 팀 연결`)(reason);
-        setTermLoaded((current) => ({ ...current, [id]: true }));
-      }));
-      return () => { active = false; unsubs.forEach((unsubscribe) => unsubscribe()); };
-    })();
-  }, [uid, loading, roleError, allowed, semesterIds, fail, ok]);
+  const visibleSemesters = useMemo(() => semesters.filter(({ id }) => visibleTerm(id)), [semesters, visibleTerm]);
 
   const teamsReady = visibleSemesters.every((semester) => termLoaded[semester.id]);
   const connectedTerms = visibleSemesters.filter((semester) => semesterTeamForKey(termTeams[semester.id] ?? [], teamKey));

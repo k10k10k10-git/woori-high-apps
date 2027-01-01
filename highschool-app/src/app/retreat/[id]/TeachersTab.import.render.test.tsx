@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/context/UIContext", () => ({ useUI: () => ({ toast: mocks.toast, uiConfirm: vi.fn() }) }));
 vi.mock("@/lib/db", () => ({
   getTeachers: async () => mocks.teachers, subscribeToTeachers: (_id: string, done: (list: unknown) => void) => { done(mocks.teachers); return () => {}; },
-  saveTeacher: mocks.save, updateTeacher: mocks.update, deleteTeacher: vi.fn(), loadTeachersFromDB: mocks.load, getRetreats: async () => [],
+  saveTeacher: mocks.save, updateTeacher: mocks.update, deleteTeacher: vi.fn(), loadTeachersFromDB: mocks.load, getRetreatIds: async () => [],
 }));
 import TeachersTab from "./TeachersTab";
 

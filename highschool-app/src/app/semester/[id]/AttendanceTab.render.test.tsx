@@ -2,14 +2,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Application, SessionAttendance } from "@/features/semester/types";
-const mock = vi.hoisted(() => ({ mobile: true, save: vi.fn().mockResolvedValue(undefined), clear: vi.fn().mockResolvedValue(undefined), subscribe: vi.fn(), all: vi.fn(), listener: null as null | ((value: SessionAttendance) => void) }));
+const mock = vi.hoisted(() => ({ mobile: true, save: vi.fn().mockResolvedValue(undefined), clear: vi.fn().mockResolvedValue(undefined), subscribe: vi.fn(), all: vi.fn(), completion: vi.fn(), listener: null as null | ((value: SessionAttendance) => void) }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "synthetic-admin" } }) }));
 vi.mock("@/context/UIContext", () => ({ useUI: () => ({ toast: vi.fn() }) }));
 vi.mock("@/context/ViewModeContext", () => ({ useViewMode: () => ({ isMobileView: mock.mobile }) }));
 vi.mock("@/features/semester/db", () => ({
   describeApplicant: () => "1부 · 1학년", setAttendance: mock.save, clearAttendance: mock.clear, updateCompletionEntry: vi.fn(),
   subscribeSessionAttendance: mock.subscribe,
-  subscribeAllAttendance: mock.all, subscribeCompletion: vi.fn(() => () => {}),
+  subscribeAllAttendance: mock.all, subscribeCompletion: mock.completion,
 }));
 import AttendanceTab from "./AttendanceTab";
 import { SemesterEditProvider } from "@/features/semester/EditContext";
@@ -18,6 +18,7 @@ beforeEach(() => {
     mock.listener = callback; callback({ "app-test": { s: "지각" } }); return () => { mock.listener = null; };
   });
   mock.all.mockReset().mockImplementation(() => () => {});
+  mock.completion.mockReset().mockImplementation(() => () => {});
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); mock.mobile = true; });
 
@@ -153,5 +154,70 @@ it("같은 주차로 왕복해도 예전 준비 상태를 재사용하지 않는
   act(() => receivers[0]({ "app-test": { s: "출석" } }));
   expect(screen.getByRole("button", { name: "합성 학생 출석" })).toBeDisabled();
   act(() => receivers[2]({}));
+  expect(screen.getByRole("button", { name: "합성 학생 출석" })).toBeEnabled();
+});
+
+const gridMember = { id: "app-test", studentId: "s", name: "합성 학생", bu: "1부", grade: 1, class: 1, status: "배치", teamId: "team-test", trainingClassId: "class-test", createdAt: "2026-09-01" } as Application;
+const gridSession = { id: "meeting", date: "2026-09-12", type: "정규" as const };
+
+it("표에서 사역팀과 훈련을 오가도 다시 읽지 않고 가진 출석을 바로 보여 준다", () => {
+  mock.mobile = false;
+  mock.all.mockImplementation((_sid, scope, receive) => { receive({ meeting: { "app-test": { s: scope === "team" ? "출석" : "결석" } } }); return () => {}; });
+  mock.completion.mockImplementation((_sid, receive) => { receive({}); return () => {}; });
+  render(<AttendanceTab sid="2026-2" teams={[]} trainingClasses={[]} sessions={[gridSession]} applications={[gridMember]} teamById={new Map()} meta={null} />);
+  expect(screen.getByRole("button", { name: /합성 학생.*현재 출석/ })).toBeEnabled();
+  expect(mock.all).toHaveBeenCalledTimes(2);
+  // 다시 읽는다면 응답이 늦는 상황이어야 차이가 드러난다.
+  mock.all.mockImplementation(() => () => {});
+  mock.completion.mockImplementation(() => () => {});
+  fireEvent.click(screen.getByRole("tab", { name: /훈련 출석부/ }));
+  expect(screen.getByRole("button", { name: /합성 학생.*현재 결석/ })).toBeEnabled();
+  expect(screen.queryByText("출석 기록을 불러오는 중입니다…")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("tab", { name: "사역팀 출석부" }));
+  expect(screen.getByRole("button", { name: /합성 학생.*현재 출석/ })).toBeEnabled();
+  expect(mock.all).toHaveBeenCalledTimes(2);
+  expect(mock.completion).toHaveBeenCalledTimes(1);
+});
+
+it("표에서도 세 원장이 모두 도착하기 전에는 입력을 열지 않는다", () => {
+  mock.mobile = false;
+  let receiveCompletion!: (value: object) => void;
+  mock.all.mockImplementation((_sid, _scope, receive) => { receive({}); return () => {}; });
+  mock.completion.mockImplementation((_sid, receive) => { receiveCompletion = receive; return () => {}; });
+  render(<AttendanceTab sid="2026-2" teams={[]} trainingClasses={[]} sessions={[gridSession]} applications={[gridMember]} teamById={new Map()} meta={null} />);
+  const cell = () => screen.getByRole("button", { name: /합성 학생.*출석 상태/ });
+  expect(cell()).toBeDisabled();
+  fireEvent.click(screen.getByRole("tab", { name: /훈련 출석부/ }));
+  expect(cell()).toBeDisabled();
+  act(() => receiveCompletion({}));
+  expect(cell()).toBeEnabled();
+});
+
+it("주차 보기에서 사역팀과 훈련을 바꾸면 새 원장이 도착할 때까지 저장을 잠근다", () => {
+  const receivers: Array<{ scope: string; receive: (value: SessionAttendance) => void }> = [];
+  mock.subscribe.mockImplementation((_sid, scope, _session, receive) => { receivers.push({ scope, receive }); return () => {}; });
+  render(<AttendanceTab sid="2026-2" teams={[]} trainingClasses={[]} sessions={[gridSession]} applications={[gridMember]} teamById={new Map()} meta={null} />);
+  const mark = () => screen.getByRole("button", { name: "합성 학생 출석" });
+  act(() => receivers[0].receive({}));
+  expect(mark()).toBeEnabled();
+  fireEvent.click(screen.getByRole("tab", { name: /훈련 출석부/ }));
+  expect(receivers.map((item) => item.scope)).toEqual(["team", "training"]);
+  expect(mark()).toBeDisabled();
+  act(() => receivers[0].receive({ "app-test": { s: "출석" } }));
+  expect(mark()).toBeDisabled();
+  act(() => receivers[1].receive({}));
+  expect(mark()).toBeEnabled();
+});
+
+it("표에서 주차 보기로 옮기면 그 주차가 도착할 때까지 저장을 잠근다", () => {
+  mock.mobile = false;
+  mock.all.mockImplementation((_sid, _scope, receive) => { receive({}); return () => {}; });
+  mock.completion.mockImplementation((_sid, receive) => { receive({}); return () => {}; });
+  let receive!: (value: SessionAttendance) => void;
+  mock.subscribe.mockImplementation((_sid, _scope, _session, next) => { receive = next; return () => {}; });
+  render(<AttendanceTab sid="2026-2" teams={[]} trainingClasses={[]} sessions={[gridSession]} applications={[gridMember]} teamById={new Map()} meta={null} />);
+  fireEvent.click(screen.getByRole("tab", { name: "주차별 체크" }));
+  expect(screen.getByRole("button", { name: "합성 학생 출석" })).toBeDisabled();
+  act(() => receive({}));
   expect(screen.getByRole("button", { name: "합성 학생 출석" })).toBeEnabled();
 });

@@ -113,3 +113,21 @@ it.each(["거절", "이미 삭제됨"])("삭제 표식이 %s 상태면 실제 �
   expect(mock.deleteFile).not.toHaveBeenCalled();
   expect(mock.remove).not.toHaveBeenCalled();
 });
+
+it("자료를 읽는 동안에는 빈 안내 대신 불러오는 중임을 알린다", () => {
+  let receive!: (links: ArchiveLink[]) => void;
+  mock.subscribe.mockImplementation((_sid, next) => { receive = next; return () => {}; });
+  render(<SemesterEditProvider canEdit={false}><ArchiveTab sid="2026-2" /></SemesterEditProvider>);
+  expect(screen.getByRole("status")).toHaveTextContent("보관된 자료를 불러오는 중입니다.");
+  expect(screen.queryByText(/아직 보관된 자료가 없습니다/)).not.toBeInTheDocument();
+  act(() => receive([]));
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.getByText(/아직 보관된 자료가 없습니다/)).toBeInTheDocument();
+});
+
+it("첫 읽기가 실패하면 불러오는 중 표시를 끝내고 오류를 안내한다", () => {
+  mock.subscribe.mockImplementation((_sid, _next, onError) => { onError(new Error("blocked")); return () => {}; });
+  render(<SemesterEditProvider canEdit={false}><ArchiveTab sid="2026-2" /></SemesterEditProvider>);
+  expect(screen.getByRole("alert")).toHaveTextContent("학기 자료를 불러오지 못했습니다");
+  expect(screen.queryByText("보관된 자료를 불러오는 중입니다.")).not.toBeInTheDocument();
+});

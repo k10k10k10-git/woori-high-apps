@@ -13,6 +13,7 @@ import SaveFeedback from "@/components/SaveFeedback";
 import { useSaveFeedback } from "@/features/semester/useSaveFeedback";
 import { useSubmitLock } from "@/lib/useSubmitLock";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
+import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
 
 const KIND_LABEL: Record<ArchiveLink["kind"], string> = {
   doc: "📄 문서",
@@ -30,6 +31,7 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
   const { toast, uiConfirm } = useUI();
   const canEdit = useSemesterCanEdit();
   const [links, setLinks] = useState<ArchiveLink[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -47,7 +49,7 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
   useEffect(() => {
     let active = true;
     const unsubscribe = subscribeArchiveLinks(sid, (next) => {
-      if (active) { setLinks(next); setLoadError(false); }
+      if (active) { setLinks(next); setLoaded(true); setLoadError(false); }
     }, () => { if (active) setLoadError(true); });
     return () => { active = false; unsubscribe(); };
   }, [sid, retry]);
@@ -167,7 +169,8 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
         <SaveFeedback state={saveFeedback.state} idleLabel={mode === "file" ? "파일 저장을 누르면 업로드됩니다" : "링크 저장을 누르면 저장됩니다"} dirtyLabel={mode === "file" ? "미저장 · 파일 저장을 눌러 주세요" : "미저장 · 링크 저장을 눌러 주세요"} />
       </div>}
 
-      <ul className="panel line-list">
+      {!loaded && !loadError && <WorkspaceSkeleton label="보관된 자료를 불러오는 중입니다." rows={3} />}
+      {loaded && <ul className="panel line-list">
         {links.map((l) => (
           <li key={l.id} className="py-2.5">
             <div className="flex items-center gap-2">
@@ -192,7 +195,7 @@ function ArchiveEditor({ sid, operationsBaseHref }: { sid: string; operationsBas
           </li>
         ))}
         {!loadError && links.length === 0 && <li className="py-3 text-sm text-slate-600"><p>아직 보관된 자료가 없습니다. {canEdit ? "위에서 파일을 올리거나 기존 시트·문서·폴더 링크를 연결해 주세요." : operationsBaseHref ? "학기 운영 자료 보관에서 공용 자료를 등록할 수 있습니다." : "자료가 필요하면 담당 교역자 또는 행정팀에 학기 공용 자료 등록을 요청해 주세요."}</p>{!canEdit && operationsBaseHref && <Link className="btn-secondary mt-3" href={`${operationsBaseHref}/archive`}>학기 자료 등록하러 가기</Link>}</li>}
-      </ul>
+      </ul>}
     </div>
   );
 }
