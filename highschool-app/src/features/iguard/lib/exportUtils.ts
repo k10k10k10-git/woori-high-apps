@@ -25,8 +25,11 @@ export function printAsPDF(htmlContent: string, title: string, landscape = false
       @media print { @page { margin: 1cm; size: A4 ${orientation}; } }
     </style>
   </head><body>${htmlContent}</body></html>`);
-  win.addEventListener("load", () => {
-    prepare?.(win.document);
+  win.addEventListener("load", async () => {
+    if (prepare) {
+      await win.document.fonts.ready;
+      prepare(win.document);
+    }
     win.print();
   }, { once: true });
   win.document.close();

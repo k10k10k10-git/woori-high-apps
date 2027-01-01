@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
-import { expect, it, vi } from "vitest";
-import { badgeCardsHtml, fitBadgeRoutePages, type BadgeCardData } from "./badgeCard";
+import { afterEach, expect, it, vi } from "vitest";
+import { badgeCardsHtml, layoutBadgePrintSheets, type BadgeCardData } from "./badgeCard";
 
 const groupLabels = Array.from({ length: 11 }, (_, index) => `${index + 1}조`);
 const card: BadgeCardData = {
@@ -20,8 +20,14 @@ const card: BadgeCardData = {
 };
 
 function parsePrint(cards: BadgeCardData[]) {
-  return new DOMParser().parseFromString(badgeCardsHtml(cards, "합성 <수련회>", 2027), "text/html");
+  document.body.innerHTML = badgeCardsHtml(cards, "합성 <수련회>", 2027);
+  return document;
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+});
 
 it("식사와 집회를 같은 명찰 인쇄 페이지에 두고 열 조와 두 구역마다 줄을 바꾼다", () => {
   const print = parsePrint([card]);
@@ -31,15 +37,15 @@ it("식사와 집회를 같은 명찰 인쇄 페이지에 두고 열 조와 두 
   ]);
   expect(pages.map(page => page.querySelector("header strong")?.textContent)).toEqual(Array(5).fill(card.staffName));
   expect(pages[0].querySelector(".badge-bus tbody tr")?.textContent).toContain("동승 & 스탭");
-  expect(pages[0].querySelector(".badge-gbs-grid")?.textContent).toContain("1층 A <회의실>");
-  expect([...pages[1].querySelectorAll("h2")].map(heading => heading.textContent)).toEqual(["식사 이동", "집회 이동"]);
-  const [meals, seating] = pages[1].querySelectorAll(".badge-route");
-  expect(meals.querySelector("tbody th")?.textContent).toBe("1일차 저녁");
-  expect([...meals.querySelectorAll(".badge-route-line")].map(line => line.textContent)).toEqual([
-    "1조 → 2조 → 3조 → 4조 → 5조 → 6조 → 7조 → 8조 → 9조 → 10조", "→ 11조",
+  expect(pages[0].querySelector(".badge-gbs")?.textContent).toContain("1층 A <회의실>");
+  expect([...pages[1].querySelectorAll("caption")].map(heading => heading.textContent)).toEqual(["식사 이동", "집회 이동"]);
+  const [meals, seating] = pages[1].querySelectorAll("table");
+  expect(meals.querySelector("tbody strong")?.textContent).toBe("1일차 저녁");
+  expect([...meals.querySelectorAll(".badge-meal-line")].map(line => line.textContent)).toEqual([
+    "1조→2조→3조→4조→5조→6조→7조→8조→9조→10조→", "11조",
   ]);
   expect([...seating.querySelectorAll(".badge-route-line")].map(line => line.textContent)).toEqual([
-    "1조 · 2조 / 3조 /", "미배정 / 4조 · 5조 /", "6조",
+    "1조\u200a·\u200a2조 / 3조 /", "미배정 / 4조\u200a·\u200a5조 /", "6조",
   ]);
   expect([...pages[2].querySelectorAll(".badge-assignment")].map(cell => cell.textContent)).toEqual(["정문 안내 <동편>", "대기실 확인"]);
   expect(pages[3].querySelector(".badge-time")?.textContent).toBe("24:30~25:30");
@@ -62,16 +68,21 @@ it("전체 인쇄에서는 스탭별 순서를 유지하고 일정이 빈 일차
   expect(pages[10].textContent).toContain("추가 일정");
 });
 
-it("한 쪽을 넘는 식사·집회 표에만 인쇄 배율을 적용한다", () => {
-  const print = parsePrint([card, card]);
-  const [normal, long] = print.querySelectorAll<HTMLElement>(".badge-route-page");
-  vi.spyOn(normal, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 760, 760, 900));
-  vi.spyOn(long, "getBoundingClientRect").mockImplementation(() => {
-    const scale = Number(long.style.getPropertyValue("--badge-route-scale"));
-    return new DOMRect(0, 760, 760, 1350 * scale);
+it("긴 일정은 이어지는 카드에 남기고 A4 한 면에 최대 네 장을 배치한다", () => {
+  const timeline = Array.from({ length: 5 }, (_, index) => ({
+    day: 2, time: "09:00", label: `일정 ${index + 1}`, assignments: [],
+  }));
+  const print = parsePrint([{ ...card, timeline }]);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains("badge-page")) return new DOMRect(0, 0, 396, 559);
+    const timelineRows = this.querySelectorAll(".badge-timeline tbody tr").length;
+    return new DOMRect(0, 40, 358, timelineRows * 200);
   });
-  fitBadgeRoutePages(print);
-  expect(normal.style.getPropertyValue("--badge-route-scale")).toBe("1");
-  expect(long.style.getPropertyValue("--badge-route-scale")).toBe("0.8");
-  expect(print.querySelector(".badge-measure-page")).toBeNull();
+  layoutBadgePrintSheets(print);
+  const sheets = [...print.querySelectorAll(".badge-sheet")];
+  expect(sheets.map(sheet => sheet.children.length)).toEqual([4, 3]);
+  expect([...print.querySelectorAll(".badge-timeline tbody th")].map(row => row.textContent)).toEqual(timeline.map(row => row.label));
+  const timelinePages = [...print.querySelectorAll(".badge-timeline")].map(table => table.closest(".badge-page")!);
+  expect(timelinePages.map(page => page.querySelector("h1")?.textContent)).toEqual(["2일차 일정", "2일차 일정 (계속)", "2일차 일정 (계속)"]);
+  expect(timelinePages.map(page => page.querySelector("header strong")?.textContent)).toEqual(Array(3).fill(card.staffName));
 });
