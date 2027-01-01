@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import TrainingTermWorkspace, { type TrainingTermSection } from "@/features/training/TrainingTermWorkspace";
+import type { TrainingTermSection } from "@/features/training/TrainingTermFrame";
+import TrainingTermWorkspace from "@/features/training/TrainingTermWorkspace";
 
 const SECTIONS = new Set<TrainingTermSection>(["overview", "roster", "attendance", "curriculum"]);
 
