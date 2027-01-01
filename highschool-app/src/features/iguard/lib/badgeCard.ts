@@ -309,6 +309,17 @@ export function layoutBadgePrintSheets(doc: Document) {
       }
 
       const table = item as HTMLTableElement;
+      if (table.classList.contains("badge-timeline")) {
+        page.body.append(table);
+        if (fitsBadgeCard(page.card, page.body)) continue;
+
+        table.classList.add("badge-timeline-compact");
+        if (fitsBadgeCard(page.card, page.body)) continue;
+
+        table.classList.remove("badge-timeline-compact");
+        table.remove();
+      }
+
       function appendTable() {
         const clone = table.cloneNode(false) as HTMLTableElement;
         for (const child of table.children) clone.append(child.cloneNode(child.tagName !== "TBODY"));
@@ -400,6 +411,7 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     .badge-arrow { font-size:6.5pt; color:#3f525d; flex:none; }
     .badge-page .badge-seating th { width:18%; padding:.35mm .8mm; }
     .badge-page .badge-timeline th, .badge-page .badge-timeline td { padding:.4mm .85mm; line-height:1.16; word-break:keep-all; }
+    .badge-page .badge-timeline-compact tbody th, .badge-page .badge-timeline-compact tbody td { padding-block:.2mm; }
     .badge-timeline thead th:first-child { width:15%; }
     .badge-timeline thead th:nth-child(2) { width:29%; }
     .badge-time { font-size:9pt; font-variant-numeric:tabular-nums; }

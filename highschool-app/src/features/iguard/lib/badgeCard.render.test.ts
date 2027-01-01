@@ -85,6 +85,25 @@ it("전체 인쇄에서는 스탭별 순서를 유지하고 일정이 빈 일차
   expect(pages[10].textContent).toContain("추가 일정");
 });
 
+it.each([[3, false], [4, true]])("일정 %i행에 여백을 줄여야 하는지 판단하고 한 장에 배치한다", (count, compact) => {
+  const timeline = Array.from({ length: count }, (_, index) => ({
+    day: 2, time: "09:00~09:30", label: `일정 ${index + 1}`, assignments: [],
+  }));
+  const print = parsePrint([{ ...card, timeline }]);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this.classList.contains("badge-page")) return new DOMRect(0, 0, 396, 559);
+    const timelineRows = this.querySelectorAll(".badge-timeline tbody tr").length;
+    const rowHeight = this.querySelector(".badge-timeline-compact") ? 125 : 130;
+    return new DOMRect(0, 40, 358, timelineRows * rowHeight);
+  });
+  layoutBadgePrintSheets(print);
+  const tables = [...print.querySelectorAll(".badge-timeline")];
+  expect(tables).toHaveLength(1);
+  expect(tables[0].classList.contains("badge-timeline-compact")).toBe(compact);
+  expect([...tables[0].querySelectorAll("tbody th")].map(row => row.textContent)).toEqual(timeline.map(row => row.label));
+  expect((tables[0].parentElement as HTMLElement).style.zoom).toBeFalsy();
+});
+
 it("긴 일정은 이어지는 카드에 남기고 A4 한 면에 최대 네 장을 배치한다", () => {
   const timeline = Array.from({ length: 5 }, (_, index) => ({
     day: 2, time: "09:00", label: `일정 ${index + 1}`, assignments: [],
@@ -98,6 +117,7 @@ it("긴 일정은 이어지는 카드에 남기고 A4 한 면에 최대 네 장�
   layoutBadgePrintSheets(print);
   const sheets = [...print.querySelectorAll(".badge-sheet")];
   expect(sheets.map(sheet => sheet.children.length)).toEqual([4, 3]);
+  expect(print.querySelector(".badge-timeline-compact")).toBeNull();
   expect([...print.querySelectorAll(".badge-timeline tbody th")].map(row => row.textContent)).toEqual(timeline.map(row => row.label));
   const timelinePages = [...print.querySelectorAll(".badge-timeline")].map(table => table.closest(".badge-page")!);
   expect(timelinePages.map(page => page.querySelector("h1")?.textContent)).toEqual(["2일차 일정", "2일차 일정 (계속)", "2일차 일정 (계속)"]);
