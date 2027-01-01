@@ -25,7 +25,7 @@ const flush = async () => { for (let i = 0; i < 15; i++) await Promise.resolve()
 function subscribe(cb = vi.fn(), error = vi.fn()) { const off = subscribeSemesters(cb, error); stops.push(off); return { cb, error, off }; }
 
 beforeEach(() => {
-  vi.useFakeTimers(); vi.clearAllMocks(); paths.clear();
+  vi.useFakeTimers(); vi.clearAllMocks(); paths.clear(); localStorage.clear();
   mocks.user = { uid: "approved", getIdToken: vi.fn(async () => "test-id-token") };
   vi.stubGlobal("fetch", mocks.fetch);
   mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ ids: ["2026-2"] }) });
@@ -39,6 +39,65 @@ function signIn(uid: string | null) {
   [...mocks.authObservers].forEach((notify) => notify());
 }
 afterEach(() => { stops.splice(0).forEach((off) => off()); signIn(null); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe("지난번 번호로 먼저 읽기", () => {
+  /** 이 기기에서 지난번에 받은 학기 번호. */
+  const remember = (ids: string[], uid = "approved") => localStorage.setItem("woori-high-known:semesters", JSON.stringify({ uid, ids }));
+  const answerIds = () => {
+    let answer!: (ids: string[]) => void;
+    mocks.fetch.mockImplementation(() => new Promise((resolve) => { answer = (ids) => resolve({ ok: true, json: async () => ({ ids }) }); }));
+    return async (ids: string[]) => { answer(ids); await flush(); };
+  };
+
+  it("서버 답을 기다리지 않고 그리고, 답이 오면 확인된 목록으로 바로잡는다", async () => {
+    remember(["2026-1", "2026-2"]);
+    const answer = answerIds();
+    const { cb } = subscribe();
+    expect([...paths.keys()].sort()).toEqual(["semesters/2026-1/meta", "semesters/2026-2/meta"]);
+    deliver("semesters/2026-1/meta", dated); deliver("semesters/2026-2/meta", dated);
+    expect(cb).toHaveBeenCalledExactlyOnceWith([{ id: "2026-2", meta: dated }, { id: "2026-1", meta: dated }], true);
+    await flush(); await answer(["2026-2", "2027-1"]);
+    expect(paths.get("semesters/2026-1/meta")!.off).toHaveBeenCalledOnce();
+    deliver("semesters/2027-1/meta", dated);
+    expect(cb).toHaveBeenLastCalledWith([{ id: "2027-1", meta: dated }, { id: "2026-2", meta: dated }]);
+  });
+
+  it("목록이 그대로여도 확인됐다고 한 번 더 알린다", async () => {
+    remember(["2026-2"]);
+    const { cb } = subscribe();
+    deliver("semesters/2026-2/meta", dated); await flush();
+    expect(cb.mock.calls).toEqual([[[{ id: "2026-2", meta: dated }], true], [[{ id: "2026-2", meta: dated }]]]);
+  });
+
+  it("지난번 번호만으로 빈 목록이나 오류를 알리지 않는다", async () => {
+    remember(["2026-1", "2026-2"]);
+    const answer = answerIds();
+    const { cb, error } = subscribe();
+    paths.get("semesters/2026-1/meta")!.fail(new Error("permission_denied"));
+    deliver("semesters/2026-2/meta", null); await flush();
+    expect(cb).not.toHaveBeenCalled(); expect(error).not.toHaveBeenCalled();
+    await answer([]);
+    expect(cb).toHaveBeenCalledExactlyOnceWith([]);
+  });
+
+  it("다른 계정의 번호는 쓰지 않고, 로그아웃하면 지운다", async () => {
+    remember(["2026-1"], "someone-else");
+    subscribe();
+    expect(paths.size).toBe(0);
+    await flush();
+    expect(localStorage.getItem("woori-high-known:semesters")).toContain("2026-2");
+    signIn(null);
+    expect(localStorage.getItem("woori-high-known:semesters")).toBeNull();
+  });
+
+  it("권한이 거절되면 적어 둔 번호를 지운다", async () => {
+    remember(["2026-2"]);
+    mocks.fetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({ error: "x" }) });
+    const { error } = subscribe(); await flush();
+    expect(error).toHaveBeenCalledOnce();
+    expect(localStorage.getItem("woori-high-known:semesters")).not.toContain("2026-2");
+  });
+});
 
 describe("학기 목록의 최소 경로 조회", () => {
   it("여러 화면이 ID 탐색과 meta 구독을 공유하고 출석·신청·루트 원장을 받지 않는다", async () => {
@@ -155,6 +214,9 @@ describe("학기 목록의 최소 경로 조회", () => {
   });
 });
 
+/** 남은 타이머가 없다. jsdom 이 localStorage 변경을 알리려고 예약하는 0초 타이머만 먼저 비운다. */
+const noTimers = async () => { await vi.advanceTimersByTimeAsync(0); expect(vi.getTimerCount()).toBe(0); };
+
 describe("메뉴를 옮겨도 학기 목록을 처음부터 다시 읽지 않는다", () => {
   const META = "semesters/2026-2/meta";
   async function leaveWithValue() {
@@ -195,7 +257,7 @@ describe("메뉴를 옮겨도 학기 목록을 처음부터 다시 읽지 않는
     back.off();
     await vi.advanceTimersByTimeAsync(5 * 60_000); expect(meta.off).toHaveBeenCalledOnce();
     expect(mocks.authObservers.size).toBe(0);
-    expect(vi.getTimerCount()).toBe(0);
+    await noTimers();
     expect(subscribe().cb).not.toHaveBeenCalled();
   });
 
@@ -210,7 +272,7 @@ describe("메뉴를 옮겨도 학기 목록을 처음부터 다시 읽지 않는
     const { meta } = await leaveWithValue();
     signIn(null);
     expect(meta.off).toHaveBeenCalledOnce();
-    expect(vi.getTimerCount()).toBe(0);
+    await noTimers();
     signIn("approved");
     expect(subscribe().cb).not.toHaveBeenCalled();
   });
@@ -249,7 +311,7 @@ describe("메뉴를 옮겨도 학기 목록을 처음부터 다시 읽지 않는
   it("ID 를 받고 첫 목록이 완성되기 전에 떠나면 구독을 바로 끊는다", async () => {
     const { cb, off } = subscribe(); await flush(); off();
     expect(paths.get(META)!.off).toHaveBeenCalledOnce();
-    expect(vi.getTimerCount()).toBe(0);
+    await noTimers();
     subscribe(); await flush(); deliver(META, dated);
     expect(cb).not.toHaveBeenCalled(); expect(mocks.fetch).toHaveBeenCalledTimes(2);
   });
@@ -261,7 +323,7 @@ describe("메뉴를 옮겨도 학기 목록을 처음부터 다시 읽지 않는
     meta.fail(new Error("permission_denied"));
     first.off();
     expect(meta.off).toHaveBeenCalledOnce();
-    expect(vi.getTimerCount()).toBe(0);
+    await noTimers();
     const back = subscribe();
     expect(back.cb).not.toHaveBeenCalled(); expect(back.error).not.toHaveBeenCalled();
     await flush(); deliver(META, dated);

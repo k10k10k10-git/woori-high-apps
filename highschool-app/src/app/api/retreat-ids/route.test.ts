@@ -20,7 +20,7 @@ beforeEach(() => {
   mocks.shallow.mockResolvedValue({ "-Retreat_1": true, "옛 수련회": true });
 });
 
-it("판정의 원천인 retreats 읽기 규칙이 그대로다(바뀌면 canRequestReadRetreats도 함께 고친다)", () => {
+it("판정의 원천인 retreats 읽기 규칙이 그대로다(바뀌면 canAccountReadRetreats도 함께 고친다)", () => {
   const rules = JSON.parse(readFileSync(resolve(process.cwd(), "../attendance-app/database.rules.json"), "utf8")).rules;
   expect(rules.retreats[".read"]).toBe("auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('retreatAdmins').child(auth.uid).val() != null || root.child('iguardMembers').child(auth.uid).val() != null)");
 });
@@ -47,12 +47,25 @@ it.each([
   ["admins 값이 true가 아닌 계정", { "admins/me": "true" }],
   ["현장 역할 표식만 남은 계정", { "iguardRoles/me": "team" }],
   ["다른 사람의 기록만 있는 계정", { "retreatAdmins/other": { role: "pastor" } }],
-])("규칙이 거절하는 %s에게는 ID를 탐색하지 않고 403을 준다", async (_label, ledger) => {
+])("규칙이 거절하는 %s에게는 ID를 담지 않고 403을 준다", async (_label, ledger) => {
   mocks.ledger = ledger;
   const response = await call();
   expect(response.status).toBe(403);
-  expect(await response.json()).not.toHaveProperty("ids");
-  expect(mocks.shallow).not.toHaveBeenCalled();
+  const text = await response.text();
+  expect(JSON.parse(text)).not.toHaveProperty("ids");
+  // 판정과 함께 읽기 시작한 ID는 거절된 응답 어디에도 없어야 한다.
+  expect(text).not.toContain("-Retreat_1");
+});
+
+it("권한 판정과 ID 읽기를 함께 시작하고, 거절이면 ID 읽기가 실패해도 403이다", async () => {
+  let release!: () => void;
+  const gate = new Promise<void>((done) => { release = done; });
+  mocks.get.mockImplementation(async () => { await gate; return null; });
+  mocks.shallow.mockRejectedValue(new Error("private"));
+  const response = call();
+  await vi.waitFor(() => expect(mocks.shallow).toHaveBeenCalledOnce());
+  release();
+  expect((await response).status).toBe(403);
 });
 
 it("로그인 토큰이 없거나 무효면 401이다", async () => {

@@ -18,7 +18,8 @@ const VIEW_MODE_CHANGE_EVENT = "woori-high:view-mode-change";
 
 const ViewModeContext = createContext<ViewModeContextValue | null>(null);
 
-function savedMode(isViewportMobile: boolean): ViewMode {
+/** 저장된 선택과 화면 폭으로 정하는 첫 모드. 첫 그리기 뒤 mode 상태가 이 값을 따라간다. */
+export function savedMode(isViewportMobile: boolean): ViewMode {
   if (typeof window === "undefined") return "desktop";
   return resolveInitialViewMode(window.localStorage.getItem(STORAGE_KEY), isViewportMobile);
 }

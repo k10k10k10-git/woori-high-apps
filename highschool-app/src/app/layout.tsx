@@ -38,10 +38,16 @@ export const viewport: Viewport = {
   ],
 };
 
+/** 자료 서버 주소. 첫 요청 전에 연결을 미리 열어 둔다. 설정이 없거나 잘못됐으면 생략한다. */
+function dataServerOrigin(): string | null {
+  try { return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "").origin; } catch { return null; }
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
+        {dataServerOrigin() && <link rel="preconnect" href={dataServerOrigin()!} crossOrigin="anonymous" />}
         <script dangerouslySetInnerHTML={{ __html: `
           (function() {
             try {

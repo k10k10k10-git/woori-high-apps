@@ -5,6 +5,8 @@ import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowClockwise, CaretLeft } from "@phosphor-icons/react";
+import { auth } from "@/lib/firebase";
+import { readKnownIds, writeKnownIds } from "@/lib/knownIds";
 import { createPraiseWorkspace, listPraiseCreateReferences, listPraiseWorkspaces, praiseOperationId } from "./api";
 import { canOpenPraiseAttendance } from "./permissions";
 import { usePraiseData } from "./usePraiseData";
@@ -33,7 +35,10 @@ export default function PraiseWorkspace({ workspaceId, initialTab, embedded = fa
   const [workspaces, setWorkspaces] = useState<PraiseMeta[]>([]);
   const [workspaceMeta, setWorkspaceMeta] = useState<Record<string, PraiseMeta>>({});
   const [canCreate, setCanCreate] = useState(false);
-  const [selected, setSelected] = useState(requestedSemester ? "" : requestedWorkspace);
+  // 주소에 지정이 없으면 지난번에 자동으로 열린 운영 기간을 먼저 열고, 목록이 오면 지금의 기본값으로 바로잡는다.
+  const [selected, setSelected] = useState(() => requestedSemester ? "" : requestedWorkspace || (readKnownIds("praise", auth.currentUser?.uid)[0] ?? ""));
+  // 첫 목록이 오기 전의 선택은 사용자가 고른 것이 아니다(고르기 칸도 그때까지 잠겨 있다).
+  const listed = useRef(false);
   const requestedSource = `${requestedWorkspace}:${requestedSemester}`;
   const [workspaceSource, setWorkspaceSource] = useState(requestedSource);
   if (workspaceSource !== requestedSource) { setWorkspaceSource(requestedSource); setSelected(selectPraiseWorkspace(workspaces, requestedWorkspace, requestedSemester)); }
@@ -52,7 +57,7 @@ export default function PraiseWorkspace({ workspaceId, initialTab, embedded = fa
   const reloadList = () => { setLoading(true); setError(""); setErrorCode(""); setRetry((value) => value + 1); };
   useEffect(() => {
     const controller = new AbortController();
-    void listPraiseWorkspaces(controller.signal).then((result) => { if (controller.signal.aborted) return; setWorkspaces(result.workspaces); setCanCreate(result.canCreate); setSelected((current) => current && result.workspaces.some((item) => item.id === current && (!requestedSemester || item.semesterId === requestedSemester)) ? current : selectPraiseWorkspace(result.workspaces, requestedWorkspace, requestedSemester)); }).catch((failure) => { if (!controller.signal.aborted) { setError(failure instanceof Error ? failure.message : "운영 공간을 불러오지 못했습니다."); setErrorCode(failure instanceof Error && "code" in failure && typeof failure.code === "string" ? failure.code : ""); } }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    void listPraiseWorkspaces(controller.signal).then((result) => { if (controller.signal.aborted) return; setWorkspaces(result.workspaces); setCanCreate(result.canCreate); const keep = listed.current; listed.current = true; const preferred = selectPraiseWorkspace(result.workspaces, requestedWorkspace, requestedSemester); const uid = auth.currentUser?.uid; if (uid && !requestedWorkspace && !requestedSemester) writeKnownIds("praise", uid, preferred ? [preferred] : []); setSelected((current) => current && (keep || requestedWorkspace) && result.workspaces.some((item) => item.id === current && (!requestedSemester || item.semesterId === requestedSemester)) ? current : preferred); }).catch((failure) => { if (!controller.signal.aborted) { setError(failure instanceof Error ? failure.message : "운영 공간을 불러오지 못했습니다."); setErrorCode(failure instanceof Error && "code" in failure && typeof failure.code === "string" ? failure.code : ""); } }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [retry, requestedWorkspace, requestedSemester]);
   return <main className={`praise-workspace${embedded ? " praise-workspace--embedded" : ""}`}>

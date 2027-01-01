@@ -50,8 +50,8 @@ async function readAccountLedger(account: VerifiedAccount) {
  * database.rules.json `retreats/.read` 와 같은 판정: admins 가 true 이거나 retreatAdmins·iguardMembers 에 기록이 있다.
  * 규칙은 역할 값을 보지 않으므로 해석한 역할(hasAnyMinistryRole)로 바꾸면 "권한 없음" 기록 계정이 달라진다.
  */
-export async function canRequestReadRetreats(request: Request): Promise<boolean> {
-  const { admin, retreatAdmin, iguardMember } = await readAccountLedger(await verifyPraiseRequest(request));
+export async function canAccountReadRetreats(account: VerifiedAccount): Promise<boolean> {
+  const { admin, retreatAdmin, iguardMember } = await readAccountLedger(account);
   return admin === true || (retreatAdmin ?? null) !== null || (iguardMember ?? null) !== null;
 }
 
@@ -80,6 +80,17 @@ export async function readPraiseActor(account: VerifiedAccount): Promise<PraiseA
       record(retreatAdmin)?.teamMemberships,
     ),
   };
+}
+
+/**
+ * 계정이 확인된 뒤 역할 판정과 자료 읽기를 함께 시작한다(왕복 한 번 절약).
+ * 자료는 부르는 쪽이 역할을 판정하고 나서 기다려 쓴다. 거절된 요청의 자료는 응답에 담기지 않고 버려진다.
+ */
+export async function authenticateWithPending<T>(request: Request, read: () => Promise<T>): Promise<{ actor: PraiseActor; pending: Promise<T> }> {
+  const account = await verifyPraiseRequest(request);
+  const pending = read();
+  pending.catch(() => {}); // 권한 오류가 먼저다. 통과한 요청은 pending 을 기다릴 때 실패를 그대로 받는다.
+  return { actor: await readPraiseActor(account), pending };
 }
 
 /** 클라이언트 역할·UID를 받지 않고 인증 서버가 확인한 Supabase 접근 토큰과 현재 역할 원장을 사용한다. */

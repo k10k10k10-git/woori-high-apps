@@ -58,6 +58,7 @@ const names = (cb: ReturnType<typeof vi.fn>) => cb.mock.calls.map(([list]) => (l
 
 beforeEach(() => {
   vi.useFakeTimers();
+  localStorage.clear();
   vi.spyOn(console, "warn").mockImplementation(() => {});
   fake = new FakeSupabase({ retreats: { "-b": { ...winter, ...heavy }, "-a": { ...summer, ...heavy } } });
   database = createDatabase({ client: () => fake, realtime: true, watchEnvironment: false, refreshDelayMs: 0, retryDelayMs: () => 5 });
@@ -325,5 +326,43 @@ describe("오류와 갱신", () => {
     expect(reads()).toEqual([]);
     mocks.user = null;
     await expect(getRetreatIds()).rejects.toThrow("로그인");
+  });
+});
+
+describe("지난번 번호로 먼저 읽기", () => {
+  const remember = (ids: string[]) => localStorage.setItem("woori-high-known:retreats", JSON.stringify({ uid: "one", ids }));
+  const delayIds = (ids: string[], ms: number) => fetchMock.mockImplementation(() => new Promise((resolve) =>
+    setTimeout(() => resolve({ ok: true, status: 200, json: async () => ({ ids }) }), ms)));
+
+  it("서버 답보다 먼저 그리고, 답이 오면 확인된 목록을 한 번 더 전한다", async () => {
+    remember(["-a"]);
+    delayIds(["-a", "-b"], 500);
+    const { cb } = subscribe();
+    await settle(100);
+    expect(names(cb)).toEqual([["여름 수련회"]]);
+    expect(cb.mock.calls[0][1]).toBe(true);
+    await settle(600);
+    expect(names(cb).at(-1)).toEqual(["여름 수련회", "겨울 수련회"]);
+    expect(cb.mock.calls.at(-1)).toHaveLength(1);
+  });
+
+  it("지워진 수련회만 적혀 있으면 서버가 답하기 전에 빈 목록을 알리지 않는다", async () => {
+    remember(["-gone"]);
+    delayIds([], 500);
+    const { cb, error } = subscribe();
+    await settle(100);
+    expect(cb).not.toHaveBeenCalled();
+    await settle(600);
+    expect(names(cb)).toEqual([[]]);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("번호만 적고 이름은 적지 않으며, 로그아웃하면 지운다", async () => {
+    subscribe();
+    await settle();
+    const saved = localStorage.getItem("woori-high-known:retreats")!;
+    expect(JSON.parse(saved)).toEqual({ uid: "one", ids: ["-a", "-b"] });
+    changeUser(null);
+    expect(localStorage.getItem("woori-high-known:retreats")).toBeNull();
   });
 });

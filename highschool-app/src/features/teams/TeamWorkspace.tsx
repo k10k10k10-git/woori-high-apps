@@ -54,6 +54,8 @@ function TeamWorkspaceContent({ teamKey, pickedSemesterId, onSelectSemester, onR
   const [termTeams, setTermTeams] = useState<TermTeams>({});
   const [termLoaded, setTermLoaded] = useState<Record<string, boolean>>({});
   const [loaded, setLoaded] = useState(false);
+  // 지난번 번호로 먼저 그린 목록에는 방금 만든 학기가 없을 수 있다. 고른 학기를 지우는 판단은 서버가 확인한 목록으로만 한다.
+  const [listConfirmed, setListConfirmed] = useState(false);
   const { fail, ok, message: error } = useLoadErrors(teamKey);
   const allowed = canBrowseTeam(teamKey, roles, teamMemberships);
   const assigned = canAccessTeam(teamKey, roles, teamMemberships);
@@ -81,9 +83,9 @@ function TeamWorkspaceContent({ teamKey, pickedSemesterId, onSelectSemester, onR
       fail(`${id} 팀 연결`)(reason);
       setTermLoaded((current) => ({ ...current, [id]: true }));
     }));
-    const unsubscribe = subscribeSemesters((items) => {
+    const unsubscribe = subscribeSemesters((items, provisional) => {
       if (!active) return;
-      setSemesters(items); setLoaded(true); ok("학기 목록");
+      setSemesters(items); setLoaded(true); setListConfirmed(!provisional); ok("학기 목록");
       teamLinks.sync(items.map(({ id }) => id).filter(visibleTerm));
     }, (reason) => { if (!active) return; fail("학기 목록")(reason); setLoaded(true); },
     (ids) => { if (active) teamLinks.sync(ids.filter(visibleTerm)); });
@@ -96,7 +98,7 @@ function TeamWorkspaceContent({ teamKey, pickedSemesterId, onSelectSemester, onR
   const connectedTerms = visibleSemesters.filter((semester) => semesterTeamForKey(termTeams[semester.id] ?? [], teamKey));
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
   const pickedSemester = connectedTerms.find((semester) => semester.id === pickedSemesterId);
-  const pickedMissing = loaded && teamsReady && !error && !!pickedSemesterId && !pickedSemester;
+  const pickedMissing = listConfirmed && teamsReady && !error && !!pickedSemesterId && !pickedSemester;
   useEffect(() => {
     if (pickedMissing) onSelectSemester("");
   }, [pickedMissing, onSelectSemester]);
