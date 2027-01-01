@@ -23,7 +23,10 @@ const live = (field: string) => nodes.filter((node) => node.path === `retreats/c
 const change = (field: string) => live(field).forEach((node) => node.change());
 const firstValues = () => FIELDS.forEach(change);
 const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
-const ok = (name: string, year = 2026): Reply => ({ ok: true, status: 200, json: async () => ({ year, students: { "1_s": { name } }, classes: {} }) });
+/** 전체 명단 역할의 응답. 명단이 행사 노드와 상관없이 정해진다. */
+const ok = (name: string, year = 2026): Reply => ({ ok: true, status: 200, json: async () => ({ year, studentsInClasses: true, classes: { "1-1-1": { students: { s: { name } } } } }) });
+/** 현장·조장처럼 행사 노드로 학생을 고르는 역할의 응답. */
+const okPartial = (name: string): Reply => ({ ok: true, status: 200, json: async () => ({ year: 2026, students: { "1_s": { name } }, classes: {} }) });
 const error = (status: number, message: string): Reply => ({ ok: false, status, json: async () => ({ error: message }) });
 const answer = async (reply: Reply) => { replies.at(-1)!.resolve(reply); await tick(); };
 const names = (callback: ReturnType<typeof vi.fn>) => callback.mock.calls.map(([roster]) => (roster as RetreatRosterSnapshot).students["1_s"]?.name);
@@ -94,13 +97,32 @@ describe("수련회 명단 구독 공유", () => {
     expect(mocks.fetch).toHaveBeenCalledTimes(3);
   });
 
-  it("노드 첫 값이 늦어도 명단을 부르고, 뒤늦은 첫 값은 변경으로 보아 한 번 더 읽는다", async () => {
+  it("명단은 노드 첫 값을 기다리지 않고 화면을 열자마자 부른다", async () => {
+    open();
+    await tick();
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("행사 노드로 고르는 명단은 먼저 온 첫 값도 놓치지 않게 한 번만 더 읽는다", async () => {
+    const { callback } = open();
+    firstValues();
+    await tick(200);
+    await answer(okPartial("먼저"));
+    await tick(150);
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    await answer(okPartial("나중"));
+    await tick(1_000);
+    expect(names(callback)).toEqual(["먼저", "나중"]);
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("행사 노드로 고르는 명단은 뒤늦은 첫 값을 변경으로 보아 한 번 더 읽는다", async () => {
     const { callback } = open();
     await tick(1_000);
-    await answer(ok("먼저"));
+    await answer(okPartial("먼저"));
     firstValues();
     await tick(150);
-    await answer(ok("나중"));
+    await answer(okPartial("나중"));
     expect(names(callback)).toEqual(["먼저", "나중"]);
     expect(mocks.fetch).toHaveBeenCalledTimes(2);
   });
@@ -348,7 +370,7 @@ describe("한 번 읽기", () => {
     const first = rosterModule.getSharedRetreatRoster("camp", 2026);
     open();
     live("groups")[0].fail(new Error("permission_denied"));
-    firstValues();
+    FIELDS.filter((field) => field !== "groups").forEach(change);
     await tick(150);
     await answer(ok("처음"));
     expect((await first).students["1_s"].name).toBe("처음");
@@ -372,7 +394,7 @@ describe("한 번 읽기", () => {
     expect(await read).toEqual({ year: 2026, classes, students: { "1_s": { id: "1_s", name: "학생", buNum: 1, grade: 2, class: 3 } } });
     const old = getRetreatRoster("camp", 2026);
     await tick();
-    await answer(ok("옛 응답"));
+    await answer(okPartial("옛 응답"));
     expect((await old).students["1_s"].name).toBe("옛 응답");
   });
 });

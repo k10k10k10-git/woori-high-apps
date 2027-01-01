@@ -7,7 +7,9 @@ const mocks = vi.hoisted(() => ({
   homerooms: vi.fn<(year: number) => Promise<unknown>>(),
   reads: [] as string[],
 }));
-vi.mock("@/features/praise/server/httpAuth", () => ({ authenticatePraiseRequest: async () => mocks.actor }));
+vi.mock("@/features/praise/server/httpAuth", () => ({
+  authenticateWithPending: async (_request: Request, read: () => Promise<unknown>) => ({ actor: mocks.actor, pending: read() }),
+}));
 vi.mock("@/features/praise/server/supabaseAdmin", () => ({
   getPraiseAdmin: () => ({ database: { get: async (path: string) => { mocks.reads.push(path); return mocks.data[path] ?? null; } }, readRetreatHomeroomNames: mocks.homerooms }),
   PraiseRequestError: class PraiseRequestError extends Error {},
@@ -43,7 +45,13 @@ describe("수련회 현장 학생 API", () => {
     mocks.actor.roles.retreat = "none";
     const response = await GET(new Request("https://example.test/api/retreat-students?retreatId=camp"));
     expect(await response.json()).toEqual({ students: {} });
-    mocks.actor.roles.retreat = "fieldStaff";
+    // 연도만 함께 읽고 학생 자료에는 손대지 않는다.
+    expect(mocks.reads).toEqual(["retreats/camp/year"]);
+  });
+  it("경로로 쓸 수 없는 수련회 ID는 아무 것도 읽지 않는다", async () => {
+    const response = await GET(new Request("https://example.test/api/retreat-students?retreatId=a%2Fb"));
+    expect(await response.json()).toEqual({ students: {} });
+    expect(mocks.reads).toEqual([]);
   });
   it.each(["adminTeam", "fieldStaff"])("2027년 공동 담임을 해당 반에 함께 반환한다 (%s)", async (role) => {
     mocks.actor.roles.retreat = role;
@@ -87,11 +95,6 @@ describe("수련회 현장 학생 API", () => {
     expect(Object.keys(body.students)).toEqual(["1_s1"]);
     expect(body.studentsInClasses).toBeUndefined();
     expect(JSON.stringify(body)).not.toMatch(/불참자|111|222/);
-  });
-  it("역할이 없으면 아무 것도 읽지 않는다", async () => {
-    mocks.actor.roles.retreat = "none";
-    await GET(new Request("https://example.test/api/retreat-students?retreatId=camp"));
-    expect(mocks.reads).toEqual([]);
   });
   it("classes만 받겠다고 한 화면에는 명단을 한 번만 보내고, 거기서 만든 students는 옛 응답과 같다", async () => {
     mocks.actor.roles.retreat = "adminTeam";

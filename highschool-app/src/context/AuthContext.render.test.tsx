@@ -72,6 +72,7 @@ async function settle(uid: string, values: Record<string, unknown>, request: Pro
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   reads = new Map();
   mocks.onAuthStateChanged.mockImplementation((_auth: unknown, callback: typeof onAuth, error: typeof onAuthError) => {
     onAuth = callback;
@@ -231,5 +232,63 @@ describe("AuthProvider — 최신 인증 요청만 화면에 반영", () => {
     view.unmount();
     expect(mocks.unsubscribe).toHaveBeenCalledOnce();
     await settle("a", { admins: true }, pending);
+  });
+});
+
+describe("AuthProvider — 지난번 계정의 권한을 미리 읽기", () => {
+  const remember = (uid: string) => localStorage.setItem("woori-high-known:account", JSON.stringify({ uid, ids: [] }));
+  const signedIn = (uid: string) => { let pending!: Promise<void>; act(() => { pending = onAuth(user(uid)); }); return pending; };
+
+  it("로그인 확인 전에 읽기 시작하고, 같은 계정이면 다시 읽지 않는다", async () => {
+    remember("a");
+    render(<AuthProvider><AuthState /></AuthProvider>);
+    expect(mocks.get).toHaveBeenCalledTimes(4);
+    // 확인 전에는 미리 읽은 권한을 화면에 쓰지 않는다.
+    await act(async () => finishReads("a", { admins: true }));
+    expect(state()).toMatchObject({ uid: null, loading: true, roles: NO_ROLES });
+    const pending = signedIn("a");
+    await act(() => pending);
+    expect(mocks.get).toHaveBeenCalledTimes(4);
+    expect(state()).toMatchObject({ uid: "a", loading: false, roleError: false });
+    expect(state().roles).not.toEqual(NO_ROLES);
+  });
+
+  it("다른 계정으로 확인되면 미리 읽은 것을 버린다", async () => {
+    remember("a");
+    render(<AuthProvider><AuthState /></AuthProvider>);
+    await act(async () => finishReads("a", { admins: true }));
+    await settle("b", {}, signedIn("b"));
+    expect(state()).toMatchObject({ uid: "b", loading: false, roles: NO_ROLES });
+    expect(localStorage.getItem("woori-high-known:account")).toContain('"b"');
+  });
+
+  it("미리 읽기가 실패하면 오류로 끝내지 않고 확인된 계정으로 다시 읽는다", async () => {
+    remember("a");
+    render(<AuthProvider><AuthState /></AuthProvider>);
+    await act(async () => { reads.get("retreatAdmins/a")!.reject(new Error("permission_denied")); });
+    let pending!: Promise<void>;
+    await act(async () => { pending = onAuth(user("a")); });
+    expect(mocks.get).toHaveBeenCalledTimes(8);
+    await settle("a", { admins: true }, pending);
+    expect(state()).toMatchObject({ uid: "a", roleError: false });
+    expect(state().roles).not.toEqual(NO_ROLES);
+  });
+
+  it("로그아웃하면 적어 둔 것을 모두 지운다", async () => {
+    remember("a");
+    localStorage.setItem("woori-high-known:praise", JSON.stringify({ uid: "a", ids: ["w"] }));
+    localStorage.setItem("woori-high-view-mode", "desktop");
+    render(<AuthProvider><AuthState /></AuthProvider>);
+    await act(() => onAuth(null));
+    expect(Object.keys(localStorage)).toEqual(["woori-high-view-mode"]);
+  });
+
+  it("화면을 그리지 않는 바깥 틀에서는 로그인·권한을 묻지 않고, 전환하면 시작한다", () => {
+    remember("a");
+    const view = render(<AuthProvider paused><AuthState /></AuthProvider>);
+    expect(mocks.onAuthStateChanged).not.toHaveBeenCalled();
+    expect(mocks.get).not.toHaveBeenCalled();
+    view.rerender(<AuthProvider><AuthState /></AuthProvider>);
+    expect(mocks.onAuthStateChanged).toHaveBeenCalledOnce();
   });
 });

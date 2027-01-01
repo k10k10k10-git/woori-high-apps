@@ -68,9 +68,10 @@ export function requirePraiseAccess(actor: PraiseActor) {
     403,
   );
 }
-export async function listPraise(actor: PraiseActor) {
+/** pendingIds: 역할 판정과 함께 미리 읽기 시작한 ID. 여기서 권한을 확인한 뒤에만 쓴다. */
+export async function listPraise(actor: PraiseActor, pendingIds?: Promise<string[]>) {
   requirePraiseAccess(actor);
-  const ids = await listWorkspaceIds();
+  const ids = await (pendingIds ?? listWorkspaceIds());
   const workspaces: PraiseMeta[] = [];
   // 학기별 원장 대신 작은 meta 노드만 제한 병렬로 조회한다.
   for (let start = 0; start < ids.length; start += 6) {

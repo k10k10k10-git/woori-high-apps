@@ -38,7 +38,8 @@ import { useLoadErrors } from "@/lib/useLoadErrors";
 import { activeTeamKeys, canEditTeam } from "@/features/teams/teamModel";
 import NewFriendsTab from "../semester/[id]/NewFriendsTab";
 
-const PraiseWorkspace = dynamic(() => import("@/features/praise/PraiseWorkspace"), { loading: () => <p role="status" className="p-8">찬양팀 화면을 불러오고 있습니다…</p> });
+const loadPraiseWorkspace = () => import("@/features/praise/PraiseWorkspace");
+const PraiseWorkspace = dynamic(loadPraiseWorkspace, { loading: () => <p role="status" className="p-8">찬양팀 화면을 불러오고 있습니다…</p> });
 const AnnualFinanceTab = dynamic(() => import("@/features/finance/AnnualFinanceTab"), { loading: () => <p role="status" className="p-8">연간 회계를 불러오는 중입니다…</p> });
 
 type SundayTab = (typeof SUNDAY_MINISTRY_TABS)[number];
@@ -82,6 +83,8 @@ const TAB_TITLES: Partial<Record<SundayTab, string>> = {
 
 export default function SundayMinistryClient(props: { team?: SundayTeamKey; initialTab?: string; workspaceId?: string }) {
   const { user, loading, roleError, roles, teamMemberships } = useAuth();
+  // 권한 확인을 기다리는 동안 화면 코드를 함께 받는다. 자료는 권한 확인 뒤에만 읽는다.
+  useEffect(() => { if (props.team === "praise") void loadPraiseWorkspace().catch(() => {}); }, [props.team]);
   return <SundayMinistryClientContent key={`${user?.uid ?? "guest"}:${loading}:${!!roleError}:${roles.semester}:${roles.retreat}:${JSON.stringify(teamMemberships)}`} {...props} />;
 }
 

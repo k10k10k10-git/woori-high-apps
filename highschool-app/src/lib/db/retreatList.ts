@@ -1,6 +1,7 @@
 import { onValue, ref } from "@/lib/rtdb";
 import { compareKeys } from "@/lib/rtdb/ordering";
 import { onAuthStateChanged } from "@/lib/supabaseAuth";
+import { forgetKnownIds, readKnownIds, writeKnownIds } from "@/lib/knownIds";
 import { auth, db } from "../firebase";
 import { paths } from "../paths";
 import type { Retreat } from "../types";
@@ -24,7 +25,8 @@ export function toRetreatSummary(id: string, value: Partial<Retreat>): Retreat {
   };
 }
 
-type Listener = { cb: (retreats: Retreat[]) => void; onError?: (error: Error) => void };
+/** provisional: 지난번 번호로 먼저 그린 목록. 서버가 확인한 목록이 곧 다시 온다. */
+type Listener = { cb: (retreats: Retreat[], provisional?: true) => void; onError?: (error: Error) => void };
 type Entry = { values: Record<string, unknown>; ready: Set<string>; failed: boolean; offs: (() => void)[] };
 
 /** 마지막 화면이 떠난 뒤 구독을 유지하는 시간. */
@@ -46,14 +48,19 @@ async function fetchRetreatIds(uid: string, signal: AbortSignal): Promise<string
     headers: { Authorization: `Bearer ${token}` }, cache: "no-store", signal,
   });
   const body = await response.json().catch(() => null);
-  if (response.status === 401 || response.status === 403) throw new RetreatListDeniedError("수련회 목록을 볼 권한을 확인하지 못했습니다.");
+  if (response.status === 401 || response.status === 403) {
+    writeKnownIds("retreats", uid, []);
+    throw new RetreatListDeniedError("수련회 목록을 볼 권한을 확인하지 못했습니다.");
+  }
   if (!response.ok || !Array.isArray(body?.ids) || body.ids.some((id: unknown) =>
     typeof id !== "string" || !id || /[.#$\[\]/\u0000-\u001f\u007f]/.test(id))) {
     throw new Error("수련회 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
   }
   if (auth.currentUser?.uid !== uid) throw new Error("로그인 계정이 바뀌었습니다.");
   // 회의록의 수련회 고르기처럼 받은 순서를 그대로 보이는 화면이 있어 예전 구독의 키 순서를 지킨다.
-  return [...new Set<string>(body.ids)].sort(compareKeys);
+  const ids = [...new Set<string>(body.ids)].sort(compareKeys);
+  writeKnownIds("retreats", uid, ids);
+  return ids;
 }
 
 const stores = new Map<string, ReturnType<typeof createStore>>();
@@ -62,7 +69,10 @@ function createStore(uid: string) {
   const listeners = new Set<Listener>();
   const entries = new Map<string, Entry>();
   let disposed = false, discovered = false, refreshing = false, refreshAgain = false;
+  /** 서버 답을 기다리는 동안 지난번 번호로 먼저 읽는 중. */
+  let guessing = false;
   let value: Retreat[] | undefined;
+  let valueConfirmed = false;
   let error: Error | undefined;
   let controller: AbortController | undefined;
   let emitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -74,6 +84,7 @@ function createStore(uid: string) {
     if (!active()) return;
     clearTimeout(firstValueTimer);
     value = undefined;
+    guessing = false;
     if (!listeners.size) { dispose(); return; } // 기다리는 화면이 없으면 오류를 남겨 두지 않는다.
     if (error) return; // 칸마다 오는 같은 거절을 한 번만 알린다.
     error = reason;
@@ -81,18 +92,22 @@ function createStore(uid: string) {
     [...listeners].forEach((listener) => listener.onError?.(reason));
   };
   const emit = () => {
-    if (!active() || !discovered || [...entries.values()].some((entry) =>
+    if (!active() || !(discovered || guessing) || [...entries.values()].some((entry) =>
       entry.failed || entry.ready.size < RETREAT_SUMMARY_FIELDS.length)) return;
     // 모든 칸이 비었으면 다른 화면에서 지운 수련회다. ID 목록이 갱신되기 전에도 숨긴다.
     const next = [...entries].filter(([, entry]) => Object.values(entry.values).some((field) => field != null))
       .sort(([a], [b]) => compareKeys(a, b))
       .map(([id, entry]) => toRetreatSummary(id, entry.values));
+    // 지난번 번호만으로는 "수련회가 없다"고 말하지 않는다.
+    if (!discovered && !next.length) return;
     clearTimeout(firstValueTimer);
-    if (value && JSON.stringify(next) === JSON.stringify(value)) return;
+    if (value && valueConfirmed === discovered && JSON.stringify(next) === JSON.stringify(value)) return;
     value = next;
+    valueConfirmed = discovered;
     error = undefined;
-    [...listeners].forEach((listener) => listener.cb(next));
+    [...listeners].forEach((listener) => deliver(listener, next));
   };
+  const deliver = (listener: Listener, list: Retreat[]) => { if (valueConfirmed) listener.cb(list); else listener.cb(list, true); };
   // 한 번에 도착하는 여러 칸을 묶어 반쯤 바뀐 수련회를 보이지 않는다.
   const scheduleEmit = () => { clearTimeout(emitTimer); emitTimer = setTimeout(emit, 0); };
 
@@ -107,6 +122,8 @@ function createStore(uid: string) {
       scheduleEmit();
     }, (reason) => {
       if (!current()) return;
+      // 지난번 번호가 지금은 막혔을 수 있다. 조용히 빼고 서버 답을 따른다.
+      if (!discovered) { detach(id); scheduleEmit(); return; }
       entry.failed = true;
       fail(reason);
     }));
@@ -135,6 +152,7 @@ function createStore(uid: string) {
       for (const [id, entry] of [...entries]) if (!ids.includes(id) || entry.failed) detach(id);
       ids.forEach((id) => { if (!entries.has(id)) attach(id); });
       discovered = true;
+      guessing = false;
       scheduleEmit();
     } catch (reason) {
       if (!active()) return;
@@ -154,7 +172,7 @@ function createStore(uid: string) {
   window.addEventListener("online", refreshVisible);
   document.addEventListener("visibilitychange", refreshVisible);
   // 로그아웃·계정 교체·신원 확인 실패는 유지 시간을 기다리지 않는다.
-  const offAuth = onAuthStateChanged(auth, (user) => { if (user?.uid !== uid) dispose(); }, () => dispose());
+  const offAuth = onAuthStateChanged(auth, (user) => { if (!user) forgetKnownIds(); if (user?.uid !== uid) dispose(); }, () => dispose());
 
   function dispose() {
     if (disposed) return;
@@ -178,13 +196,18 @@ function createStore(uid: string) {
     join(listener: Listener) {
       clearTimeout(keepTimer);
       listeners.add(listener);
-      if (value) { listener.cb(value); return; }
+      if (value) { deliver(listener, value); return; }
+      if (!discovered && !entries.size && !error) {
+        const known = readKnownIds("retreats", uid);
+        guessing = known.length > 0;
+        known.forEach(attach);
+      }
       // 첫 화면이거나 앞 시도가 실패한 상태다. 지난 오류를 전하지 않고 새로 묻는다.
       if (listeners.size === 1 || error) { error = undefined; void refresh(); }
     },
     leave(listener: Listener) {
       if (!listeners.delete(listener) || listeners.size) return;
-      if (value && active()) keepTimer = setTimeout(dispose, KEEP_MS);
+      if (value && valueConfirmed && active()) keepTimer = setTimeout(dispose, KEEP_MS);
       else dispose();
     },
   };

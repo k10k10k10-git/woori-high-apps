@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, Re
 import { AuthIdentityError, onAuthStateChanged, retryAuthIdentity, signInWithGoogle, signOut as authSignOut, type User } from "@/lib/supabaseAuth";
 import { get, ref } from "@/lib/rtdb";
 import { auth, db } from "@/lib/firebase";
+import { forgetKnownIds, readKnownAccount, writeKnownIds } from "@/lib/knownIds";
 import { paths } from "@/lib/paths";
 import { NO_ROLES, resolveMinistryRoles, type MinistryRoles } from "@/features/portal/accessPolicy";
 import { mergeTeamMemberships, type TeamMemberships } from "@/features/teams/teamModel";
@@ -38,7 +39,19 @@ async function canReadAsMainAdmin(uid: string): Promise<boolean> {
   }
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+function readRoleRecords(uid: string) {
+  return Promise.all([
+    get(ref(db, paths.retreatAdmin(uid))),
+    get(ref(db, paths.iguardMember(uid))),
+    get(ref(db, paths.iguardRole(uid))),
+    canReadAsMainAdmin(uid),
+  ]);
+}
+
+/**
+ * paused: 이 문서가 화면을 그리지 않는 바깥 틀일 때 참. 안쪽 틀이 같은 확인을 하므로 두 번 묻지 않는다.
+ */
+export function AuthProvider({ children, paused = false }: { children: ReactNode; paused?: boolean }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [roles, setRoles] = useState<MinistryRoles>(NO_ROLES);
@@ -49,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const authRequest = useRef(0);
   // 로그인은 됐지만 규칙용 uid(whoami)를 확인하지 못한 상태. "다시 시도"가 신원부터 다시 묻는다.
   const identityPending = useRef(false);
+  // 지난번 계정의 권한을 로그인 확인과 함께 미리 읽은 것. 확인된 계정이 같을 때 한 번만 쓴다.
+  const earlyRoles = useRef<{ uid: string; records: ReturnType<typeof readRoleRecords> } | null>(null);
 
   const loadRoles = useCallback(async (u: User | null) => {
       const request = ++authRequest.current;
@@ -60,14 +75,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTeamMemberships({});
       setCanSearchOfficialRoster(false);
       setMemberName(null);
+      const early = earlyRoles.current;
+      earlyRoles.current = null;
+      if (u?.uid !== readKnownAccount()) forgetKnownIds();
+      if (u) writeKnownIds("account", u.uid, []);
       if (u) {
         try {
-          const [retreatAdminSnap, iguardMemberSnap, iguardRoleSnap, isMainAdmin] = await Promise.all([
-            get(ref(db, paths.retreatAdmin(u.uid))),
-            get(ref(db, paths.iguardMember(u.uid))),
-            get(ref(db, paths.iguardRole(u.uid))),
-            canReadAsMainAdmin(u.uid),
-          ]);
+          // 미리 읽기가 실패했으면(로그인 만료·연결 끊김) 확인된 계정으로 처음부터 읽는다.
+          const [retreatAdminSnap, iguardMemberSnap, iguardRoleSnap, isMainAdmin] =
+            (early?.uid === u.uid ? await early.records.catch(() => null) : null) ?? await readRoleRecords(u.uid);
           // 로그아웃·계정 전환 뒤 늦게 도착한 이전 조회가 현재 역할을 덮지 않게 한다.
           if (request !== authRequest.current) return;
           const retreatAdmin = retreatAdminSnap.val();
@@ -131,12 +147,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (paused) return;
+    const uid = readKnownAccount();
+    if (uid) {
+      earlyRoles.current = { uid, records: readRoleRecords(uid) };
+      earlyRoles.current.records.catch(() => {});
+    }
     const unsub = onAuthStateChanged(auth, loadRoles, identityFailed);
     return () => {
       authRequest.current += 1;
       unsub();
     };
-  }, [loadRoles, identityFailed]);
+  }, [loadRoles, identityFailed, paused]);
 
   function retryRoles() {
     if (identityPending.current) {

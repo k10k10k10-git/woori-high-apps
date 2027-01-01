@@ -5,7 +5,7 @@ vi.mock("./supabaseAdmin", async (importOriginal) => {
   const original = await importOriginal<typeof import("./supabaseAdmin")>();
   return { ...original, getPraiseAdmin: mocks.admin };
 });
-import { authenticatePraiseRequest } from "./httpAuth";
+import { authenticatePraiseRequest, authenticateWithPending } from "./httpAuth";
 const request = (token: string | null = "Bearer signed-token") => new Request("https://example.test/api/praise", { headers: token ? { authorization: token } : {} });
 beforeEach(() => {
   vi.resetAllMocks(); mocks.values = {};
@@ -55,6 +55,17 @@ describe("찬양팀 요청 인증", () => {
     mocks.verify.mockRejectedValue({ code: "invalid_token", message: "비공개 내부 오류" });
     await expect(authenticatePraiseRequest(request())).rejects.toMatchObject({ status: 401 });
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+  it("토큰이 확인된 뒤에만 자료를 함께 읽고, 권한 오류가 자료 오류보다 먼저다", async () => {
+    const read = vi.fn(async () => "자료");
+    mocks.verify.mockRejectedValueOnce({ code: "invalid_token" });
+    await expect(authenticateWithPending(request(), read)).rejects.toMatchObject({ status: 401 });
+    expect(read).not.toHaveBeenCalled();
+    const { actor, pending } = await authenticateWithPending(request(), read);
+    expect(actor.uid).toBe("test-user");
+    await expect(pending).resolves.toBe("자료");
+    const failed = await authenticateWithPending(request(), async () => { throw new Error("자료 오류"); });
+    await expect(failed.pending).rejects.toThrow("자료 오류");
   });
   it.each([["익명", { anonymous: true }], ["정지", { disabled: true }]])("%s 계정도 원장 조회 전에 거절한다", async (_label, flags) => {
     mocks.verify.mockResolvedValue({ uid: "test-user", name: null, email: null, supabaseId: "sb-1", anonymous: false, disabled: false, ...flags });

@@ -1,4 +1,4 @@
-import { authenticatePraiseRequest } from "@/features/praise/server/httpAuth";
+import { authenticateWithPending } from "@/features/praise/server/httpAuth";
 import { getPraiseAdmin, praiseUnavailable } from "@/features/praise/server/supabaseAdmin";
 import { praiseHttp } from "@/features/praise/server/http";
 import { rosterStudentsFromClasses } from "@/lib/rosterStudents";
@@ -22,15 +22,17 @@ async function readHomerooms(year: number): Promise<Record<string, string[]> | n
 
 export async function GET(request: Request) {
   return praiseHttp(async () => {
-    const actor = await authenticatePraiseRequest(request);
     const query = new URL(request.url).searchParams;
     const retreatId = query.get("retreatId") ?? "";
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(retreatId)
-      || actor.roles.retreat === "none") return { students: {} };
+    const validId = /^[A-Za-z0-9_-]{1,128}$/.test(retreatId);
+    // 연도는 개인정보가 아니므로 역할과 함께 읽는다. 학생 자료는 역할을 확인한 뒤에만 읽는다.
+    const { actor, pending: pendingYear } = await authenticateWithPending(request,
+      async () => validId ? getPraiseAdmin().database.get(`retreats/${retreatId}/year`) : null);
+    if (!validId || actor.roles.retreat === "none") return { students: {} };
     const database = getPraiseAdmin().database;
     let yearValue: unknown;
     try {
-      yearValue = await database.get(`retreats/${retreatId}/year`);
+      yearValue = await pendingYear;
     } catch {
       throw praiseUnavailable("retreat_roster_unavailable");
     }

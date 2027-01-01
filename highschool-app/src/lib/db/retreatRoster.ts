@@ -17,7 +17,6 @@ type Listener = { callback: (roster: RetreatRosterSnapshot) => void; onError?: (
 
 const FIELDS = ["participants", "groups", "rooms", "cellColors", "partialAttendances"];
 const CHANGE_DELAY = 150;
-const FIRST_VALUE_LIMIT = 1_000;
 const POLL_INTERVAL = 60_000;
 const REQUEST_LIMIT = 30_000;
 const IDLE_LIMIT = 30_000;
@@ -31,7 +30,7 @@ class RosterRequestError extends Error {
   constructor(message: string, readonly denied = false) { super(message); }
 }
 
-async function requestRoster(uid: string, retreatId: string, year: number, signal?: AbortSignal): Promise<RetreatRosterSnapshot> {
+async function requestRoster(uid: string, retreatId: string, year: number, signal?: AbortSignal): Promise<{ roster: RetreatRosterSnapshot; full: boolean }> {
   const user = auth.currentUser;
   if (user?.uid !== uid) throw new RosterRequestError("로그인 계정이 바뀌었습니다.");
   const token = await user.getIdToken();
@@ -49,9 +48,13 @@ async function requestRoster(uid: string, retreatId: string, year: number, signa
   if (body?.year !== year) throw new RosterRequestError("수련회 연도가 바뀌었습니다. 새로고침해 주세요.", true);
   const classes = body.classes ?? {};
   return {
-    year, classes,
-    students: body.studentsInClasses === true ? rosterStudentsFromClasses(classes).students : body.students ?? {},
-    ...(body.homeroomsUnavailable === true ? { homeroomsUnavailable: true as const } : {}),
+    // 전체 명단 역할에게만 이렇게 온다. 그 명단은 아래 노드들과 상관없이 정해진다.
+    full: body.studentsInClasses === true,
+    roster: {
+      year, classes,
+      students: body.studentsInClasses === true ? rosterStudentsFromClasses(classes).students : body.students ?? {},
+      ...(body.homeroomsUnavailable === true ? { homeroomsUnavailable: true as const } : {}),
+    },
   };
 }
 
@@ -62,6 +65,8 @@ function createStore(uid: string, retreatId: string, year: number) {
   const nodes = new Map<string, () => void>();
   const failedNodes = new Set<string>();
   const seen = new Set<string>();
+  /** 명단이 행사 노드로 골라진 것인지(partial). 첫 답이 오기 전에는 모른다. */
+  let scope: "full" | "partial" | undefined;
   let value: RetreatRosterSnapshot | undefined;
   let controller: AbortController | undefined;
   let disposed = false, started = false;
@@ -108,7 +113,11 @@ function createStore(uid: string, retreatId: string, year: number) {
     try {
       const next = await Promise.race([requestRoster(uid, retreatId, year, current.signal), aborted]);
       if (!active()) return;
-      value = next;
+      value = next.roster;
+      const firstAnswer = !scope;
+      scope = next.full ? "full" : "partial";
+      // 첫 요청은 노드 첫 값을 기다리지 않고 보냈다. 노드로 고르는 명단이면 첫 값이 그 답에 담겼는지 알 수 없어 한 번 더 읽는다.
+      if (firstAnswer && scope === "partial" && seen.size) noticeChange();
       [...listeners].forEach(deliver);
     } catch (reason) {
       fail(reason instanceof RosterRequestError ? reason : new RosterRequestError(reason instanceof Error ? reason.message : LOAD_FAILED));
@@ -133,17 +142,16 @@ function createStore(uid: string, retreatId: string, year: number) {
   const start = () => {
     if (started || !active()) return;
     started = true;
-    clearTimeout(firstValueTimer);
     // 숨은 탭에서 열어도 첫 명단은 받는다. 그새 화면이 닫혔으면 다시 열 때 읽는다.
     if (listeners.size) void refresh();
     else dirty = true;
   };
   const onNode = (field: string) => {
     if (!active()) return;
+    const first = !seen.has(field);
     seen.add(field);
-    // 노드 첫 값을 다 본 뒤 첫 요청을 보낸다 — 먼저 보내면 첫 값이 그 응답에 담겼는지 알 수 없다.
-    if (started) noticeChange();
-    else if (seen.size === FIELDS.length) start();
+    // 노드의 첫 값은 변경이 아니다. 노드로 고르는 명단일 때만 다시 읽고, 아직 모르면 첫 답이 온 뒤 정한다.
+    if (!first || scope === "partial") noticeChange();
   };
   const attach = (field: string) => {
     failedNodes.delete(field);
@@ -163,7 +171,7 @@ function createStore(uid: string, retreatId: string, year: number) {
     value = undefined;
     listeners.clear();
     controller?.abort();
-    [changeTimer, pollTimer, idleTimer, firstValueTimer].forEach(clearTimeout);
+    [changeTimer, pollTimer, idleTimer].forEach(clearTimeout);
     document.removeEventListener("visibilitychange", catchUp);
     window.removeEventListener("online", catchUp);
     nodes.forEach((off) => off());
@@ -179,6 +187,7 @@ function createStore(uid: string, retreatId: string, year: number) {
       deliver(listener);
       // 거부된 구독은 스스로 되살아나지 않는다. 화면을 다시 열면 새로 붙인다.
       [...failedNodes].forEach(attach);
+      start();
       catchUp();
     },
     remove(listener: Listener) {
@@ -186,8 +195,6 @@ function createStore(uid: string, retreatId: string, year: number) {
       idleTimer = setTimeout(dispose, IDLE_LIMIT);
     },
   };
-  // 노드 첫 값이 늦거나 오지 않아도 명단은 보인다. 늦게 온 첫 값은 변경으로 보고 한 번 더 읽는다.
-  const firstValueTimer = setTimeout(start, FIRST_VALUE_LIMIT);
   const offAuth = onAuthStateChanged(auth, checkAccount, checkAccount);
   document.addEventListener("visibilitychange", catchUp);
   window.addEventListener("online", catchUp);
@@ -203,7 +210,7 @@ export async function getRetreatRoster(retreatId: string, year: number): Promise
   const uid = auth.currentUser?.uid;
   if (!uid) throw new RosterRequestError("로그인 후 다시 시도해 주세요.");
   try {
-    return await requestRoster(uid, retreatId, year);
+    return (await requestRoster(uid, retreatId, year)).roster;
   } catch (error) {
     if (error instanceof RosterRequestError && error.denied) stores.get(storeKey(uid, retreatId, year))?.fail(error);
     throw error;

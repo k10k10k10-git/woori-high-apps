@@ -7,11 +7,30 @@ vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: { uid: "praise
 vi.mock("./api", () => ({ listPraiseCreateReferences: mocks.references, listPraiseWorkspaces: mocks.list, createPraiseWorkspace: mocks.create, praiseOperationId: () => "operation-test", listPraiseAccounts: mocks.accounts, listPraiseReferences: mocks.sharedReferences, listPraiseRoster: mocks.roster }));
 vi.mock("./usePraiseData", () => ({ usePraiseData: mocks.data }));
 vi.mock("./components/stageExport", () => ({ exportStagePNG: mocks.png, printStagePDF: mocks.pdf }));
+vi.mock("@/lib/firebase", () => ({ auth: { currentUser: { uid: "praise-user" } }, db: {} }));
 import PraiseWorkspace from "./PraiseWorkspace";
 import { praiseFixture } from "./components/praiseTestFixtures";
 import type { PraiseStageVersion } from "./types";
-beforeEach(() => { vi.clearAllMocks(); window.history.replaceState(null, "", "/sunday-ministry/praise"); mocks.references.mockResolvedValue({ semesters: [] }); mocks.accounts.mockResolvedValue({ accounts: [] }); mocks.sharedReferences.mockResolvedValue({ semesters: [] }); mocks.roster.mockResolvedValue({ people: [], semesterHref: null }); const view = praiseFixture(); mocks.list.mockResolvedValue({ workspaces: [view.meta], canCreate: true }); mocks.data.mockReturnValue({ view, fullView: view, scopeReady: true, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" }); });
+beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); window.history.replaceState(null, "", "/sunday-ministry/praise"); mocks.references.mockResolvedValue({ semesters: [] }); mocks.accounts.mockResolvedValue({ accounts: [] }); mocks.sharedReferences.mockResolvedValue({ semesters: [] }); mocks.roster.mockResolvedValue({ people: [], semesterHref: null }); const view = praiseFixture(); mocks.list.mockResolvedValue({ workspaces: [view.meta], canCreate: true }); mocks.data.mockReturnValue({ view, fullView: view, scopeReady: true, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" }); });
 afterEach(cleanup);
+describe("지난번 운영 기간 먼저 열기", () => {
+  const remembered = () => JSON.parse(localStorage.getItem("woori-high-known:praise")!).ids;
+  it("목록을 기다리지 않고 지난번 기간을 열고, 목록의 기본값이 다르면 바로잡는다", async () => {
+    localStorage.setItem("woori-high-known:praise", JSON.stringify({ uid: "praise-user", ids: ["old-workspace"] }));
+    render(<PraiseWorkspace />);
+    expect(mocks.data).toHaveBeenCalledWith("old-workspace", expect.anything());
+    const current = praiseFixture().meta.id;
+    await waitFor(() => expect(mocks.data.mock.calls.at(-1)?.[0]).toBe(current));
+    expect(remembered()).toEqual([current]);
+  });
+  it("주소로 지정한 기간이 있으면 지난번 기간을 쓰지 않고 기억도 바꾸지 않는다", async () => {
+    localStorage.setItem("woori-high-known:praise", JSON.stringify({ uid: "praise-user", ids: ["old-workspace"] }));
+    render(<PraiseWorkspace workspaceId="synthetic-workspace" />);
+    await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+    expect(mocks.data.mock.calls.every(([id]) => id !== "old-workspace")).toBe(true);
+    expect(remembered()).toEqual(["old-workspace"]);
+  });
+});
 describe("찬양팀 작업공간", () => {
   it("작은 화면에서 기간·모임 변경을 펼칠 수 있게 한다", async () => {
     render(<PraiseWorkspace workspaceId="synthetic-workspace" />);
