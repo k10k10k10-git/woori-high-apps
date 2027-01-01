@@ -1,8 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "src/app/api/praise/**/route.ts": {
-      "regions": ["icn1"]
-    }
-  }
+  "regions": ["icn1"]
 }
