@@ -34,6 +34,7 @@ import AttendanceTab from "./AttendanceTab";
 import CurriculumTab from "./CurriculumTab";
 import ArchiveTab from "./ArchiveTab";
 import SettingsTab from "./SettingsTab";
+import { useApplicantSources } from "./useApplicantSources";
 
 type TabName = (typeof SEMESTER_TRAINING_TABS)[number];
 type MobileSection = "출석" | "신청·배치" | "커리큘럼" | "운영";
@@ -153,6 +154,10 @@ function SemesterClientContent({ semesterId, initialTab }: { semesterId: string;
     ? pickedTab
     : visibleTabs.includes(defaultTab) ? defaultTab : visibleTabs[0];
   const mobileSection = mobileSectionOf(activeTab);
+  // 탭은 기본 자료가 온 뒤에만 그리지만, 탭 자료 읽기는 기본 자료와 같은 요청에 실어 함께 시작한다.
+  const tabReadScope = authLoading || roleError ? null : dataScope;
+  const tabShown = !dataLoading && !loadError;
+  const applicantSources = useApplicantSources({ scope: tabReadScope, sid: semesterId, tab: activeTab, shown: tabShown, canEdit });
 
   function selectTab(tab: TabName) {
     setTabSelection({ source: tabSource, tab });
@@ -242,8 +247,8 @@ function SemesterClientContent({ semesterId, initialTab }: { semesterId: string;
         <div role={teamOverviewOnly ? undefined : "tabpanel"} id="tab-content-panel" className="min-h-[360px]">
           {!canEdit && <ReadOnlyBanner what={teamOverviewOnly ? "사역팀 전체 명단과 출석·수료" : "학기 사역 자료"} why={teamOverviewOnly ? "담당 팀 출석 수정은 해당 팀의 학기 화면에서 할 수 있습니다." : "편집은 중앙 학기 운영 권한이 필요합니다."} />}
           <SemesterEditProvider canEdit={canEdit}>
-            {activeTab === "신청" && <IntakeTab sid={semesterId} teams={teams} trainingClasses={trainingClasses} applications={applications} />}
-            {activeTab === "배치" && <AssignTab initialTeamId={requestedTeam} sid={semesterId} teams={teams} trainingClasses={trainingClasses} applications={applications} teamById={teamById} />}
+            {activeTab === "신청" && <IntakeTab sid={semesterId} teams={teams} trainingClasses={trainingClasses} applications={applications} sources={applicantSources} />}
+            {activeTab === "배치" && <AssignTab initialTeamId={requestedTeam} sid={semesterId} teams={teams} trainingClasses={trainingClasses} applications={applications} teamById={teamById} sources={applicantSources} />}
             {activeTab === "출석" && <AttendanceTab sid={semesterId} meta={meta} teams={teams} trainingClasses={trainingClasses} sessions={sessions} applications={applications} teamById={teamById} lockedScope={teamOverviewOnly ? "team" : undefined} operationsBaseHref={operationsBaseHref} />}
             {activeTab === "커리큘럼" && <CurriculumTab sid={semesterId} teams={teams} trainingClasses={trainingClasses} sessions={sessions} operationsBaseHref={operationsBaseHref} />}
             {activeTab === "아카이브" && <ArchiveTab sid={semesterId} operationsBaseHref={operationsBaseHref} />}

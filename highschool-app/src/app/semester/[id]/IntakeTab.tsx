@@ -4,15 +4,12 @@
 // classes·teacherStaff는 읽기 전용(다른 앱 소유). 연락처는 학생 원장 값이 기본이고,
 // 신청서에서 받은 연락처·보호자 연락처는 🔒 semestersPrivate에만 저장한다.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useUI } from "@/context/UIContext";
 import {
-  subscribeClassesByYear,
-  subscribeStaffByYear,
   makeAppKey,
   removeApplication,
-  subscribeApplicationsPrivate,
   upsertApplication,
 } from "@/features/semester/db";
 import { applicationForRosterPerson, STAFF_BU } from "@/features/semester/applicant";
@@ -21,13 +18,15 @@ import { isStaffApplication } from "@/features/semester/roster";
 import { useSemesterCanEdit } from "@/features/semester/EditContext";
 import { parseClassKey } from "@/features/semester/classKey";
 import { contactOverrideValue, resolvedContact } from "@/features/semester/rosterContact";
-import { Application, ApplicationPrivate, ClassInfo, StaffPerson, Team, TrainingClass } from "@/features/semester/types";
+import { Application, ApplicationPrivate, Team, TrainingClass } from "@/features/semester/types";
+import type { ApplicantSources } from "./useApplicantSources";
 
 interface Props {
   sid: string;
   teams: Team[];
   trainingClasses: TrainingClass[];
   applications: Application[];
+  sources: ApplicantSources;
 }
 
 interface PersonRow {
@@ -46,50 +45,23 @@ interface PersonRow {
 
 type Bucket = { key: string; label: string; sub?: string; rows: PersonRow[] };
 
-export default function IntakeTab({ sid, teams, trainingClasses, applications }: Props) {
+export default function IntakeTab({ sid, teams, trainingClasses, applications, sources }: Props) {
   const { user } = useAuth();
   const { toast, uiConfirm } = useUI();
   const canEdit = useSemesterCanEdit();
   const year = sid.split("-")[0]; // "2026-1" → classes/2026
-  const [classes, setClasses] = useState<ClassInfo[]>([]);
-  const [staff, setStaff] = useState<StaffPerson[]>([]);
-  const [privateMap, setPrivateMap] = useState<Record<string, ApplicationPrivate>>({});
+  const { classes, staff, privateMap, loading } = sources;
   const visiblePrivateMap = useMemo(() => canEdit ? privateMap : {}, [canEdit, privateMap]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [staffError, setStaffError] = useState<string | null>(null);
+  const loadError = sources.errors.classes ?? sources.errors.private;
+  // 스탭 명단은 보조 원천이다 — 실패해도 학생 접수는 계속 가능해야 한다.
+  const staffError = sources.errors.staff;
+  // 신청 상세를 받기 전에 접수 창을 열면 빈 연락처·지원 동기가 기존 값을 덮어쓴다.
+  const canOpenIntake = canEdit && sources.privateReady;
   const [editing, setEditing] = useState<PersonRow | null>(null);
   const [query, setQuery] = useState("");
   const [rosterCollapsed, setRosterCollapsed] = useState(false);
   // 교사·스탭은 기본으로 접어 둔다. 매번 확인하는 쪽은 학생 접수 현황이다.
   const [staffCollapsed, setStaffCollapsed] = useState(true);
-
-  useEffect(() => {
-    const ready = new Set<string>();
-    const markReady = (source: string) => {
-      ready.add(source);
-      if (ready.size === 2) setLoading(false);
-    };
-    const unsubClasses = subscribeClassesByYear(year, (next) => {
-      setClasses(next);
-      markReady("classes");
-    }, (error) => { setLoadError(error.message); setLoading(false); });
-    const unsubStaff = subscribeStaffByYear(year, (next) => {
-      setStaff(next);
-      markReady("staff");
-    }, (error) => {
-      // 스탭 명단은 보조 원천이다 — 실패해도 학생 접수는 계속 가능해야 한다.
-      setStaffError(error.message);
-      setLoading(false);
-    });
-    return () => { unsubClasses(); unsubStaff(); };
-  }, [year]);
-
-  // 🔒 연락처는 행정 계열만 읽을 수 있다(Rules). 조회 전용 역할에서는 구독하지 않는다.
-  useEffect(() => {
-    if (!canEdit) return;
-    return subscribeApplicationsPrivate(sid, setPrivateMap, (e) => setLoadError(e.message));
-  }, [sid, canEdit]);
 
   const buckets = useMemo<Bucket[]>(() => {
     const classBuckets = classes
@@ -189,7 +161,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
       <li key={appKey}>
         <button
           onClick={() => setEditing(row)}
-          disabled={!canEdit}
+          disabled={!canOpenIntake}
           className="row-item w-full disabled:cursor-default"
         >
           <span className="row-text">
@@ -219,6 +191,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
       {loadError && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           ⚠ 명단 로드 오류: {loadError}
+          <button type="button" className="btn-secondary btn-sm ml-2" onClick={sources.retry}>다시 불러오기</button>
         </div>
       )}
       {staffError && (
@@ -255,7 +228,7 @@ export default function IntakeTab({ sid, teams, trainingClasses, applications }:
                 <button
                   key={appKey}
                   onClick={() => setEditing(row)}
-                  disabled={!canEdit && !app}
+                  disabled={canEdit ? !canOpenIntake : !app}
                   className="rounded-lg bg-[var(--color-surface-hover)] px-3 py-2 text-left transition hover:bg-[var(--color-surface-strong)] disabled:cursor-default"
                 >
                   <strong className="text-sm">{row.name}</strong>
