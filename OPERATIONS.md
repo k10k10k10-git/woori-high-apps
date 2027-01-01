@@ -1,6 +1,6 @@
 # 운영 절차서
 
-> 운영 DB: **Supabase `iqfgekpubbgjcsvsyyno`(2026-11-12부터)** · 스테이징 `mpddehdatmnhomsxugcl` · 학생 앱 호스팅은 그대로 Firebase `woori-high`
+> 운영 DB: **Supabase `iqfgekpubbgjcsvsyyno`(2026-11-12부터)** · 스테이징 `mpddehdatmnhomsxugcl` · 옛 학생 출석부는 2027년 1월에 닫음(1장)
 > 작성일: 2026-06-23 · 현재 구조 대조: 2026-09-05 · Supabase 이관 반영: 2026-11-12
 
 ---
@@ -21,13 +21,13 @@
 
 환경 변수:
 - `highschool-app`(Vercel): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`(공개 키). 찬양팀·관리자 비밀번호 재설정 같은 서버 기능은 `SUPABASE_SERVICE_ROLE_KEY`가 필요하다 — **사용자가 직접 넣는다**(에이전트가 비밀 키를 입력하지 않는다).
-- 학생 앱: `attendance-app/.env.production.local`의 같은 두 공개 값, `NEXT_PUBLIC_SUPABASE_GOOGLE=1`, **`NEXT_PUBLIC_TURNSTILE_SITE_KEY`(로그인 로봇 확인 공개 키, 우리틴즈와 같은 위젯 "wooriteens 로그인" — Cloudflare 위젯 허용 주소에 `woori-high.web.app` 등록, 2026-11-12. 위젯 주소 한도 10개를 다 씀)**, 반 바로 선택(데모 방식)을 쓰면 `NEXT_PUBLIC_DEMO_MODE=1`·`NEXT_PUBLIC_DEMO_EMAIL`·`NEXT_PUBLIC_DEMO_PASSWORD`(메인 작업 폴더의 `attendance-app/.env.local`에서 그대로 가져옴 — 공개 번들에 들어가는 공용 계정이라는 위험은 그대로)(정적 빌드에 들어감 — 이 파일은 git에 없으므로 **배포하는 사람이 매번 만들어야 한다**. 빠뜨리면 Supabase 연결이 끊기거나 Google 단추가 사라진다).
+- 학생 앱(닫음 — 옛 앱으로 되돌릴 때만 필요): `attendance-app/.env.production.local`의 같은 두 공개 값, `NEXT_PUBLIC_SUPABASE_GOOGLE=1`, **`NEXT_PUBLIC_TURNSTILE_SITE_KEY`(로그인 로봇 확인 공개 키, 우리틴즈와 같은 위젯 "wooriteens 로그인" — Cloudflare 위젯 허용 주소에 `woori-high.web.app` 등록, 2026-11-12. 위젯 주소 한도 10개를 다 씀)**, 반 바로 선택(데모 방식)을 쓰면 `NEXT_PUBLIC_DEMO_MODE=1`·`NEXT_PUBLIC_DEMO_EMAIL`·`NEXT_PUBLIC_DEMO_PASSWORD`(메인 작업 폴더의 `attendance-app/.env.local`에서 그대로 가져옴 — 공개 번들에 들어가는 공용 계정이라는 위험은 그대로)(정적 빌드에 들어감 — 이 파일은 git에 없으므로 **배포하는 사람이 매번 만들어야 한다**. 빠뜨리면 Supabase 연결이 끊기거나 Google 단추가 사라진다).
 - 고등부 앱 Google 단추: Vercel `highschool-app` Production의 `NEXT_PUBLIC_SUPABASE_GOOGLE=1`(Config 종류, 2026-11-12). 바꾸면 재배포해야 반영된다.
 
 백업·복구(이관 뒤):
 - 전체 백업: Supabase 대시보드 SQL에서 `select path, value from rtdb.nodes order by path`를 내려받거나, service role로 `api.rtdb_admin_get('')`. 개인정보가 평문으로 남으므로 작업 직후 지운다.
 - 노드 복구: `api.rtdb_admin_update('{"경로": 값}'::jsonb)`(값 `null`은 지우기). 운영 DB 쓰기이므로 사용자 승인 + 사전 백업 규칙 그대로.
-- 아래 1~4장의 Firebase 콘솔·`firebase deploy --only database` 절차는 **이관 전 기록**이다. 학생 앱 Hosting 배포(`firebase deploy --only hosting`)만 그대로 쓴다.
+- 아래 1~4장의 Firebase 콘솔·`firebase deploy --only database` 절차는 **이관 전 기록**이다. Hosting에는 이제 옮김 안내 한 쪽만 올린다(1장).
 
 ---
 
@@ -37,27 +37,23 @@
 
 운영 앱의 구현·수정 요청은 검증 → 커밋·작업 브랜치 푸시 → PR 생성·검토 → 에이전트 병합 → 대상 앱 운영 배포·버전 확인까지 포함한다. 사용자가 PR을 직접 병합해야 한다는 과거 결정은 대체됐으며 같은 범위의 병합·배포 승인을 다시 묻지 않는다. 사용자가 배포를 보류하거나 PR까지만 요청하면 그 제한을 따른다. 조사·리뷰·문서 점검·로컬 실험만 요청받은 경우는 운영 배포 대상이 아니다.
 
-운영 DB 직접 쓰기·Rules·계정/권한 변경 승인은 별도다. 기존 인증 정보 미등록으로 E2E가 실행되지 못한 것과 코드 검증·배포 성공을 구분해 보고하고 인증 가드를 우회하지 않는다. `AGENTS.md`는 에이전트 작업 절차이며 호스팅 서버의 자동 배포 설정 자체가 아니다. 통합 앱은 main 자동 배포, 학생 앱은 에이전트가 Hosting CLI 배포를 실행하고 확인한다.
+운영 DB 직접 쓰기·Rules·계정/권한 변경 승인은 별도다. 기존 인증 정보 미등록으로 E2E가 실행되지 못한 것과 코드 검증·배포 성공을 구분해 보고하고 인증 가드를 우회하지 않는다. `AGENTS.md`는 에이전트 작업 절차이며 호스팅 서버의 자동 배포 설정 자체가 아니다. 통합 앱은 main 자동 배포다.
 
-### 학생 앱 (Firebase Hosting)
+### 옛 학생 출석부 (Firebase Hosting — 2027년 1월 닫음)
 
-> ⚠ **학생 앱은 Vercel로 배포하지 않는다.** `output: 'export'` 정적 빌드 + Firebase
-> Hosting 전용이다. 그런데 Vercel 프로젝트(`attendance-app`)가 이 저장소에 연결돼 있어
-> PR·푸시마다 빌드를 시도하고 매번 실패했다(2026-09-03 확인 — 이 실패는 어떤 변경과도
-> 무관하다). `attendance-app/vercel.json`의 `"ignoreCommand": "exit 0"`이 그 빌드를
-> 건너뛰게 한다(Vercel 규약: exit 0 = 건너뜀, exit 1 = 빌드).
->
-> **더 깨끗한 영구 조치는 Vercel 대시보드에서 `attendance-app` 프로젝트의 Git 연결을
-> 끊는 것이다.** 그렇게 하면 이 파일은 지워도 된다. 반대로 학생 앱을 정말 Vercel로
-> 배포하게 되는 날에도 이 파일을 먼저 지워야 한다.
+출석은 우리틴즈 출석부(https://attend.wooriteens.com)에서 적는다. 옛 주소 `woori-high.web.app`·`woori-high.firebaseapp.com`에는 `attendance-app/closed/`의 옮김 안내 한 쪽만 올린다.
 
 ```bash
 cd attendance-app
-npm run build
-firebase deploy --only hosting
+firebase deploy --only hosting --project woori-high   # 빌드 없음. --only hosting 을 빼면 Rules 까지 올라간다
 ```
-- `firebase.json`의 predeploy가 정적 build 뒤 `out/sw.js`에 밀리초 단위 고유 캐시 이름을 기록함
-- 배포 URL: https://woori-high.web.app
+
+- **호스팅을 끄지 않고 안내로 바꾼다.** 옛 앱은 휴대폰 홈 화면에 깔려 쓰였고 기기마다 서비스 워커가 남아 있다. 안내와 함께 올라가는 `closed/sw.js`가 저장된 화면과 자기 자신을, `closed/index.html`이 로그인 정보를 지운다. 주소를 꺼 버리면 이 정리가 안 되고 영어 오류 화면만 보인다.
+- 확인: `/`·`/attendance`에서 안내가 나오고 `/sw.js`가 `closed/sw.js`와 같은지 본다.
+- **되돌리기(빠른 길)**: Firebase 콘솔 → Hosting → 출시 기록에서 바로 앞 버전으로 롤백한다. 빌드가 필요 없다.
+- 되돌리기(코드): 닫은 PR을 되돌리고 `.env.production.local`(0장)을 만든 뒤 같은 명령을 실행한다. 그때의 predeploy가 정적 빌드와 `out/sw.js` 캐시 이름 갱신까지 한다.
+- 소스 폴더는 지우지 않는다. `database.rules.json`이 지금도 운영 권한 규칙의 원천이고, 규칙 계약 시험이 이 폴더를 쓴다.
+- Vercel에는 배포하지 않는다. 연결된 Vercel 프로젝트(`attendance-app`)의 빌드는 `vercel.json`의 `"ignoreCommand": "exit 0"`이 건너뛴다(2026-09-03).
 
 ### 통합 고등부 플랫폼 (Vercel)
 

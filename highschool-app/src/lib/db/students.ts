@@ -103,7 +103,7 @@ export async function getRetreatClassesByYear(retreatId: string, year: number) {
 
 export function subscribeToRetreatClassesByYear(
   retreatId: string, year: number,
-  callback: (classes: Record<string, { teacher?: string; students?: Record<string, Student> }>) => void,
+  callback: (classes: Record<string, { teacher?: string; teachers?: string[]; students?: Record<string, Student> }>) => void,
   onError?: (error: Error) => void,
 ): () => void {
   return subscribeRetreatRoster(retreatId, year, ({ classes }) => callback(classes), onError);

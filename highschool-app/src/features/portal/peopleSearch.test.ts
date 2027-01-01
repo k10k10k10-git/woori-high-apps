@@ -314,7 +314,7 @@ describe("인물 통합검색", () => {
     const results = searchPeople(buildPeopleProfiles(data), "가상학생");
 
     expect(results).toHaveLength(1);
-    expect(results[0]).toMatchObject({ id: "person_student_fixed", name: "가상학생", latestClass: "2026년 2학년 6반", years: ["2026", "2025"], ambiguous: false });
+    expect(results[0]).toMatchObject({ id: "person_student_fixed", name: "가상학생", latestClass: "2026년 1부 2학년 6반", years: ["2026", "2025"], ambiguous: false });
     expect(results[0].records.map((record) => record.id).sort()).toEqual([
       "class:2025:1-1-4:old",
       "class:2026:1-2-6:current",

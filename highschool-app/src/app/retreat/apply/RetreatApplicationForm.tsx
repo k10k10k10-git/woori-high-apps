@@ -328,11 +328,6 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
 
         <main>
           {screen === "intro" && <>
-            {posterSrc && (
-              // eslint-disable-next-line @next/next/no-img-element -- 업로드한 포스터를 원본 비율로 표시한다.
-              <img className={styles.poster} src={posterSrc} alt="수련회 포스터" decoding="async"
-                onError={event => { event.currentTarget.hidden = true; }} />
-            )}
             <section className={styles.hero} aria-labelledby="retreat-title">
               {eventName && <p className={styles.eventName}>{eventName}</p>}
               <h1 ref={heading} id="retreat-title" tabIndex={-1} className={styles.heroTitle}>
@@ -362,6 +357,11 @@ export default function RetreatApplicationForm({ intake, contact = defaultContac
             </dl>
 
             {closed && <p className={styles.preview}>현재 신청을 받고 있지 않습니다.</p>}
+            {posterSrc && (
+              // eslint-disable-next-line @next/next/no-img-element -- 업로드한 포스터를 원본 비율로 표시한다.
+              <img className={styles.poster} src={posterSrc} alt="수련회 포스터" decoding="async"
+                onError={event => { event.currentTarget.hidden = true; }} />
+            )}
             <RetreatInfo account={account} contact={contact} details={details} />
             {!closed && <>
               <div ref={guideEnd} className={styles.guideEnd} aria-hidden="true" />

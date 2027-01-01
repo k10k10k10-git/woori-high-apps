@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 프로젝트 개요
 
-분당우리교회 고등부 출석 관리 PWA. Firebase Realtime Database를 백엔드로 사용하는 Next.js App Router 앱이며, Firebase Hosting에 정적 배포된다.
+> **2027년 1월에 닫은 앱이다.** 출석은 우리틴즈 출석부(https://attend.wooriteens.com)에서 적는다. 지금 배포되는 것은 `closed/`의 옮김 안내 한 쪽뿐이고(`firebase.json`, `__tests__/closedSite.test.ts`), 아래는 옛 앱의 기록이다. 배포·되돌리기는 루트 `OPERATIONS.md` 1장.
+
+분당우리교회 고등부 출석 관리 PWA. Firebase Realtime Database를 백엔드로 사용하는 Next.js App Router 앱이며, Firebase Hosting에 정적 배포됐다.
 
 동일한 Firebase 프로젝트(`woori-high`)를 공유하는 운영 앱은 2개다:
 - **이 앱** (`woori-attendance-next`) — 학생 출석부 (`classes/`, `attendance/`, `events/` 경로 소유)
@@ -55,11 +57,11 @@ npm run dev          # 개발 서버 (localhost:3000)
 npm run build        # 정적 빌드 → out/ 폴더
 npm test             # Vitest 단위 테스트 실행 (vitest run)
 npm run test:watch   # Vitest 워치 모드
-firebase deploy --only hosting   # 빌드 + SW 캐시 이름 갱신 + Firebase 배포
+firebase deploy --only hosting   # 옮김 안내(closed/)만 배포. 빌드 없음
 firebase deploy --only database  # 보안 규칙만 배포
 ```
 
-배포 시 `firebase.json`의 predeploy가 정적 build를 먼저 실행한 뒤 `tools/update-cache-version.js out/sw.js`로 **배포 산출물의** `CACHE_NAME`에 밀리초 단위 고유 버전을 넣는다. 원천 `public/sw.js`는 수정하지 않으며, 같은 날 재배포해도 캐시 이름이 달라져 기존 사용자 화면에 업데이트 배너가 표시된다.
+닫기 전에는 배포 시 `firebase.json`의 predeploy가 정적 build를 먼저 실행한 뒤 `tools/update-cache-version.js out/sw.js`로 **배포 산출물의** `CACHE_NAME`에 밀리초 단위 고유 버전을 넣는다. 원천 `public/sw.js`는 수정하지 않으며, 같은 날 재배포해도 캐시 이름이 달라져 기존 사용자 화면에 업데이트 배너가 표시된다.
 
 ## 테스트
 
@@ -405,7 +407,7 @@ CSS 모듈은 사용하지 않는다. 기존 공통 스타일은 `src/app/global
 - 교사 테스트 기간에는 `src/lib/releaseFlags.ts`의 `SHOW_ATTENDANCE_RISK_SECTIONS = false`로 통계 탭의 `출석 등급 분포`와 `주의 학생` 영역을 숨긴다.
 - 정식 버전 출시 시 이 값을 `true`로 바꾸고 재배포하면 두 영역이 기존 계산 로직과 함께 다시 표시된다.
 - Firebase Hosting predeploy는 빌드가 끝난 뒤 `out/sw.js`에 밀리초 단위 고유 캐시 버전을 넣는다. 날짜 단위 버전으로 되돌리면 같은 날 재배포한 화면이 기존 서비스워커 캐시에 남는다.
-- Hosting은 `cleanUrls: true`로 `/stats` 같은 경로를 해당 HTML에 직접 연결하고, 관리자 업무 경로(`/dashboard`·`/pastoral`·`/attendance`·`/manage`·`/admin` 등)와 HTML·Next 라우트 `*.txt`는 `no-cache`로 제공한다. 이 설정이 없으면 rewrite된 루트 문서나 한 시간 캐시된 이전 페이지 청크가 계속 보일 수 있다.
+- 닫기 전 Hosting은 `cleanUrls: true`로 `/stats` 같은 경로를 해당 HTML에 직접 연결하고, 관리자 업무 경로(`/dashboard`·`/pastoral`·`/attendance`·`/manage`·`/admin` 등)와 HTML·Next 라우트 `*.txt`는 `no-cache`로 제공한다. 이 설정이 없으면 rewrite된 루트 문서나 한 시간 캐시된 이전 페이지 청크가 계속 보일 수 있다.
 
 ### Firebase 보안 규칙 (`database.rules.json`)
 
