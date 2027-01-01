@@ -335,6 +335,7 @@ describe("남기지 않는 경로", () => {
     "suggestions", "config/x", "brainstorm", "praiseOps/x",
     "retreats/r/syncMeta", "retreats/r/participantsBackups", "retreats/r/iguard/accessLock", "semesters/s/newFriends", "semesters/s/newFriends/f",
     "retreats/r/participants/k/phone", "", "newNode/x",
+    "retreats/r/groups", "retreats/r/rooms", "retreats/r/autoAssignConfig", "retreats/r/roomAutoAssignConfig", "retreats/r/suppliesBudget", "retreats/r/medicinePresets",
   ])("안전: %s", (path) => expect(canHold(path)).toBe(false));
 
   it.each(["retreats", "retreats/r/participants", "retreats/r/programs/p", "retreats/r/iguard/posts", "semesters/s/teams", "prepMilestones", "events"])(

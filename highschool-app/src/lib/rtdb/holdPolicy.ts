@@ -14,6 +14,13 @@ const NEVER_HELD = [
   "retreats/*/syncMeta", // 옛 시트 원본(주민번호가 섞였을 수 있음)
   "retreats/*/iguard/accessLock", // 입장 PIN 판정은 늘 새로 확인한다
   "semesters/*/newFriends",
+  // 화면 값 전체를 통째로 저장하는 자리 — 옛 값에서 고치기 시작하면 그 사이 남이 고친 것을 되돌린다.
+  "retreats/*/groups",
+  "retreats/*/rooms",
+  "retreats/*/autoAssignConfig",
+  "retreats/*/roomAutoAssignConfig",
+  "retreats/*/suppliesBudget",
+  "retreats/*/medicinePresets",
 ].map(pathSegments);
 
 /**

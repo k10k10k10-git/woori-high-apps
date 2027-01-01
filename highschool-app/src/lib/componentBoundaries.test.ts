@@ -40,6 +40,10 @@ const RATCHET: Record<string, { max: number; why: string }> = {
     max: 1_120,
     why: "행정 노드 읽기 전용 영역과 이가드 쓰기 영역이 한 파일에서 주석으로 구분된다. 쪼개려면 소유권 경계를 먼저 설계해야 한다.",
   },
+  "src/lib/rtdb/repo.ts": {
+    max: 1_196,
+    why: "떠난 값 보관·처음 읽기 분리가 읽기·쓰기 확인과 같은 상태(dirty·batches·overlays)를 함께 본다. 쪼개려면 상태 경계를 먼저 설계해야 한다.",
+  },
 };
 
 function sourceFiles(dir: string): string[] {
