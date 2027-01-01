@@ -11,11 +11,11 @@ function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
 }
 
-/** 클라이언트 역할·UID를 받지 않고 인증 서버가 확인한 Supabase 접근 토큰과 현재 역할 원장을 사용한다. */
-export async function authenticatePraiseRequest(request: Request): Promise<PraiseActor> {
+/** 1단계: 요청 토큰을 인증 서버에 확인한다. 아직 아무 권한도 뜻하지 않는다. */
+export async function verifyPraiseRequest(request: Request): Promise<VerifiedAccount> {
   const authorization = request.headers.get("authorization");
   if (!authorization || authorization.length > 16384 || !/^Bearer [^\s,]+$/i.test(authorization)) throw unauthorized();
-  const { auth, database } = getPraiseAdmin();
+  const { auth } = getPraiseAdmin();
   let account: VerifiedAccount;
   try {
     // 인증 서버에 직접 물어 만료·로그아웃(세션 폐기)·삭제된 계정을 거절한다.
@@ -28,6 +28,13 @@ export async function authenticatePraiseRequest(request: Request): Promise<Prais
   if (typeof uid !== "string" || !uid.length || uid.length > 128 || /[.#$\[\]/\u0000-\u001f\u007f]/.test(uid)) throw unauthorized();
   // 익명·정지 계정은 실제 승인 계정으로 취급하지 않는다.
   if (account.anonymous || account.disabled) throw unauthorized();
+  return account;
+}
+
+/** 2단계: 확인된 계정의 현재 역할 원장을 읽는다. 결과를 캐시하지 않는다. */
+export async function readPraiseActor(account: VerifiedAccount): Promise<PraiseActor> {
+  const { uid } = account;
+  const { database } = getPraiseAdmin();
   let values: unknown[];
   try {
     values = await Promise.all(["admins", "retreatAdmins", "iguardMembers", "iguardRoles"]
@@ -57,4 +64,9 @@ export async function authenticatePraiseRequest(request: Request): Promise<Prais
       record(retreatAdmin)?.teamMemberships,
     ),
   };
+}
+
+/** 클라이언트 역할·UID를 받지 않고 인증 서버가 확인한 Supabase 접근 토큰과 현재 역할 원장을 사용한다. */
+export async function authenticatePraiseRequest(request: Request): Promise<PraiseActor> {
+  return readPraiseActor(await verifyPraiseRequest(request));
 }

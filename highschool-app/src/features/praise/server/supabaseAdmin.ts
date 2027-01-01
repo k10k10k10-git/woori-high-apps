@@ -252,13 +252,20 @@ function createAuth(service: SupabaseClient, config: Config): PraiseAdminAuth {
   }
   return {
     async verifyAccessToken(token) {
+      // 규칙 uid 는 그 사용자 토큰으로 부른 whoami 가 원천이다(uid_map 변환 포함).
+      // whoami 는 읽기 전용이고 그 토큰 자신의 신원만 돌려주므로 인증 확인과 함께 묻는다.
+      // 결과는 인증 서버가 토큰을 받아들인 뒤에만 보고, 거절·장애면 whoami 답과 상관없이 그 사유로 끝낸다.
+      const askWhoami = async () => {
+        const asUser = createClient(config.url, config.anonKey, { auth: SERVER_AUTH, global: { headers: { Authorization: `Bearer ${token}` } } });
+        return asUser.schema("api").rpc("rtdb_whoami");
+      };
+      const whoami = askWhoami();
+      whoami.catch(() => {});
       const { data, error } = await service.auth.getUser(token);
       if (error) throw authFailure(error);
       const user = data.user;
       if (!user) throw new AdminError("invalid_token");
-      // 규칙 uid 는 그 사용자 토큰으로 부른 whoami 가 원천이다(uid_map 변환 포함).
-      const asUser = createClient(config.url, config.anonKey, { auth: SERVER_AUTH, global: { headers: { Authorization: `Bearer ${token}` } } });
-      const { data: rows, error: whoamiError } = await asUser.schema("api").rpc("rtdb_whoami");
+      const { data: rows, error: whoamiError } = await whoami;
       if (whoamiError) throw new AdminError(/^PGRST30/.test(String(whoamiError.code ?? "")) ? "invalid_token" : "auth_unavailable");
       const row = (Array.isArray(rows) ? rows[0] : rows) as { uid?: unknown; email?: unknown; name?: unknown } | undefined;
       const uid = text(row?.uid);
