@@ -494,7 +494,8 @@ select.control {
   .hero { padding-block: 25px 20px; }
   .heroTitle { font-size: calc(clamp(2.35rem, 11vw, 4rem) - 2pt); }
   .verse { margin-top: 15px; }
-  .facts { grid-template-columns: 1fr; gap: 12px; margin-bottom: 0; padding-block: 16px; border-bottom: 0; }
+  .facts { grid-template-columns: 1fr; gap: 12px; margin-bottom: 0; padding-block: 16px; }
+  .page[data-teacher-attendance] .facts { border-bottom: 0; }
   .facts > div { display: grid; grid-template-columns: 61px minmax(0, 1fr); align-items: start; }
   .facts dt { margin: 2px 0 0; }
   .facts dd { font-size: var(--role-body); }
