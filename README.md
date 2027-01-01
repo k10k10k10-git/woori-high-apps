@@ -15,8 +15,8 @@
 |---|---|---|
 | **하는 일** | 주일 예배 출석 체크와 통계 | 수련회 운영, 학기 반 편성, 주일 사역 관리 |
 | **주 사용자** | 반 교사 | 교역자 · 행정팀 · 이가드팀 · 스탭 |
-| **배포** | Firebase Hosting | Vercel |
-| **주소** | `woori-high.web.app` | `woorihigh-app.vercel.app` |
+| **배포** | 2027년 1월 닫음 — 옛 주소에는 옮김 안내만 | Vercel |
+| **주소** | `woori-high.web.app` → [우리틴즈 출석부](https://attend.wooriteens.com) | `woorihigh-app.vercel.app` |
 | **규모** | 소스 약 8,900줄 | 소스 약 60,700줄 |
 | **스택** | Next.js · React · Firebase · Chart.js | Next.js 16 · React 19 · Firebase · xlsx |
 
@@ -95,7 +95,7 @@ npm run build
 # highschool-app → Vercel
 npx vercel --prod
 
-# 학생 출석부 → Firebase Hosting (predeploy가 서비스워커 캐시명을 갱신)
+# 옛 학생 출석부 주소의 옮김 안내 → Firebase Hosting (attendance-app 안에서)
 npx firebase deploy --only hosting
 ```
 
@@ -109,7 +109,7 @@ npx firebase deploy --only hosting
 highschool-app/          통합 플랫폼 (Vercel)
   src/features/          기능 모듈 — iguard, semester, portal, sunday*
   src/lib/               공용 유틸 (경로 헬퍼, 이름 정규화, 시간 판정)
-attendance-app/       주일 출석부 (Firebase Hosting)
+attendance-app/       옛 주일 출석부 (2027년 1월 닫음, closed/ 의 안내만 배포)
   database.rules.json    ← Firebase 보안 규칙의 유일한 원천
 docs/                    통합 이관 기록 (2026-08 앱 통합 당시 런북)
 agent-os/                로컬 운영 대시보드

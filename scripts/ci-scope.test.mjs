@@ -102,10 +102,12 @@ test("실제 git: 민감 파일을 문서로 이름 변경해도 전체 검사, 
 test("워크플로: 필수 이름·실패 전파·전체 검사·인증 경계 보존", () => {
   const workflow = readFileSync(new URL("../.github/workflows/highschool-quality.yml", import.meta.url), "utf8");
   assert.doesNotMatch(workflow.slice(0, workflow.indexOf("permissions:")), /paths:|paths-ignore:/);
-  for (const job of ["verify", "new-staff-ui"]) {
+  for (const job of ["verify", "new-staff-screens"]) {
     assert.match(workflow, new RegExp(`  ${job}:\\n(?:    #[^\\n]*\\n)?    needs: changes\\n    if: always\\(\\)`));
   }
   assert.equal((workflow.match(/if: needs.changes.result != 'success'\n        run: exit 1/g) ?? []).length, 2);
+  assert.ok(workflow.includes("  new-staff-ui:\n    needs: [changes, new-staff-screens]\n    if: always()"));
+  assert.ok(workflow.includes("if: needs.changes.result != 'success' || needs.new-staff-screens.result != 'success'\n        run: exit 1"));
   for (const command of ["npm run lint", "npm run typecheck", "npm run build", "node scripts/check-praise-runtime.mjs"]) {
     assert.ok(workflow.includes(`- run: ${command}\n        if: needs.changes.outputs.quality != 'none'`));
   }
@@ -113,13 +115,23 @@ test("워크플로: 필수 이름·실패 전파·전체 검사·인증 경계 �
     assert.ok(workflow.includes(`- run: ${command}\n        if: needs.changes.outputs.quality != 'none' && (github.event_name != 'push' || needs.changes.outputs.quality == 'full')`));
   }
   assert.ok(workflow.includes("- run: npm test\n        if: github.event_name == 'push' && needs.changes.outputs.quality == 'core'"));
-  assert.ok(workflow.includes("- run: npm run test:e2e:new-staff\n        if: needs.changes.outputs.staff == 'true'"));
-  assert.ok(workflow.includes("- run: npx playwright test --config=playwright.admin-finance.config.ts\n        if: needs.changes.outputs.finance == 'true'"));
+  assert.ok(workflow.includes("- run: npm run test:e2e:new-staff -- --project=${{ matrix.screen }}\n        if: needs.changes.outputs.staff == 'true'"));
+  assert.ok(workflow.includes("- run: npx playwright test --config=playwright.admin-finance.config.ts --project=${{ matrix.screen }}\n        if: needs.changes.outputs.finance == 'true'"));
   assert.match(workflow, /if: github.event_name == 'workflow_dispatch' && github.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /node scripts\/require-e2e-auth.mjs/);
   assert.match(workflow, /runs-on: ubuntu-24\.04/);
   assert.match(workflow, /needs: \[changes, verify, new-staff-ui\]/);
   assert.doesNotMatch(workflow, /continue-on-error|pull_request_target/);
+});
+
+test("화면 검사: 나눠 돌리는 목록이 Playwright 설정의 화면·브라우저와 빠짐없이 같다", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/highschool-quality.yml", import.meta.url), "utf8");
+  const config = readFileSync(new URL("../highschool-app/playwright.new-staff.config.ts", import.meta.url), "utf8");
+  const projects = [...config.matchAll(/\{ name: "([^"]+)", use: \{.*?browserName: "([^"]+)"/g)].map(([, screen, browser]) => `${screen}:${browser}`);
+  const screens = [...workflow.matchAll(/- \{ screen: (\S+), browser: (\S+) \}/g)].map(([, screen, browser]) => `${screen}:${browser}`);
+  assert.equal(projects.length, (config.match(/\bname: "/g) ?? []).length);
+  assert.ok(projects.length > 0);
+  assert.deepEqual(screens, projects);
 });
 
 test("PR/main 유형별 실제 run 조건 회귀", () => {
@@ -135,16 +147,16 @@ test("PR/main 유형별 실제 run 조건 회귀", () => {
     const scope = classify(paths);
     for (const eventName of ["pull_request", "push"]) {
       const verify = commands("verify", scope, eventName);
-      const ui = commands("new-staff-ui", scope, eventName);
+      const ui = commands("new-staff-screens", scope, eventName);
       assert.equal(verify.includes("npm ci"), quality !== "none", label);
       assert.equal(verify.includes("npm run build"), quality !== "none", label);
       assert.equal(verify.includes("node scripts/check-praise-runtime.mjs"), quality !== "none", label);
       assert.equal(verify.includes("npm run test:coverage"), quality !== "none" && eventName !== "push", label);
       assert.equal(verify.includes("npm run quality:lighthouse"), quality !== "none" && eventName !== "push", label);
       assert.equal(verify.includes("npm test"), quality === "core" && eventName === "push", label);
-      assert.equal(ui.includes("npm run test:e2e:new-staff"), staff, label);
-      assert.equal(ui.includes("npx playwright test --config=playwright.admin-finance.config.ts"), finance, label);
-      assert.equal(ui.includes("npx playwright install --with-deps chromium webkit"), staff || finance, label);
+      assert.equal(ui.includes("npm run test:e2e:new-staff -- --project=${{ matrix.screen }}"), staff, label);
+      assert.equal(ui.includes("npx playwright test --config=playwright.admin-finance.config.ts --project=${{ matrix.screen }}"), finance, label);
+      assert.equal(ui.includes("npx playwright install --with-deps ${{ matrix.browser }}"), staff || finance, label);
     }
   }
   const full = classify(["highschool-app/src/lib/db.ts"]);
@@ -152,8 +164,8 @@ test("PR/main 유형별 실제 run 조건 회귀", () => {
     const verify = commands("verify", full, eventName);
     assert.ok(verify.includes("npm run test:coverage"));
     assert.ok(verify.includes("npm run quality:lighthouse"));
-    assert.ok(commands("new-staff-ui", full, eventName).includes("npm run test:e2e:new-staff"));
-    assert.ok(commands("new-staff-ui", full, eventName).includes("npx playwright test --config=playwright.admin-finance.config.ts"));
+    assert.ok(commands("new-staff-screens", full, eventName).includes("npm run test:e2e:new-staff -- --project=${{ matrix.screen }}"));
+    assert.ok(commands("new-staff-screens", full, eventName).includes("npx playwright test --config=playwright.admin-finance.config.ts --project=${{ matrix.screen }}"));
   }
 });
 

@@ -374,7 +374,7 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
         cls.students.forEach(s => {
           const isParticipant = participantByStudentId.has(s.id);
           const status = getStatus(buNum, s.id, isParticipant);
-          rows.push({ "구분": gubun, "부": `${cls.buNum}부`, "학년": `${cls.grade}학년`, "반": `${cls.classNum}반`, "담임": cls.teacher, "이름": s.name, "참가상태": status });
+          rows.push({ "구분": gubun, "부": `${cls.buNum}부`, "학년": `${cls.grade}학년`, "반": `${cls.classNum}반`, "담임": cls.teachers.join(", "), "이름": s.name, "참가상태": status });
         });
       });
     };
@@ -406,7 +406,7 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
     ).join("");
 
     const teacherHeader = visibleClasses.map(cls =>
-      `<th style="${C};padding:2px 3px;background:#f8fafc;font-size:8px;font-weight:400;text-align:center;color:#64748b;white-space:nowrap;overflow:hidden;max-width:48px">${escapeHtml(cls.teacher || "-")}</th>`
+      `<th style="${C};padding:2px 3px;background:#f8fafc;font-size:8px;font-weight:400;text-align:center;color:#64748b;white-space:nowrap;overflow:hidden;max-width:48px">${cls.teachers.map(escapeHtml).join("<br>") || "-"}</th>`
     ).join("");
 
     const buildRow = (cols: typeof regularClasses, rowIdx: number) => {
@@ -673,7 +673,7 @@ export default function ClassRosterTab({ retreat }: { retreat: Retreat }) {
                 {visibleClasses.map(cls => (
                   <th key={`t-${cls.buNum}-${cls.grade}-${cls.classNum}`}
                     className="border border-slate-200 px-1 py-1 text-slate-500 font-normal text-center">
-                    {cls.teacher || "-"}
+                    {cls.teachers.length ? cls.teachers.map((name, index) => <span key={`${index}-${name}`} className="block whitespace-nowrap">{name}</span>) : "-"}
                   </th>
                 ))}
               </tr>

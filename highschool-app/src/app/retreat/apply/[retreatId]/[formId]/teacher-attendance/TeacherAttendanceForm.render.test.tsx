@@ -17,7 +17,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("부분 참석과 보험 동의를 확인하고 전송 오류 후 같은 암호문으로 다시 제출한다", async () => {
+it.each([
+  ["자차 이용", "자차 출발지"],
+  ["카풀 필요", "카풀 출발지"],
+])("%s의 출발지와 보험 동의를 확인하고 전송 오류 후 같은 암호문으로 다시 제출한다", async (travel, departureLabel) => {
   const encrypted = { keyId: insuranceKey.keyId, ciphertext: "synthetic-ciphertext", consent: true } as const;
   const encrypt = vi.spyOn(insuranceCrypto, "encryptInsuranceNumber").mockResolvedValue(encrypted);
   const send = vi.spyOn(globalThis, "fetch")
@@ -31,8 +34,9 @@ it("부분 참석과 보험 동의를 확인하고 전송 오류 후 같은 암�
   fireEvent.click(screen.getByRole("radio", { name: "부분 참석" }));
   fireEvent.click(screen.getByRole("radio", { name: "1월 30일(토) 오전 이후" }));
   fireEvent.change(screen.getByRole("textbox", { name: /출발 시간/ }), { target: { value: "토요일 오후" } });
-  fireEvent.click(screen.getByRole("radio", { name: "자차 이용" }));
-  fireEvent.change(screen.getByRole("textbox", { name: /자차 출발지/ }), { target: { value: "예시역" } });
+  expect(screen.queryByRole("textbox", { name: /출발지/ })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: travel }));
+  fireEvent.change(screen.getByRole("textbox", { name: new RegExp(departureLabel) }), { target: { value: "예시역" } });
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
 
   fireEvent.change(screen.getByRole("textbox", { name: /자녀 참석 여부/ }), { target: { value: "2명" } });
@@ -45,6 +49,7 @@ it("부분 참석과 보험 동의를 확인하고 전송 오류 후 같은 암�
 
   const form = screen.getByRole("form", { name: "제출 확인" });
   expect(form).toHaveTextContent("토요일 오후");
+  expect(form).toHaveTextContent(departureLabel);
   expect(form).toHaveTextContent("예시역");
   expect(form).not.toHaveTextContent("000000-0000001");
   fireEvent.submit(form);
@@ -64,7 +69,7 @@ it("부분 참석과 보험 동의를 확인하고 전송 오류 후 같은 암�
     id: expect.any(String), retreatId: "sample", formId, insurance: encrypted,
     answers: {
       name: "예시교사", status: "부분참", partialDate: "2027-01-30", departureTime: "토요일 오후",
-      travel: "자차 이용", departurePlace: "예시역", childrenCount: "2", insuranceConsent: true,
+      travel, departurePlace: "예시역", childrenCount: "2", insuranceConsent: true,
     },
   });
 });

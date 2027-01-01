@@ -52,6 +52,8 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
   const heading = useRef<HTMLHeadingElement>(null);
   const focusOnChange = useRef(false);
   const partial = draft.status === "부분참";
+  const showDeparturePlace = partial && !!draft.travel;
+  const departurePlaceLabel = draft.travel === "카풀 필요" ? "카풀 출발지" : "자차 출발지";
   const consent = insuranceKey ? draft.consent : "no";
   const insuranceAgreed = consent === "yes";
   const dates = teacherPartialDates(details.dates);
@@ -63,7 +65,7 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
   const answers = readTeacherAttendanceAnswers({
     name: draft.name, status: draft.status, partialDate: partial ? draft.partialDate : "",
     departureTime: partial ? draft.departureTime : "", travel: partial ? draft.travel : "",
-    departurePlace: partial && draft.travel === "자차 이용" ? draft.departurePlace : "",
+    departurePlace: showDeparturePlace ? draft.departurePlace : "",
     childrenCount: draft.childrenCount, insuranceConsent: consent ? insuranceAgreed : null,
   });
 
@@ -155,7 +157,7 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
       ["부분 참석 날짜", dateLabels[dates.indexOf(draft.partialDate)] ?? formatApplicationDates(draft.partialDate, "with-weekday")],
       ["출발 시간", draft.departureTime.trim()],
       ["이동 수단", draft.travel],
-      ["자차 출발지", draft.travel === "자차 이용" ? draft.departurePlace.trim() : ""],
+      [departurePlaceLabel, showDeparturePlace ? draft.departurePlace.trim() : ""],
     ] : []),
     ["자녀 참석", answers && "childrenCount" in answers && answers.childrenCount ? answers.childrenCount + "명" : ""],
     ["여행자보험 개인정보 동의", consentLabels[DECISIONS.findIndex(choice => choice === consent)]],
@@ -239,8 +241,8 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
                   </div>
                   <Choices id="travel" label="부분 참석 시 이동 수단" values={teacherTravelOptions}
                     value={draft.travel} onChange={value => change("travel", value)} required={false} />
-                  {draft.travel === "자차 이용" && <div className={styles.field}>
-                    <label htmlFor="departure-place">자차 출발지 (카풀 확인) <span className={styles.optional}>선택</span></label>
+                  {showDeparturePlace && <div className={styles.field}>
+                    <label htmlFor="departure-place">{departurePlaceLabel} (카풀 확인) <span className={styles.optional}>선택</span></label>
                     <textarea className={styles.control} id="departure-place" rows={2} maxLength={partialScheduleLimit}
                       value={draft.departurePlace} onChange={event => change("departurePlace", event.target.value)} />
                   </div>}

@@ -14,7 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 현재 구조와 시작점
 
-- **Next.js App Router + React + TypeScript PWA**다. `next.config.ts`의 `output: 'export'`로 `out/`를 만들고 Firebase Hosting에 배포한다. 운영 주소는 `https://woori-high.web.app`이다.
+- **Next.js App Router + React + TypeScript PWA**다. `next.config.ts`의 `output: 'export'`로 `out/`를 만든다. **2027년 1월에 닫아** `https://woori-high.web.app`에는 `closed/`의 옮김 안내만 배포한다(루트 `OPERATIONS.md` 1장).
 - `src/app/layout.tsx` → `AppProvider` → `AppShell`이 공통 레이아웃이다. `/`는 일반 관리자에게 `/dashboard`, 교사·데모에게 `/attendance`를 연다. `/dashboard`·`/attendance`·`/manage`·`/stats`·`/overall`·`/admin`은 화면 컴포넌트의 래퍼다. 서버 API 라우트는 현재 없다.
 - 인증은 **Firebase 이메일·비밀번호 로그인**이다. 통합 앱의 Google OAuth 설명을 이 앱에 적용하지 않는다. `AppShell`이 인증 게이트를 운영하고 `useAuth.ts`는 로그인·로그아웃 함수를 제공한다.
 - 활성 서비스는 이 앱과 `../highschool-app/`이다. 수련회·이가드·학기 기능은 통합 앱의 모듈이며, 제거된 독립 앱을 새 의존 대상으로 만들지 않는다.
@@ -147,8 +147,8 @@ npm run build
 - 테스트는 `__tests__/`의 Vitest 순수 로직·파일 계약 테스트다. `rulesContract.test.ts`는 규칙 문자열 계약 검사이며 Firebase Emulator의 실제 허용/거부 테스트가 아니다. 테스트 통과를 로그인 화면·운영 권한 검증으로 보고하지 않는다.
 - 관련 변경은 `sheetSync`·`personId`·`adminChange`·`attendanceWorkflow`·`cacheVersion` 회귀 테스트로 확인한다. UI 변경은 모바일과 PC 화면도 확인하되 위 운영 자동 쓰기 함정을 먼저 검토한다.
 - 2026-09-05 점검: **10파일 130개 테스트 통과**, 타입 검사·정적 빌드 성공, lint **0 errors / 30 warnings**. 이 숫자는 당시 측정값이며 후속 작업은 새 실행 결과를 보고한다.
-- 배포 요청이 있을 때만 `firebase deploy --only hosting`을 사용한다. predeploy는 **빌드 → `out/sw.js` 캐시명에 밀리초 버전 반영** 순서다. 추적 파일 `public/sw.js`를 배포마다 수정하지 않는다.
-- `firebase.json`의 `cleanUrls`, HTML·라우트 `.txt`·`sw.js` no-cache 헤더, `AppShell`의 `updateViaCache: 'none'`·`registration.update()`를 유지한다. 서비스워커의 Firebase·Google API·`/_next/`·`/__nextjs`·RSC 제외 목록도 보존한다.
+- 배포 요청이 있을 때만 `firebase deploy --only hosting`을 사용한다. 지금은 빌드 없이 `closed/`만 올라간다. 옛 앱으로 되돌리면 predeploy가 **빌드 → `out/sw.js` 캐시명에 밀리초 버전 반영** 순서로 돈다. 추적 파일 `public/sw.js`를 배포마다 수정하지 않는다.
+- 옛 앱으로 되돌릴 때는 `firebase.json`의 `cleanUrls`, HTML·라우트 `.txt`·`sw.js` no-cache 헤더, `AppShell`의 `updateViaCache: 'none'`·`registration.update()`를 유지한다. 서비스워커의 Firebase·Google API·`/_next/`·`/__nextjs`·RSC 제외 목록도 보존한다.
 - Vercel은 배포 대상이 아니다. `vercel.json`의 `ignoreCommand: "exit 0"`는 연결된 Vercel 프로젝트의 불필요한 빌드를 건너뛰는 보호다. `npm start`의 `next start`도 정적 export 운영 서버로 사용하지 않는다.
 - 앱 `CLAUDE.md`·기본 `README.md`에 남은 독립 앱 수, `api/ai/route.ts`, 날짜 단위 `public/sw.js` 갱신, Vercel 배포 설명은 현재 파일과 다르다. 해당 설명을 근거로 제거된 구조를 복원하지 않는다.
 - `.env*`·`node_modules/`·`.next/`·`out/`·`*.tsbuildinfo`는 소스 변경에 포함하지 않는다. `tmp/rules-backup/`의 기존 규칙 백업은 보존한다. 비직관적 문제 해결 후에는 루트 `extract-approach` 학습 규칙을 따른다.
