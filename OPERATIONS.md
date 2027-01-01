@@ -255,6 +255,7 @@ Rules를 역할별로 쪼개지 않는 것은 의도적이다 — `accessPolicy.
 ### 최상위 관리자 (admins)
 - Firebase 콘솔에서 직접 추가: `admins/{uid}` = `true`
 - 모든 앱의 모든 기능에 접근 가능
+- 통합관리자도 이름이 든 `retreatAdmins` 또는 `iguardMembers` 기록을 함께 갖는다. 콘솔에서 `admins`만 지우면 그 기록의 이전 권한이 남으므로, 해제는 팀원 관리 화면에서 한다.
 
 ### 행정 관리자 (retreatAdmins)
 - 통합 홈 → 팀원 관리에서 학기 역할과 방학 역할을 각각 배정한다.

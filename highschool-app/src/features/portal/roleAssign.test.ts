@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { desiredStateFor, planRoleAssignment, type MemberPresence } from "./roleAssign";
+import { desiredStateFor, planRoleAssignment, rolesAfterChange, type MemberPresence } from "./roleAssign";
 import type { MinistryRoles, RetreatRole, SemesterRole } from "./accessPolicy";
 
 const nobody: MemberPresence = { mainAdmin: false, hasRetreatAdmin: false, hasIguardMember: false };
@@ -91,12 +91,35 @@ describe("planRoleAssignment", () => {
       .toEqual([{ kind: "setIguardMember", role: "team", roles: target }]);
   });
 
-  it("통합관리자 배정은 admins를 켜고 하위 노드를 정리한다", () => {
-    expect(planRoleAssignment(roles("superAdmin", "superAdmin"), { ...nobody, hasRetreatAdmin: true, hasIguardMember: true }))
+  it("통합관리자로 올려도 이름이 든 기존 기록은 지우지 않는다", () => {
+    for (const present of [
+      { ...nobody, hasRetreatAdmin: true },
+      { ...nobody, hasIguardMember: true },
+      { ...nobody, hasRetreatAdmin: true, hasIguardMember: true },
+    ]) {
+      expect(planRoleAssignment(roles("superAdmin", "superAdmin"), present))
+        .toEqual([{ kind: "setMainAdmin", enabled: true }]);
+    }
+  });
+
+  it("기록이 없던 사람을 바로 통합관리자로 승인하면 권한 없는 이름 기록을 함께 만든다", () => {
+    expect(planRoleAssignment(roles("superAdmin", "superAdmin"), nobody)).toEqual([
+      { kind: "setIguardMember", role: "staff", roles: roles("none", "none") },
+      { kind: "setMainAdmin", enabled: true },
+    ]);
+  });
+
+  it("기록이 남은 통합관리자를 내리면 새 역할을 저장하고 통합관리자를 해제한다", () => {
+    const current = roles("superAdmin", "superAdmin");
+    const admin = roles("adminTeam", "adminTeam");
+    expect(planRoleAssignment(admin, { ...nobody, mainAdmin: true, hasRetreatAdmin: true, retreatAdminRole: "adminTeam", roles: current }))
+      .toEqual([{ kind: "setRetreatAdmin", role: "adminTeam", roles: admin }, { kind: "setMainAdmin", enabled: false }]);
+    const field = roles("none", "fieldStaff");
+    expect(planRoleAssignment(field, { ...nobody, mainAdmin: true, hasRetreatAdmin: true, roles: current }))
       .toEqual([
-        { kind: "setMainAdmin", enabled: true },
+        { kind: "setIguardMember", role: "staff", roles: field },
+        { kind: "setMainAdmin", enabled: false },
         { kind: "removeRetreatAdmin" },
-        { kind: "removeIguardMember" },
       ]);
   });
 
@@ -122,5 +145,30 @@ describe("planRoleAssignment", () => {
     const target = roles("praise", "fieldStaff");
     expect(planRoleAssignment(target, nobody))
       .toEqual([{ kind: "setIguardMember", role: "staff", roles: target }]);
+  });
+});
+
+describe("rolesAfterChange — 통합관리자는 두 축이 함께 움직인다", () => {
+  const top = roles("superAdmin", "superAdmin");
+
+  it("한 축만 낮춰도 통합관리자가 해제된다", () => {
+    expect(rolesAfterChange(top, { semester: "adminTeam" })).toEqual(roles("adminTeam", "adminTeam"));
+    expect(rolesAfterChange(top, { retreat: "pastor" })).toEqual(roles("pastor", "pastor"));
+    for (const next of [rolesAfterChange(top, { semester: "praise" }), rolesAfterChange(top, { retreat: "iguardTeam" })]) {
+      expect(desiredStateFor(next).mainAdmin).toBe(false);
+    }
+  });
+
+  it("다른 축에 같은 역할이 없으면 권한 없음으로 둔다", () => {
+    expect(rolesAfterChange(top, { semester: "praise" })).toEqual(roles("praise", "none"));
+    expect(rolesAfterChange(top, { retreat: "iguardTeam" })).toEqual(roles("none", "iguardTeam"));
+  });
+
+  it("한 축을 통합관리자로 올리면 두 축이 함께 올라간다", () => {
+    expect(rolesAfterChange(roles("adminTeam", "fieldStaff"), { semester: "superAdmin" })).toEqual(top);
+  });
+
+  it("통합관리자가 아니면 고른 축만 바뀐다", () => {
+    expect(rolesAfterChange(roles("leader", "leader"), { retreat: "adminTeam" })).toEqual(roles("leader", "adminTeam"));
   });
 });

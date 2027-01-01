@@ -2,7 +2,7 @@
  * 역할 배정의 쓰기 계획 — 순수 함수.
  *
  * 두 축 역할(학기·방학)은 기존 세 노드의 조합으로 저장한다(Rules 변경 없음).
- *   통합관리자        : admins/{uid} = true
+ *   통합관리자        : admins/{uid} = true  (+ 이름·이메일이 든 아래 기록 하나를 남긴다)
  *   행정 계열·바나바  : retreatAdmins/{uid} = { email, name, role, semesterRole, retreatRole }
  *   이가드·사역팀     : iguardMembers/{uid} + iguardRoles/{uid}
  *
@@ -13,7 +13,10 @@
  * (해제를 먼저 하면 중간 상태에서 권한이 완전히 없어지는 순간이 생긴다.)
  */
 
-import type { AdminSideRole, MinistryRoles, RetreatRole, SemesterRole } from "./accessPolicy";
+import {
+  isRetreatRole, isSemesterRole, NO_ROLES,
+  type AdminSideRole, type MinistryRoles, type RetreatRole, type SemesterRole,
+} from "./accessPolicy";
 
 export type MemberPresence = {
   mainAdmin: boolean;
@@ -65,6 +68,23 @@ export function desiredStateFor(roles: MinistryRoles): DesiredState {
   return { mainAdmin: false, retreatAdmin: null, iguard: roles.retreat === "iguardTeam" ? "team" : "staff" };
 }
 
+/**
+ * 한 축을 바꿨을 때 저장할 두 축 역할.
+ *
+ * 통합관리자는 두 축이 함께 움직인다 — 한 축이라도 통합관리자면 admins 가 켜지기 때문이다.
+ * 한 축만 낮춘 값을 그대로 계획에 넘기면 "여전히 통합관리자"라 아무것도 저장되지 않는다.
+ * 내릴 때 다른 축은 같은 이름의 역할로, 없으면 권한 없음으로 둔다(더 높은 권한을 추측해 주지 않는다).
+ */
+export function rolesAfterChange(current: MinistryRoles, change: Partial<Pick<MinistryRoles, "semester" | "retreat">>): MinistryRoles {
+  const next = { ...current, ...change };
+  if (change.semester === "superAdmin" || change.retreat === "superAdmin") {
+    return { ...next, semester: "superAdmin", retreat: "superAdmin" };
+  }
+  if (next.semester === "superAdmin") next.semester = isSemesterRole(next.retreat) ? next.retreat : "none";
+  if (next.retreat === "superAdmin") next.retreat = isRetreatRole(next.semester) ? next.semester : "none";
+  return next;
+}
+
 export function planRoleAssignment(target: MinistryRoles, present: MemberPresence): RoleAssignStep[] {
   const desired = desiredStateFor(target);
   const grants: RoleAssignStep[] = [];
@@ -72,6 +92,15 @@ export function planRoleAssignment(target: MinistryRoles, present: MemberPresenc
 
   if (desired.mainAdmin && !present.mainAdmin) grants.push({ kind: "setMainAdmin", enabled: true });
   if (!desired.mainAdmin && present.mainAdmin) revokes.push({ kind: "setMainAdmin", enabled: false });
+
+  // admins 에는 true 만 있어 이름·이메일을 담을 곳이 없다. 예전에는 승격할 때 하위 기록을 지워
+  // 팀원 관리에서 "이름 미설정"이 됐다. 있던 기록은 그대로 두고, 없으면 권한 없는 기록 하나를 만든다.
+  if (desired.mainAdmin) {
+    if (!present.hasRetreatAdmin && !present.hasIguardMember) {
+      grants.unshift({ kind: "setIguardMember", role: "staff", roles: NO_ROLES });
+    }
+    return grants;
+  }
 
   const currentAdminRole = present.hasRetreatAdmin ? (present.retreatAdminRole ?? "adminTeam") : null;
   const rolesChanged = present.roles?.semester !== target.semester || present.roles?.retreat !== target.retreat;

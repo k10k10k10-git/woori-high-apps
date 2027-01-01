@@ -131,7 +131,7 @@
 
 | 버킷 | 들어가는 역할 | 저장 |
 |---|---|---|
-| `admins/{uid} = true` | 어느 축이든 통합관리자 | — |
+| `admins/{uid} = true` | 어느 축이든 통합관리자 | 이름을 담을 곳이 없어 아래 두 기록 중 하나를 함께 남긴다 |
 | `retreatAdmins/{uid}` | 교역자·스탭팀장·행정팀·바나바팀(학기 쓰기 필요) | `{ role, semesterRole, retreatRole }` |
 | `iguardMembers/{uid}` + `iguardRoles/{uid}` | 이가드팀(`team`)·현장 스탭·사역팀(`staff`) | `{ semesterRole, retreatRole }` |
 
@@ -146,7 +146,7 @@
 
 - 화면 게이트는 `canAccessArea` / `canEditArea` / `iguardScopeOf` / `canManageRolesOf`와 목적별 함수(`canDestroySemester`·`canCreateRetreat`·`canSeeSensitiveRetreat` 등)만 사용합니다. 컴포넌트에서 역할 문자열을 직접 비교하지 않습니다.
 - 인증과 역할 조회는 루트 `src/context/AuthContext.tsx`에서 한 번만 수행하고 역할 판정은 `resolveMinistryRoles`(순수) 하나로 처리합니다. 삭제된 `src/features/iguard/context/AuthContext.tsx` 어댑터를 다시 만들거나 별도 인증·역할 구독을 추가하지 않습니다.
-- 역할 배정 쓰기는 `roleAssign.planRoleAssignment`(순수·테스트) → `applyRole.applyRoleSteps`(실행) 경로만 사용합니다. 부여를 먼저, 해제를 나중에 실행합니다.
+- 역할 배정 쓰기는 `roleAssign.planRoleAssignment`(순수·테스트) → `applyRole.applyRoleSteps`(실행) 경로만 사용합니다. 부여를 먼저, 해제를 나중에 실행합니다. 통합관리자로 올릴 때 `retreatAdmins`·`iguardMembers` 기록을 지우지 않습니다 — 이름·이메일이 거기에만 있습니다. 한 축을 바꾸는 화면은 `rolesAfterChange`를 거칩니다(통합관리자는 두 축이 함께 오르내림).
 - 학기 화면의 기본 편집 범위는 `features/semester/EditContext`의 `useSemesterCanEdit()`으로 판단합니다.
 - 팀 학기 출석은 담당 팀 편집 권한이 있는 사람에게 종강한 최신 정규 학기의 출석 입력·삭제를 다음 정규 학기 개설까지 열어 둡니다. 학기 목록을 읽지 못하면 보정 입력을 잠그고, 입력 직전에는 최신 학기 ID를 다시 조회합니다. 수료 확인과 커리큘럼의 편집 기간은 기존 학기 계약을 따릅니다.
 - 연결된 팀장은 운영센터의 허용 학기에서 사역팀 전체 명단·출석·수료를 조회합니다. 중앙 편집과 비공개 조회는 기존 권한을 따릅니다. 2026년 2학기 고3 사역팀 수료는 별도 저장 없이 정규 회차의 출석·지각 3회 이상으로 판정하며 훈련 수료에는 기존 조건을 사용합니다.
