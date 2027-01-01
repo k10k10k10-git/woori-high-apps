@@ -238,14 +238,14 @@ function mealTable(meals: BadgeCardData["meals"]) {
     const lines = chunk(groups, 10).map((line, lineIndex) => `<div class="badge-meal-line">${line.map((group, index) =>
       `<span class="badge-meal-group"><span>${escapeHtml(group)}</span>${lineIndex * 10 + index < groups.length - 1 ? '<span class="badge-arrow">→</span>' : ""}</span>`,
     ).join("")}</div>`).join("");
-    return `<tr><td><strong>${escapeHtml(label)}</strong>${lines || "<div>미배정</div>"}</td></tr>`;
+    return `<tr><td><strong class="badge-route-label">${escapeHtml(label)}</strong>${lines || "<div>미배정</div>"}</td></tr>`;
   }), "등록된 이동 순서 없음");
 }
 
 function seatingTable(seating: BadgeCardData["seating"]) {
   return printTable("집회 이동", "badge-seating", [], seating.map(({ label, zoneGroups }) => {
-    const lines = chunk(zoneGroups.map(groups => groups.join(" · ") || "미배정"), 2);
-    return `<tr><th scope="row">${escapeHtml(label)}</th><td>${lines.length
+    const lines = chunk(zoneGroups.map(groups => groups.join("\u200a·\u200a") || "미배정"), 2);
+    return `<tr><th scope="row" class="badge-route-label">${escapeHtml(label)}</th><td>${lines.length
       ? lines.map((line, index) => `<div class="badge-route-line">${escapeHtml(line.join(" / ") + (index < lines.length - 1 ? " /" : ""))}</div>`).join("")
       : "미배정"}</td></tr>`;
   }), "등록된 이동 순서 없음");
@@ -388,13 +388,15 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     .badge-bus td:nth-child(2), .badge-bus thead th:nth-child(2) { width:32%; }
     .badge-gbs td { padding-block:.6mm; }
     .badge-gbs b { color:#065f46; }
-    .badge-meals, .badge-seating { line-height:1.14; }
-    .badge-page .badge-meals td, .badge-page .badge-seating th, .badge-page .badge-seating td { padding:.35mm .8mm; font-size:9.5pt; }
+    .badge-meals, .badge-seating { font-family: Pretendard, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; line-height:1.14; }
+    .badge-page .badge-meals td, .badge-page .badge-seating td { padding:.35mm .8mm; font-size:9.5pt; }
+    .badge-page .badge-route-label { color:#40534b; font-size:8pt; font-weight:600; line-height:1.18; word-break:keep-all; }
+    .badge-meals .badge-route-label { display:block; margin-bottom:.25mm; }
     .badge-meal-line { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); font-variant-numeric:tabular-nums; }
     .badge-meal-group { display:flex; min-width:0; align-items:baseline; justify-content:space-between; }
     .badge-meal-group > :first-child { min-width:0; }
     .badge-arrow { font-size:6.5pt; color:#40534b; flex:none; }
-    .badge-seating th { width:18%; word-break:keep-all; }
+    .badge-page .badge-seating th { width:18%; padding:.35mm .8mm; }
     .badge-timeline th:first-child { width:25%; }
     .badge-timeline th:nth-child(2) { width:31%; }
     .badge-time { font-size:9pt; font-variant-numeric:tabular-nums; }

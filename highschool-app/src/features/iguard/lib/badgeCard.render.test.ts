@@ -45,7 +45,7 @@ it("식사와 집회를 같은 명찰 인쇄 페이지에 두고 열 조와 두 
     "1조→2조→3조→4조→5조→6조→7조→8조→9조→10조→", "11조",
   ]);
   expect([...seating.querySelectorAll(".badge-route-line")].map(line => line.textContent)).toEqual([
-    "1조 · 2조 / 3조 /", "미배정 / 4조 · 5조 /", "6조",
+    "1조\u200a·\u200a2조 / 3조 /", "미배정 / 4조\u200a·\u200a5조 /", "6조",
   ]);
   expect([...pages[2].querySelectorAll(".badge-assignment")].map(cell => cell.textContent)).toEqual(["정문 안내 <동편>", "대기실 확인"]);
   expect(pages[3].querySelector(".badge-time")?.textContent).toBe("24:30~25:30");
