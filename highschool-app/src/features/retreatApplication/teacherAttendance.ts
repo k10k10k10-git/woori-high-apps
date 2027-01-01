@@ -1,7 +1,9 @@
 import { isApplicationName } from "./application";
-import { readApplicationDateRange, readApplicationDates } from "./dates";
+import { formatApplicationDates, readApplicationDateRange, readApplicationDates } from "./dates";
 import { isApplicationId } from "./forms";
 import { readInsuranceCiphertext } from "./insuranceCrypto";
+import type { LoadableTeacher } from "@/lib/db/students";
+import type { TeacherAttendance } from "@/lib/types";
 
 export const teacherAttendanceDepartments = ["1부", "2부", "스탭"] as const;
 export const teacherAttendanceStatuses = ["전참", "부분참", "불참"] as const;
@@ -75,13 +77,58 @@ export function readTeacherAttendanceResponses(value: unknown) {
 
 export type TeacherAttendanceResponse = ReturnType<typeof readTeacherAttendanceResponses>[number];
 
+const normalizeTeacherName = (name: string) => name.normalize("NFKC").replace(/\s+/g, "");
+
+function teacherMatches<T extends { name: string; bu: string }>(
+  response: Pick<TeacherAttendanceResponse, "name" | "bu">,
+  teachers: readonly T[],
+) {
+  const name = normalizeTeacherName(response.name);
+  return teachers.filter(teacher => normalizeTeacherName(teacher.name) === name && (!response.bu || response.bu === teacher.bu));
+}
+
 export function matchTeacherAttendanceResponse(
   response: Pick<TeacherAttendanceResponse, "name" | "bu">,
   teachers: readonly { name: string; bu: string; classKey: string }[],
 ) {
-  const normalize = (name: string) => name.normalize("NFKC").replace(/\s+/g, "");
-  const name = normalize(response.name);
-  const matches = teachers.filter(teacher => normalize(teacher.name) === name && (!response.bu || response.bu === teacher.bu));
+  const matches = teacherMatches(response, teachers);
   if (matches.length === 1) return [matches[0].bu, matches[0].classKey].filter(Boolean).join(" ");
   return matches.length ? "동명이인 확인 필요" : "명단에 없음";
+}
+
+export type TeacherSheetData = { responses: TeacherAttendanceResponse[]; roster?: LoadableTeacher[] };
+export type TeacherAttendanceRow = TeacherAttendance & {
+  sheetOnly?: true;
+  sheetAttendance?: { status: TeacherAttendance["status"]; arrivalInfo: string; transport: string };
+};
+
+export function teacherAttendanceRows(saved: TeacherAttendance[], sheet?: TeacherSheetData): TeacherAttendanceRow[] {
+  if (!sheet?.responses.length) return saved;
+  const rows: TeacherAttendanceRow[] = [...saved];
+  const seen = new Set<string>();
+  // readTeacherAttendanceResponses가 제출 시각 내림차순으로 정렬한다. 확실한 동일 교사만 최신 응답을 쓴다.
+  for (const response of sheet.responses) {
+    const candidates = teacherMatches(response, sheet.roster ?? []);
+    const match = candidates.length === 1 ? candidates[0] : undefined;
+    if (match && seen.has(match.originKey)) continue;
+    if (match) seen.add(match.originKey);
+    const status = response.status;
+    const arrivalInfo = [response.partialSchedule ?? formatApplicationDates(response.partialDate ?? "", "with-weekday"),
+      response.departureTime].filter(Boolean).join(" · ");
+    const transport = [response.travel, response.departurePlace].filter(Boolean).join(" · ");
+    const stored = match ? teacherMatches(response, saved).filter(t => t.bu === match.bu &&
+      (t.originKey === match.originKey || normalizeTeacherName(t.classKey) === normalizeTeacherName(match.classKey))) : [];
+    if (stored.length === 1) {
+      const index = saved.indexOf(stored[0]);
+      rows[index] = { ...stored[0], sheetAttendance: { status, arrivalInfo, transport } };
+    } else {
+      rows.push({
+        id: `teacher-sheet:${response.id}`, sheetOnly: true, name: match?.name ?? response.name,
+        bu: match?.bu ?? response.bu ?? "",
+        classKey: match?.classKey ?? (!sheet.roster ? "명단 확인 필요" : candidates.length ? "동명이인 확인 필요" : "명단에 없음"),
+        status, arrivalInfo, transport, ...(match?.gender ? { gender: match.gender } : {}),
+      });
+    }
+  }
+  return rows;
 }
