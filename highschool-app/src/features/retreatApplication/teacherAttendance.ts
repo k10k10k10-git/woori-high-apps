@@ -45,7 +45,7 @@ export function readTeacherAttendanceAnswers(value: unknown) {
     || departureTime === null || departurePlace === null || typeof partialDate !== "string"
     || (partialDate && readApplicationDates(partialDate)?.[0] !== partialDate)
     || (status !== "부분참" && (partialDate || departureTime || travel || departurePlace))
-    || (departurePlace && travel !== "자차 이용")) return null;
+    || (departurePlace && !travel)) return null;
   return {
     name, status, partialDate, departureTime, travel, departurePlace,
     childrenCount: children[1] ? String(Number(children[1])) : "", insuranceConsent,
