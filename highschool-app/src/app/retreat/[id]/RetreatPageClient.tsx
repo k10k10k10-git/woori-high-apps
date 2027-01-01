@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { GearSix } from "@phosphor-icons/react";
-import OverlayShell from "@/components/OverlayShell";
+import OverlayShell, { OverlayHiddenContext } from "@/components/OverlayShell";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
 import { useAuth } from "@/context/AuthContext";
@@ -152,15 +152,20 @@ function RetreatPageContent() {
   const mountedTabsRef = useRef(mountedTabs);
 
   useEffect(() => {
-    if (!mountedTabsRef.current.has(tab)) {
-      setMountedTabs(prev => {
+    // 신청서 주소로 바로 들어오면 명단을 읽지 않는다 — 행정 탭을 실제로 연 뒤부터 유지한다.
+    if (!showApplication && !mountedTabsRef.current.has(tab)) {
+      // 급한 갱신으로 열면 미리 받아 둔 탭도 로딩 화면이 한 번 뜨고 React가 그것을 0.3초 붙잡는다.
+      // transition이면 코드가 이미 있을 때 로딩 화면 없이 바로 그린다.
+      startTransition(() => setMountedTabs(prev => {
         const next = new Set(prev);
         next.add(tab);
         mountedTabsRef.current = next;
         return next;
-      });
+      }));
     }
-  }, [tab]);
+  }, [showApplication, tab]);
+  // 신청서를 보는 동안에도 열었던 탭은 내리지 않고 숨긴다. 내리면 돌아올 때 전부 처음부터 다시 읽는다.
+  const tabsOpened = !showApplication || mountedTabs.size > 0;
 
   useEffect(() => {
     if (authLoading || roleError || !user) return;
@@ -188,7 +193,7 @@ function RetreatPageContent() {
   }, [adminAllowed, authLoading, roleError, id, retryKey, router, user]);
 
   const canLoadSheets = !!user && adminAllowed && canEditAdmin && !authLoading && !roleError
-    && !lockError && lock !== undefined && (!lock || unlocked) && !showApplication;
+    && !lockError && lock !== undefined && (!lock || unlocked) && tabsOpened;
   useEffect(() => {
     if (!canLoadSheets) return;
     const onError = () => setSheetLoadError(true);
@@ -462,8 +467,10 @@ function RetreatPageContent() {
       {/* ══════════════════════════════════════════════════════
           탭 컨텐츠
           - 방문한 탭: 한 번 마운트되면 CSS display로 토글 (Firebase 재구독 방지)
+          - 신청서를 볼 때: 본문째 hidden으로 숨긴다 (초점·화면 읽기에서도 빠진다).
+            body로 나가는 OverlayShell 창은 OverlayHiddenContext로 함께 숨긴다.
       ══════════════════════════════════════════════════════ */}
-        {!showApplication && <main className="workspace-wrap workspace-main" role="tabpanel" id="tab-content-panel">
+        {tabsOpened && <OverlayHiddenContext value={showApplication}><main className="workspace-wrap workspace-main" role="tabpanel" id="tab-content-panel" hidden={showApplication}>
           {!canEditAdmin && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               조회 전용입니다. 명단·편성·이동·물품을 볼 수 있고 저장은 되지 않습니다.
@@ -514,7 +521,7 @@ function RetreatPageContent() {
           {canSeeSensitive && mountedTabs.has(TAB_IDX.MEDICAL) && <div style={{ display: effectiveTab === TAB_IDX.MEDICAL ? "block" : "none" }}><MedicalLogTab retreat={retreat} /></div>}
           </RetreatEditProvider>
           </fieldset>
-        </main>}
+        </main></OverlayHiddenContext>}
     </div>
   );
 }
