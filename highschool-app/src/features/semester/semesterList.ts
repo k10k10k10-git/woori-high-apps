@@ -1,5 +1,6 @@
 import { get, onValue, ref } from "@/lib/rtdb";
 import { auth, db } from "@/lib/firebase";
+import { onAuthStateChanged } from "@/lib/supabaseAuth";
 import { paths } from "./paths";
 import { semesterSummaryMeta } from "./termPhase";
 import type { Semester, SemesterMeta, Session } from "./types";
@@ -13,7 +14,27 @@ type Entry = {
   offMeta: () => void;
   offSessions?: () => void;
 };
-const stores = new Map<string, ReturnType<typeof createStore>>();
+type Store = {
+  listeners: Set<Listener>;
+  refresh: () => Promise<void>;
+  resume: () => void;
+  /** 돌아온 화면의 확인 요청. 이미 묻는 중이면 겹쳐 묻지 않는다. */
+  revalidate: () => void;
+  current: () => { value?: Semester[]; error?: Error };
+  /** 기기가 잠들어 정리 타이머가 늦었으면 오래된 값을 쓰지 않는다. */
+  expired: () => boolean;
+  /** 마지막 화면이 떠났을 때: 받은 목록이 있으면 구독만 유지하고, 없거나 실패했으면 바로 취소한다. */
+  release: () => void;
+  dispose: () => void;
+};
+const stores = new Map<string, Store>();
+/** 마지막 화면이 떠난 뒤 받은 목록과 구독을 두는 시간. 메뉴를 옮길 때마다 처음부터 다시 읽지 않는다. */
+const KEEP_MS = 5 * 60_000;
+
+function discard(uid: string, store: Store): void {
+  if (stores.get(uid) === store) stores.delete(uid);
+  store.dispose();
+}
 
 async function fetchIds(uid: string, signal: AbortSignal): Promise<string[]> {
   const user = auth.currentUser;
@@ -32,19 +53,25 @@ async function fetchIds(uid: string, signal: AbortSignal): Promise<string[]> {
   return [...new Set<string>(body.ids)];
 }
 
-function createStore(uid: string) {
+function createStore(uid: string): Store {
+  const owner = auth.currentUser;
   const listeners = new Set<Listener>();
   const entries = new Map<string, Entry>();
   let disposed = false, discovered = false, refreshing = false, refreshAgain = false;
   let value: Semester[] | undefined;
   let error: Error | undefined;
   let controller: AbortController | undefined;
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let keepTimer: ReturnType<typeof setTimeout> | undefined;
+  let keepUntil = 0;
   const active = () => !disposed && auth.currentUser?.uid === uid;
   const fail = (reason: Error) => {
     if (!active()) return;
     error = reason;
     value = undefined;
     listeners.forEach((listener) => listener.onError?.(reason));
+    // 보는 화면 없이 유지하던 중의 실패는 남기지 않는다. 다음 화면이 새로 시도한다.
+    if (!listeners.size) discard(uid, store);
   };
   const emit = () => {
     if (!active() || !discovered || [...entries.values()].some((entry) =>
@@ -60,6 +87,7 @@ function createStore(uid: string) {
   };
   const stopEntry = (entry: Entry) => { entry.offMeta(); entry.offSessions?.(); };
   const attach = (id: string) => {
+    if (disposed) return;
     const entry: Entry = { failed: false, offMeta: () => {} };
     entries.set(id, entry);
     const current = () => active() && entries.get(id) === entry;
@@ -89,6 +117,8 @@ function createStore(uid: string) {
       }
       emit();
     }, onError);
+    // 등록하는 동안 폐기됐으면 방금 만든 구독도 남기지 않는다.
+    if (disposed) stopEntry(entry);
   };
   const refresh = async () => {
     if (!active()) return;
@@ -115,45 +145,77 @@ function createStore(uid: string) {
     }
   };
   const refreshVisible = () => { if (document.visibilityState !== "hidden") void refresh(); };
-  const timer = setInterval(refreshVisible, 60000);
-  window.addEventListener("focus", refreshVisible);
-  window.addEventListener("online", refreshVisible);
-  document.addEventListener("visibilitychange", refreshVisible);
-  return {
+  const pause = () => {
+    clearInterval(timer);
+    timer = undefined;
+    window.removeEventListener("focus", refreshVisible);
+    window.removeEventListener("online", refreshVisible);
+    document.removeEventListener("visibilitychange", refreshVisible);
+  };
+  const resume = () => {
+    clearTimeout(keepTimer);
+    if (timer !== undefined) return;
+    timer = setInterval(refreshVisible, 60000);
+    window.addEventListener("focus", refreshVisible);
+    window.addEventListener("online", refreshVisible);
+    document.addEventListener("visibilitychange", refreshVisible);
+  };
+  // 로그아웃·계정 교체는 유지 시간을 기다리지 않는다. 알림 값 대신 현재 계정을 직접 본다.
+  const checkAccount = () => { if (!active() || (!listeners.size && auth.currentUser !== owner)) discard(uid, store); };
+  const offAuth = onAuthStateChanged(auth, checkAccount, checkAccount);
+  const store: Store = {
     listeners,
     refresh,
+    resume,
+    revalidate: () => { if (!refreshing) void refresh(); },
     current: () => ({ value, error }),
+    expired: () => !listeners.size && Date.now() >= keepUntil,
+    release() {
+      if (!active() || value === undefined) { discard(uid, store); return; }
+      pause();
+      keepUntil = Date.now() + KEEP_MS;
+      keepTimer = setTimeout(() => discard(uid, store), KEEP_MS);
+    },
     dispose() {
+      if (disposed) return;
       disposed = true;
       controller?.abort();
-      clearInterval(timer);
-      window.removeEventListener("focus", refreshVisible);
-      window.removeEventListener("online", refreshVisible);
-      document.removeEventListener("visibilitychange", refreshVisible);
+      clearTimeout(keepTimer);
+      pause();
+      offAuth();
       entries.forEach(stopEntry);
       entries.clear();
+      value = undefined;
+      error = undefined;
     },
   };
+  return store;
 }
 
 /** 같은 로그인 화면들이 ID 탐색과 meta 구독을 공유한다. 출석·신청 원장은 구독하지 않는다. */
 export function subscribeSemesters(cb: Listener["cb"], onError?: Listener["onError"]): () => void {
   const uid = auth.currentUser?.uid;
+  // 계정 변경 알림보다 화면이 먼저 붙어도 이전 사람의 목록이 남지 않게 한다.
+  for (const [owner, kept] of stores) if (owner !== uid || kept.expired()) discard(owner, kept);
   if (!uid) { onError?.(new Error("로그인 후 학기 목록을 열어 주세요.")); return () => {}; }
   let store = stores.get(uid);
   if (!store) { store = createStore(uid); stores.set(uid, store); }
+  const shared = store;
   const listener = { cb, onError };
-  store.listeners.add(listener);
-  const current = store.current();
+  const first = shared.listeners.size === 0;
+  shared.listeners.add(listener);
+  shared.resume();
+  const current = shared.current();
   if (current.error) onError?.(current.error);
   else if (current.value) cb(current.value);
-  if (store.listeners.size === 1 || current.error) void store.refresh();
+  if (current.error) void shared.refresh();
+  else if (first) shared.revalidate();
   let stopped = false;
   return () => {
     if (stopped) return;
     stopped = true;
-    store.listeners.delete(listener);
-    if (!store.listeners.size) { store.dispose(); stores.delete(uid); }
+    shared.listeners.delete(listener);
+    if (!shared.listeners.size) shared.release();
   };
 }
 
