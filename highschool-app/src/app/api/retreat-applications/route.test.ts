@@ -9,10 +9,12 @@ import { readTeacherAttendanceResponses } from "@/features/retreatApplication/te
 vi.mock("server-only", () => ({}));
 const storage = vi.hoisted(() => new Map<string, unknown>());
 const authenticate = vi.hoisted(() => vi.fn());
+const readRetreatHomeroomNames = vi.hoisted(() => vi.fn<(year: number) => Promise<unknown>>());
 vi.mock("@/features/praise/server/httpAuth", () => ({ authenticatePraiseRequest: authenticate }));
 vi.mock("@/features/praise/server/supabaseAdmin", () => ({
   PraiseRequestError: class extends Error {},
   getPraiseAdmin: () => ({
+    readRetreatHomeroomNames,
     database: {
       async get(path: string) {
         if (storage.has(path)) return storage.get(path);
@@ -195,6 +197,7 @@ describe("온라인 수련회 신청 접수", () => {
     storage.clear();
     storage.set(formPath, form);
     authenticate.mockReset();
+    readRetreatHomeroomNames.mockReset().mockResolvedValue(null);
     vi.stubEnv("RETREAT_INSURANCE_ENABLED", undefined);
     vi.stubEnv("RETREAT_INSURANCE_APPROVED_FORM", undefined);
     vi.stubEnv("RETREAT_INSURANCE_PRIVATE_KEY", undefined);
@@ -287,15 +290,37 @@ describe("온라인 수련회 신청 접수", () => {
       "1-3-11": { teacher: "예시교사 선생님", students: { s1: { name: "비공개 예시 학생", phone: "010-0000-0000" } } },
       "1-3-4": { teacher: "" },
       "1-3-6": { teacher: "예시교사 010-0000-0000" },
+      "1-3-8": { teacher: "예시담임 선생님/공동담임선생님" },
       "1-3-04": { teacher: "잘못된 반" },
     });
     storage.set("classes/2027", { "2-1-7": { teacher: "다음해교사" } });
 
     expect(await getApplicationClassChoices("sample", "2026-12-30~2027-01-02")).toEqual({
-      "1-3": { "4": "4반", "6": "6반", "11": "11반-예시교사선생님" },
+      "1-3": { "4": "4반", "6": "6반", "8": "8반-예시담임, 공동담임선생님", "11": "11반-예시교사선생님" },
     });
     expect(await getApplicationClassChoices("sample", "기존 일정 안내")).toEqual({
       "2-1": { "7": "7반-다음해교사선생님" },
+    });
+  });
+
+  it("우리틴즈 공동 담임은 출석부에 등록된 반에만 표시하고 조회 오류에는 기존 이름을 쓴다", async () => {
+    storage.set("classes/2027", {
+      "1-1-3": { teacher: "예시담임" },
+      "1-1-4": { teacher: "다른교사" },
+    });
+    readRetreatHomeroomNames.mockResolvedValueOnce({
+      "1-1-3": ["예시담임 선생님", "공동담임선생님"],
+      "1-1-4": ["다른교사", "공개 금지 010-0000-0000"],
+      "1-1-5": ["미등록교사", "미등록공동담임"],
+    });
+    expect(await getApplicationClassChoices("sample", "2027-01-29~2027-01-31")).toEqual({
+      "1-1": { "3": "3반-예시담임, 공동담임선생님", "4": "4반-다른교사선생님" },
+    });
+    expect(readRetreatHomeroomNames).toHaveBeenCalledExactlyOnceWith(2027);
+
+    readRetreatHomeroomNames.mockRejectedValueOnce(new Error("조회 실패"));
+    expect(await getApplicationClassChoices("sample", "2027-01-29")).toEqual({
+      "1-1": { "3": "3반-예시담임선생님", "4": "4반-다른교사선생님" },
     });
   });
 

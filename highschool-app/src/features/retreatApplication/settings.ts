@@ -28,16 +28,27 @@ export async function getPublishedForm(retreatId: string, formId: string) {
   return { ...form, insuranceRetainedUntil: end ? new Date(`${end}T23:59:59.999+09:00`).toISOString() : null };
 }
 
+function classTeacherNames(value: unknown) {
+  const parts = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[,/·]/u) : [];
+  const names = parts.filter((part): part is string => typeof part === "string")
+    .map(part => part.trim().replace(/\s*선생님$/u, "")).filter(Boolean).join(", ");
+  return /^[\p{L}\p{M} .·,'’\/-]{1,60}$/u.test(names) && /\p{L}/u.test(names) ? names : "";
+}
+
 export async function getApplicationClassChoices(retreatId: string, dates: string): Promise<ApplicationClassChoices> {
-  const database = getPraiseAdmin().database;
+  const { database, readRetreatHomeroomNames } = getPraiseAdmin();
   const start = readApplicationStartDate(dates)
     ?? readApplicationStartDate(await database.get(paths.retreatMetaField(retreatId, "startDate")));
   const year = start?.slice(0, 4) ?? await database.get(paths.retreatMetaField(retreatId, "year"));
   if ((typeof year !== "number" && typeof year !== "string") || !/^[1-9]\d{3}$/.test(String(year))) return {};
 
-  const roster = await database.get(paths.classes(Number(year)));
+  const calendarYear = Number(year);
+  const roster = await database.get(paths.classes(calendarYear));
   const choices: ApplicationClassChoices = {};
   if (!roster || typeof roster !== "object" || Array.isArray(roster)) return choices;
+  const assignments = calendarYear >= 2027 ? await readRetreatHomeroomNames(calendarYear).catch(() => null) : null;
+  const homerooms = assignments && typeof assignments === "object" && !Array.isArray(assignments)
+    ? assignments as Record<string, unknown> : {};
   for (const [key, room] of Object.entries(roster)) {
     const parsed = parseClassKey(key);
     if (!parsed || !room || typeof room !== "object" || Array.isArray(room)) continue;
@@ -45,11 +56,8 @@ export async function getApplicationClassChoices(retreatId: string, dates: strin
     const group = `${buNum}-${grade}`;
     if (key !== `${group}-${classNum}` || !PARTS.some(part => Number(part) === buNum)
       || !GRADES.some(value => Number(value) === grade) || classNum < 1 || classNum > 99) continue;
-    const teacher = (room as { teacher?: unknown }).teacher;
-    const name = typeof teacher === "string" ? teacher.trim().replace(/\s*선생님$/u, "") : "";
-    const label = /^[\p{L}\p{M} .·,'’\/-]{1,60}$/u.test(name) && /\p{L}/u.test(name)
-      ? `${classNum}반-${name}선생님` : `${classNum}반`;
-    (choices[group] ??= {})[classNum] = label;
+    const names = classTeacherNames(homerooms[key]) || classTeacherNames((room as { teacher?: unknown }).teacher);
+    (choices[group] ??= {})[classNum] = names ? `${classNum}반-${names}선생님` : `${classNum}반`;
   }
   return choices;
 }
