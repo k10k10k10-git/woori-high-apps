@@ -20,6 +20,7 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/features/iguard/lib/db", () => ({
   subscribeToIguardMembers: mocks.iguardMembers, subscribeToIguardPending: mocks.iguardPending, subscribeToIguardRoles: mocks.iguardRoles,
   denyIguardPending: mocks.write, updateIguardMemberName: mocks.write,
+  approveIguardMember: mocks.write,
   updateIguardTeamMemberships: mocks.write,
 }));
 
@@ -89,6 +90,40 @@ describe("팀원 관리 — 전체 역할 정보 준비", () => {
       media: { role: "staff", active: true },
     });
   });
+  it("다른 통합관리자의 학기 권한만 낮춰도 통합관리자 해제가 저장된다", async () => {
+    render(<TeamModal embedded />);
+    act(() => {
+      receiveAll(0, true);
+      mocks.mainAdmins.mock.calls[0][0]({ "member-user": true });
+    });
+    await act(async () => { fireEvent.change(screen.getByRole("combobox", { name: "테스트 팀원 학기 역할" }), { target: { value: "adminTeam" } }); });
+    expect(mocks.confirm).toHaveBeenCalledOnce();
+    expect(mocks.applyRoles.mock.calls[0][0]).toEqual([
+      { kind: "setRetreatAdmin", role: "adminTeam", roles: { semester: "adminTeam", retreat: "adminTeam" } },
+      { kind: "setMainAdmin", enabled: false },
+    ]);
+  });
+
+  it("통합관리자로 올릴 때 이름이 든 기록을 지우지 않는다", async () => {
+    render(<TeamModal embedded />);
+    act(() => receiveAll(0, true));
+    await act(async () => { fireEvent.change(screen.getByRole("combobox", { name: "테스트 팀원 학기 역할" }), { target: { value: "superAdmin" } }); });
+    expect(mocks.applyRoles.mock.calls[0][0]).toEqual([{ kind: "setMainAdmin", enabled: true }]);
+  });
+
+  it("이름 기록이 지워진 통합관리자도 이름을 다시 넣을 수 있다", async () => {
+    render(<TeamModal embedded />);
+    act(() => {
+      receiveAll();
+      mocks.mainAdmins.mock.calls[0][0]({ "lost-user": true });
+    });
+    const account = within(screen.getByRole("article", { name: "이름 미설정 계정 권한" }));
+    fireEvent.click(account.getByRole("button", { name: "이름 수정" }));
+    fireEvent.change(account.getByRole("textbox", { name: "표시 이름" }), { target: { value: "되찾은 이름" } });
+    await act(async () => { fireEvent.click(account.getByRole("button", { name: "저장" })); });
+    expect(mocks.write).toHaveBeenCalledExactlyOnceWith("lost-user", "", "staff", "되찾은 이름", { semester: "none", retreat: "none" });
+  });
+
   it("첫 응답 전에는 빈 명단과 0명 집계를 표시하지 않는다", () => {
     render(<TeamModal embedded />);
     expect(screen.getByRole("status")).toHaveTextContent("팀원과 역할 정보를 불러오는 중");

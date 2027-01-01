@@ -17,6 +17,7 @@ import {
   type RetreatAdminMember,
 } from "@/lib/db";
 import {
+  approveIguardMember,
   denyIguardPending,
   subscribeToIguardMembers,
   subscribeToIguardPending,
@@ -48,7 +49,7 @@ import {
   type RetreatRole,
   type SemesterRole,
 } from "./accessPolicy";
-import { desiredStateFor, planRoleAssignment } from "./roleAssign";
+import { desiredStateFor, planRoleAssignment, rolesAfterChange } from "./roleAssign";
 import { applyRoleSteps } from "./applyRole";
 import OverlayShell from "@/components/OverlayShell";
 import { useLoadErrors } from "@/lib/useLoadErrors";
@@ -403,6 +404,8 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
       const updates: Promise<void>[] = [];
       if (member.admin) updates.push(updateRetreatAdminMemberName(member.uid, member.admin, name));
       if (member.iguard) updates.push(updateIguardMemberName(member.uid, member.iguard.email, name));
+      // 예전에 승격하며 이름 기록이 지워진 통합관리자 — 권한 없는 기록을 새로 만들어 이름을 담는다.
+      if (!member.admin && !member.iguard) updates.push(approveIguardMember(member.uid, member.email, "staff", name, NO_ROLES));
       await Promise.all(updates);
     }, "표시 이름을 저장했습니다.");
     setEditingUid(null);
@@ -602,7 +605,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                               aria-label={`${memberLabel(member)} 학기 역할`}
                               value={member.roles.semester}
                               disabled={!canManage || isMe || busyUid === member.uid}
-                              onChange={(event) => void changeRoles(member, { ...member.roles, semester: event.target.value as SemesterRole })}
+                              onChange={(event) => void changeRoles(member, rolesAfterChange(member.roles, { semester: event.target.value as SemesterRole }))}
                             >
                               {ASSIGNABLE_SEMESTER_ROLES.map((role) => (
                                 <option key={role} value={role}>{SEMESTER_ROLE_LABELS[role]}</option>
@@ -617,7 +620,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                               aria-label={`${memberLabel(member)} 방학 역할`}
                               value={member.roles.retreat}
                               disabled={!canManage || isMe || busyUid === member.uid}
-                              onChange={(event) => void changeRoles(member, { ...member.roles, retreat: event.target.value as RetreatRole })}
+                              onChange={(event) => void changeRoles(member, rolesAfterChange(member.roles, { retreat: event.target.value as RetreatRole }))}
                             >
                               {ASSIGNABLE_RETREAT_ROLES.map((role) => (
                                 <option key={role} value={role}>{RETREAT_ROLE_LABELS[role]}</option>
@@ -656,7 +659,7 @@ function TeamContent({ onClose, embedded = false, onRetry }: TeamModalProps & { 
                           </div>
                         ) : (
                           <div className={styles.memberActions}>
-                            {(member.admin || member.iguard) && (
+                            {(member.admin || member.iguard || (canManage && member.mainAdmin)) && (
                               <button type="button" onClick={() => { setEditingUid(member.uid); setDraftName(member.name); }} className="btn-secondary">이름 수정</button>
                             )}
                             {canManage && !isMe && (
