@@ -225,6 +225,7 @@ it("개설 응답을 기다리는 동안 기간·이름·닫기를 잠근다", a
   fireEvent.click(await screen.findByRole("button", { name: "팀 운영 개설하기" }));
   fireEvent.change(screen.getByLabelText("운영 기준"), { target: { value: "independent" } });
   fireEvent.change(screen.getByLabelText("운영 이름"), { target: { value: "새 학기" } });
+  fireEvent.change(screen.getByLabelText("시작일"), { target: { value: "2026-09-01" } });
   fireEvent.change(screen.getByLabelText("종료일"), { target: { value: "2026-12-31" } });
   fireEvent.click(screen.getByRole("button", { name: "준비 상태로 개설" }));
   expect(screen.getByLabelText("운영 이름")).toBeDisabled();
