@@ -1,6 +1,5 @@
 import { normalizeStaffIdentityName } from "@/features/iguard/lib/staffIdentity";
-import { deriveNewFriendStage } from "@/features/semester/newFriend";
-import type { Application, NewFriend, Session, SessionAttendance, Team, TrainingClass } from "@/features/semester/types";
+import type { Application, Session, SessionAttendance, Team, TrainingClass } from "@/features/semester/types";
 import type { SiteRequest } from "@/features/suggestions/siteRequest";
 import {
   canAccessArea,
@@ -48,20 +47,12 @@ export interface ApplicationAttendanceSummary {
   rate: number;
 }
 
-export interface NewFriendSummary {
-  total: number;
-  active: number;
-  classPending: number;
-  rosterPending: number;
-  completed: number;
-}
-
 export function roleDashboardTitle(roles: MinistryRoles): string {
   if (roles.semester === "superAdmin" || roles.retreat === "superAdmin") return "전체 운영을 한눈에 확인하세요";
   if (roles.semester === "pastor" || roles.retreat === "pastor") return "사역 흐름과 준비 상태를 확인하세요";
   if (roles.semester === "leader" || roles.retreat === "leader") return "팀의 다음 실행을 먼저 확인하세요";
   if (roles.semester === "adminTeam" || roles.retreat === "adminTeam") return "처리할 행정 업무를 먼저 확인하세요";
-  if (roles.semester === "barnabas") return "새친구 정착 흐름을 이어가세요";
+  if (roles.semester === "barnabas") return "새친구는 우리틴즈 출석부에서 이어 가세요";
   if (roles.semester === "worship") return "이번 주 예배 준비를 확인하세요";
   if (["praise", "media", "design"].includes(roles.semester)) return "맡은 팀·주일 운영을 확인하세요";
   if (roles.retreat === "iguardTeam") return "수련회 현장 준비를 확인하세요";
@@ -183,19 +174,6 @@ export function applicationAttendanceSummary(
     unrecorded: total - recorded,
     total,
     rate: total > 0 ? Math.round(((attended + late) / total) * 100) : 0,
-  };
-}
-
-export function summarizeNewFriends(friends: NewFriend[], year: number): NewFriendSummary {
-  const scoped = friends.filter((friend) => !((friend as NewFriend & { storageSid?: string }).storageSid)
-    || (friend as NewFriend & { storageSid?: string }).storageSid?.startsWith(String(year)));
-  const stages = scoped.map(deriveNewFriendStage);
-  return {
-    total: scoped.length,
-    active: stages.filter((stage) => !["완료", "종료", "보류"].includes(stage)).length,
-    classPending: stages.filter((stage) => stage === "반배정").length,
-    rosterPending: stages.filter((stage) => stage === "출석부 반영").length,
-    completed: stages.filter((stage) => stage === "완료").length,
   };
 }
 

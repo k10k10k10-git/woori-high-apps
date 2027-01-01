@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 동일한 Firebase 프로젝트(`woori-high`)를 공유하는 운영 앱은 2개다:
 - **이 앱** (`woori-attendance-next`) — 학생 출석부 (`classes/`, `attendance/`, `events/` 경로 소유)
-- **`highschool-app` 통합 플랫폼** — 학기·주일·수련회 행정·이가드 현장 기능. 학생 명단과 출석을 읽고, `canWriteStudentRoster`가 허용한 새친구 단건 등록·검증된 되돌리기만 제한적으로 쓴다.
+- **`highschool-app` 통합 플랫폼** — 학기·주일·수련회 행정·이가드 현장 기능. 학생 명단과 출석을 읽기만 한다(새친구 단건 등록 예외는 2026-12-30에 없앰).
 
 ### Supabase 플랫폼 이관 (2026-11-12, 브랜치 `feat/supabase-attendance` — 아직 배포 전)
 
@@ -457,7 +457,7 @@ await set(ref(db, `classes/${year}/${ck}/students`), allStudentsObj);
 
 번호(`num`)는 저장 시점에 계산하지 않는다 — 읽을 때 `sortAndRenumber()`가 항상 재계산하므로 저장값이 어긋나도 자동 보정된다. `RosterModal`(명단 일괄 교체)만 예외 — 사용자가 명시적으로 "교체"를 확인한 뒤 루트 `update()`에서 `students` 전체 값과 감사기록을 함께 반영한다.
 
-통합 앱의 새친구 탭은 `canWriteStudentRoster(roles)`가 허용하는 학기 역할 `superAdmin`·`adminTeam`에 한해 신규 학생 1명을 같은 단일 경로 규칙으로 추가하거나 검증된 되돌리기를 실행할 수 있다. `highschool-app/src/features/semester/db.ts`의 전용 함수만 예외이며, 결정적 `nf_` 학생 ID·동명이인 차단·대상 반 확인·비공개 사전 스냅샷·새친구 반영 이력과의 원자 update를 유지한다. 그 밖의 학생 수정·이동·삭제와 출석 쓰기는 계속 이 앱만 담당한다.
+통합 앱은 2026-12-30부터 새친구를 이 앱의 명단에 넣지 않는다 — 새친구 접수·등록은 우리틴즈 출석부에서만 한다. 그 전에 넣은 학생은 결정적 `nf_` ID로 남아 있다. 학생 수정·이동·삭제와 출석 쓰기는 이 앱만 담당한다.
 
 ### 학생 사진 (`src/utils/image.ts`)
 

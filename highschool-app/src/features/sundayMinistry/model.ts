@@ -1,5 +1,10 @@
 import type { NewFriend, NewFriendPrivate } from "@/features/semester/types";
 
+/** 새친구·출석부를 적고 고치는 곳. 이 앱에서는 보기만 한다. */
+export const WOORITEENS_ATTENDANCE_URL = "https://attend.wooriteens.com";
+/** 고등부 새친구 등록현황. 권한이 없는 사람에게는 우리틴즈가 처음 화면으로 가는 안내를 보인다. */
+export const WOORITEENS_NEWCOMERS_URL = `${WOORITEENS_ATTENDANCE_URL}/attendance/bundang-high/care?view=newcomers`;
+
 export type SundayNewFriend = NewFriend & { storageSid: string };
 
 export type SundayAdminChange = {

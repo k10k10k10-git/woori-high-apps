@@ -164,7 +164,7 @@ export interface NewFriend {
   decision: NewFriendDecision;
   week1Date?: string;
   week2Date?: string;
-  /** 운영 화면에서 수정할 수 있는 새친구 접수일(YYYY-MM-DD). createdAt 감사 시각과 분리한다. */
+  /** 새친구 접수일(YYYY-MM-DD). createdAt 감사 시각과 분리한다. */
   registeredDate?: string;
   inviter?: string;
   faithStep?: string;
@@ -187,14 +187,3 @@ export interface NewFriendPrivate {
   familyNotes?: string;
   pastoralNotes?: string;
 }
-
-export type NewFriendStage =
-  | "접수"
-  | "1주차"
-  | "2주차"
-  | "등록 결정"
-  | "반배정"
-  | "출석부 반영"
-  | "완료"
-  | "보류"
-  | "종료";

@@ -50,10 +50,10 @@
 | `retreats/{id}/iguard/*` | 현장 모듈. 행정은 `groupStaff` 등을 읽기 참조 |
 | `prepMilestones/*` | 공유 일정·사역 가이드·예배팀 편집 조각. `sourceSite`별 구분·필터 필수 |
 | `iguardPending/{uid}/siteRequests/*` | 본인 건의사항. 접근 승인 필드와 별도 보존 |
-| `classes/*`, `attendance/*`, `trash/*`, `teacher*`, `events/*` | 학생 앱 원장. 아래 새친구 단건 예외 외 읽기 전용 |
+| `classes/*`, `attendance/*`, `trash/*`, `teacher*`, `events/*` | 학생 앱 원장. 읽기 전용(새친구 단건 예외는 2026-12-30에 없앰) |
 
 - 새 경로·데이터 형태·동기화 수정 전 양 앱의 소비자와 `../attendance-app/database.rules.json`을 읽고 영향 경로를 설명합니다. Rules 원천은 학생 앱 하나입니다.
-- 새친구 출석부 반영은 **학기 통합관리자·행정팀**에게 `canWriteStudentRoster`가 허용합니다. `registerNewFriendInRoster`와 결정적 `nf_` 학생의 `cancelNewFriendPlacement`/`removeNewFriendFromRoster`만 기존 예외입니다. ID·이름·반 연결 검증, 사전 백업, 단일 학생 경로의 원자 update, `trash` 복구 사본·재조회 계약을 보존합니다. 일반 학생 수정·이동·삭제 함수로 넓히지 않습니다.
+- 새친구 접수·고치기·출석부 반영은 2026-12-30부터 우리틴즈 출석부에서만 합니다. 이 앱은 `newFriends`·`newFriendsPrivate`의 지난 기록을 보기만 하며, 쓰는 함수를 다시 만들지 않습니다. `canWriteStudentRoster`는 행정팀에게 바나바팀 지난 기록을 여는 판정으로만 남았습니다.
 - 참가자 연락처의 쓰기 원천은 `retreatsPrivate/{id}/participantContacts/{participantKey}`입니다. 공개 참가자 키와 명단 필드는 유지하고 현장 구독·공개 캐시에 연락처를 합치지 않습니다.
 - 일반 일정 구독은 사역 가이드(`isMinistryGuideMilestone`)·예배팀(`isWorshipMilestone`) 조각을 걸러야 합니다. 행정 `lib/db/shared.ts`와 현장 `features/iguard/lib/db.ts`를 함께 확인합니다.
 - 건의 첨부는 Firebase Storage `site-requests/{uid}/{requestId}/attachment.jpg`에 저장하고 RTDB에는 메타데이터만 둡니다. 레거시 `dataUrl`은 읽기 호환만 유지합니다. 승인·거절은 pending 노드 전체를 지우지 않고 접근 필드만 해제하며, 건의 삭제는 Storage 파일을 먼저 정리합니다.
@@ -75,7 +75,7 @@
 - 신청 전제·예외와 `trainingOnly` 파생은 `intakeRule`, 학생·스탭 분리는 `roster`/`applicant`를 사용합니다. 스탭의 `s_` 신청 키와 학생 키를 유지합니다.
 - 사역팀·훈련 출석은 `attendance/team`·`attendance/training` 독립 원장입니다. 휴강만 만점에서 제외하고 다일 회차도 `sessionDate`의 `date`+`endDate`, 회차 ID 하나로 집계합니다.
 - 연락처 기본값·비공개 수정값은 `rosterContact.resolvedContact`/`contactOverrideValue`로 합칩니다. 원장과 같은 값을 private에 복사해 실시간 연결을 끊지 않습니다.
-- 신규 새친구는 `semesters/{year}-sunday` 작업공간에 저장하고 `meta`를 만들지 않습니다. 기존 학기별 레코드는 이동하지 않고 통합 조회합니다. 완료는 `rosterSync`이며 레거시 `giftDate` 읽기·수정 보존을 유지합니다. 접수일 `registeredDate`와 감사 시각 `createdAt`을 구분합니다.
+- 새친구 지난 기록은 `semesters/*/newFriends`(`{year}-sunday` 작업공간 포함)를 이동하지 않고 통합 조회합니다. 완료는 `rosterSync`이며 레거시 `giftDate`도 완료로 읽습니다. 접수일 `registeredDate`와 감사 시각 `createdAt`을 구분합니다.
 - 인물 통합검색은 `peopleSearch`의 유형 namespace·영구 `personId`·유일한 진급선 계약을 사용합니다. 이름만으로 다른 사람을 합치거나 기존 참조 ID를 교체하지 않습니다.
 
 ## 프로그램 준비 계약

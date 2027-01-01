@@ -91,11 +91,11 @@ export const ASSIGNABLE_RETREAT_ROLES = [
 ] as const satisfies readonly RetreatRole[];
 
 export const SEMESTER_ROLE_HINTS: Record<SemesterRole, string> = {
-  superAdmin: "학기·주일 전체 + 출석부 반영",
-  pastor: "학기·주일 전체 (출석부 반영 제외)",
+  superAdmin: "학기·주일 전체 + 권한 관리",
+  pastor: "학기·주일 전체 (권한 관리 제외)",
   leader: "학기·주일 수정 (학기 삭제 제외)",
-  adminTeam: "행정·바나바 새친구 처리 및 출석부 반영",
-  barnabas: "주일 바나바팀 수정, 학기는 조회",
+  adminTeam: "행정팀 업무 수정, 바나바팀 새친구 지난 기록 보기",
+  barnabas: "바나바팀 새친구 지난 기록 보기, 학기는 조회",
   worship: "주일 예배팀 수정, 학기는 조회",
   praise: "찬양팀 출결·등단은 담당 권한에 따라 이용, 학기는 조회",
   media: "주일 미디어팀 수정(기능 준비 중), 학기는 조회",
@@ -140,7 +140,7 @@ type SemesterCapability = {
   settings: boolean;
   /** 학기 삭제·아카이브 (되돌릴 수 없음) */
   destructive: boolean;
-  /** 새친구 → 학생 원장 반영·등반 취소 */
+  /** 학생 원장 Rules가 허용하는 역할. 2026-12-30부터 앱은 원장에 쓰지 않고 바나바팀을 여는 판정에만 쓴다. */
   rosterWrite: boolean;
   /** 인물 통합검색 */
   search: AreaPermission;
@@ -167,7 +167,7 @@ const SEMESTER_CAPS: Record<SemesterRole, SemesterCapability> = {
   // 행정팀의 출석부 반영은 2026-08-12 Rules 보강으로 열렸다 —
   // classes/attendance/trash의 **학생 1명 경로**만 `semesterRole === "adminTeam"`에게 허용된다.
   // 반 노드 전체(students 통째·teacher)는 여전히 통합관리자·담임만 쓴다.
-  // 바나바 새친구 처리는 기존 원장 반영 권한으로 열고, 다른 팀의 편집 권한은 유지한다.
+  // 바나바팀(새친구 지난 기록)은 이 권한으로 열고, 다른 팀의 편집 권한은 유지한다.
   adminTeam:  { semester: "write", sunday: "read", sundayTeam: "admin", settings: true, destructive: false, rosterWrite: true, search: "read", manageRoles: false },
   // ── 사역팀 계열: 주일은 자기 팀 하나만 쓰고, 옆 팀은 보이지도 않는다 ──
   // 팀마다 저장 노드가 달라 Rules 근거도 다르다.
@@ -280,17 +280,12 @@ export function canViewActivityLogs(roles: MinistryRoles): boolean {
   return roles.semester === "superAdmin" || roles.retreat === "superAdmin";
 }
 
-/** classes/{year} Rules와 일치하는 새친구 원장 반영·등반 취소 권한. */
+/**
+ * classes/{year} Rules와 일치하는 판정. 새친구 등록·반영은 2026-12-30에 우리틴즈 출석부로 옮겨 이 앱은 원장에 쓰지 않는다.
+ * 지금은 팀 배정이 없는 행정팀에게 바나바팀(새친구 지난 기록)을 여는 데에만 쓴다.
+ */
 export function canWriteStudentRoster(roles: MinistryRoles): boolean {
   return SEMESTER_CAPS[roles.semester].rosterWrite;
-}
-
-/**
- * 우리틴즈 원장 해(2027~)의 새친구 "교적에 접수"·접수 취소. 서버(wooriteens-web 0074 api.hs_newcomer_submit)와 같은 판정:
- * 통합관리자·행정팀·교역자. 옛 출석부 반영(canWriteStudentRoster)과 달리 교역자도 된다 — 교적에 접수 대기만 만들고 명단에는 쓰지 않는다.
- */
-export function canSubmitNewFriendToRegistry(roles: MinistryRoles): boolean {
-  return roles.semester === "superAdmin" || roles.semester === "adminTeam" || roles.semester === "pastor";
 }
 
 /** 팀·훈련 반·회차 등 학기 설정 */

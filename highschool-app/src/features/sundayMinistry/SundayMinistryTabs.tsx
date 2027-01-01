@@ -1,16 +1,8 @@
 import { useState } from "react";
-import { deriveNewFriendStage, formatClassLabel, formatNewFriendGrade } from "@/features/semester/newFriend";
-import type { NewFriendPrivate } from "@/features/semester/types";
+import { formatClassLabel } from "@/features/semester/newFriend";
 import { sundayFriendKey, type SundayAdminChange, type SundayNewFriend } from "./model";
 import { parseClassKey } from "@/lib/classKey";
 import styles from "./sundayAdmin.module.css";
-
-type Props = {
-  friends: SundayNewFriend[];
-  privateValueFor: (friend: SundayNewFriend) => NewFriendPrivate | undefined;
-  showPrivate: boolean;
-  onOpenNewFriends: () => void;
-};
 
 const formatDate = (value?: string) => {
   if (!value) return "-";
@@ -20,7 +12,7 @@ const formatDate = (value?: string) => {
 
 const recordKey = (friend: SundayNewFriend) => sundayFriendKey(friend.storageSid, friend.id);
 
-export function RegistrationStatusTab({ friends }: Pick<Props, "friends">) {
+export function RegistrationStatusTab({ friends }: { friends: SundayNewFriend[] }) {
   const synced = friends
     .filter((friend) => friend.rosterSync)
     .sort((a, b) => (b.rosterSync?.syncedAt ?? "").localeCompare(a.rosterSync?.syncedAt ?? ""));
@@ -30,7 +22,7 @@ export function RegistrationStatusTab({ friends }: Pick<Props, "friends">) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold text-slate-900">등록 현황</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-500">새친구 등록으로 학생 출석부 원장에 반영된 학생을 모아봅니다.</p>
+          <p className="mt-1 text-xs leading-5 text-slate-500">이 사이트에서 등록했던 새친구입니다.</p>
         </div>
         <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">신규 등록 {synced.length}건</span>
       </div>
@@ -57,34 +49,6 @@ export function RegistrationStatusTab({ friends }: Pick<Props, "friends">) {
           </tbody>
         </table>
         {synced.length === 0 && <div className="rounded-xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-400">출석부에 반영된 새친구가 없습니다.</div>}
-      </div>
-    </section>
-  );
-}
-
-export function PendingTab({ friends, privateValueFor, showPrivate, onOpenNewFriends }: Props) {
-  const pending = friends.filter((friend) => !["완료", "종료", "보류"].includes(deriveNewFriendStage(friend)));
-  return (
-    <section className="card card-body">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div><h3 className="font-semibold text-slate-900">처리 대기</h3><p className="mt-1 text-xs leading-5 text-slate-500">2주 과정, 등록 결정, 반배정 또는 출석부 반영이 남은 새친구를 우선순위로 모았습니다.</p></div>
-        <button type="button" className="btn-secondary justify-center" onClick={onOpenNewFriends}>새친구 화면에서 처리</button>
-      </div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        {pending.map((friend) => {
-          const stage = deriveNewFriendStage(friend);
-          const priv = privateValueFor(friend);
-          return <article key={recordKey(friend)} className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-start justify-between gap-3">
-              <strong className="text-slate-900">{friend.name}</strong>
-              <span className="rounded-full bg-amber-50 px-2 py-1 text-[length:var(--role-meta)] font-bold text-amber-700">{stage}</span>
-            </div>
-            <p className="mt-2 text-xs text-slate-500">{friend.part} · {formatNewFriendGrade(friend.grade)} · 담당 {friend.owner || "미배정"}</p>
-            {showPrivate && <p className="mt-2 text-xs text-slate-500">연락처 {priv?.phone || "-"}</p>}
-            <p className="mt-3 border-t border-slate-100 pt-3 text-[length:var(--role-meta)] text-slate-400">다음 확인: {nextAction(friend)}</p>
-          </article>;
-        })}
-        {pending.length === 0 && <div className="col-span-full rounded-xl border border-dashed border-slate-200 py-12 text-center text-sm text-slate-400">처리 대기 중인 새친구가 없습니다.</div>}
       </div>
     </section>
   );
@@ -208,13 +172,4 @@ function AdminChangesYear({ changes, year }: { changes: SundayAdminChange[]; yea
       </div>
     </section>
   );
-}
-
-function nextAction(friend: SundayNewFriend) {
-  if (!friend.week1Date) return "1주차 만남 기록";
-  if (!friend.week2Date) return "2주차 만남 기록";
-  if (friend.decision === "미정") return "등록 여부 결정";
-  if (friend.decision === "등록" && !friend.assignedClassKey) return "반배정";
-  if (!friend.rosterSync) return "학생 출석부 반영";
-  return "완료 확인";
 }

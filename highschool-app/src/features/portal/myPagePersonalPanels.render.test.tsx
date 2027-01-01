@@ -37,11 +37,9 @@ beforeEach(() => {
     semesterAssignmentLoaded: false, semesterAssignmentError: false, semesterAttendanceLoaded: false, semesterAttendanceError: false,
     retreatAssignmentLoaded: false, retreatAssignmentError: false, retreatDutiesLoaded: false, retreatDutiesError: false,
     calendarLoaded: false, calendarError: false, requestsLoaded: false, requestsError: false,
-    newFriendsLoaded: false, newFriendsError: false,
     semesterContextLoaded: false, semesterContextError: false, retreatContextLoaded: false, retreatContextError: false,
     currentSemester: null, semesterPhase: null, currentRetreat: null, homeActions: [], requests: [],
-    requestSummary: { total: 0, received: 0, resolved: 0 }, newFriends: [],
-    newFriendSummary: { total: 0, active: 0, classPending: 0, rosterPending: 0, completed: 0 },
+    requestSummary: { total: 0, received: 0, resolved: 0 },
     personalApplication: null, personalAttendance: null,
     personalRetreat: { matchedStaffId: null, matchedName: null, groups: [], duties: [] },
   };
@@ -126,14 +124,12 @@ describe("개인 대시보드의 미확인 상태", () => {
     expect(screen.queryByText("예정된 일정 없음")).not.toBeInTheDocument();
   });
 
-  it("바나바팀 새친구 지표도 첫 응답 전에 0명으로 확정하지 않는다", () => {
+  it("바나바팀에게 멈춘 새친구 숫자 대신 우리틴즈 출석부로 가는 길을 보인다", () => {
     mocks.data = { ...mocks.data, roles: { semester: "barnabas", retreat: "none" }, teamMemberships: { barnabas: { active: true, role: "staff" } } };
-    const { rerender } = render(<RoleDashboardPanel />);
-    const section = screen.getByRole("region", { name: "새친구 정착 현황" });
-    expect(within(section).queryByText("전체")).toBeNull();
-    mocks.data = { ...mocks.data, loaded: true, newFriendsLoaded: true };
-    rerender(<RoleDashboardPanel />);
-    expect(within(section).getByText("전체")).toBeTruthy();
+    render(<RoleDashboardPanel />);
+    const section = within(screen.getByRole("region", { name: "새친구" }));
+    expect(section.getByRole("link", { name: "우리틴즈 새친구 열기" })).toHaveAttribute("href", "https://attend.wooriteens.com/attendance/bundang-high/care?view=newcomers");
+    expect(section.queryByText(/\d+명/)).toBeNull();
   });
 });
 

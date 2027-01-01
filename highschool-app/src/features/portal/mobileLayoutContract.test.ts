@@ -12,7 +12,7 @@ describe("모바일 운영 화면 계약", () => {
     expect(source("src/components/ModalScrollManager.tsx")).toContain('body.style.position = "fixed"');
   });
 
-  it("새친구 편집기는 정의되지 않은 레거시 클래스 대신 공통 전체 화면 시트를 사용한다", () => {
+  it("새친구 지난 기록 창은 정의되지 않은 레거시 클래스 대신 공통 전체 화면 시트를 사용한다", () => {
     const newFriends = source("src/app/semester/[id]/NewFriendsTab.tsx");
     expect(newFriends).toContain('variant="fullscreen-mobile"');
     expect(newFriends).toContain("overlay-panel-body");
@@ -28,29 +28,14 @@ describe("모바일 운영 화면 계약", () => {
     expect(css).toContain(".workspace-sticky-header {\n    position: relative;");
   });
 
-  it("새친구 편집기는 필드 고유 너비가 달라도 세로축으로만 스크롤한다", () => {
-    const css = source("src/app/globals.css");
+  it("새친구 지난 기록 표는 번호·등록일·이름 순서로 읽는다", () => {
     const newFriends = source("src/app/semester/[id]/NewFriendsTab.tsx");
-    expect(newFriends).toContain("block min-w-0 text-xs");
-    expect(css).toContain(".new-friend-editor .input");
-    expect(css).toContain("min-width: 0;");
-    expect(css).toContain("max-width: 100%;");
-    expect(css).toContain("overflow-x: hidden;");
-    expect(css).toContain("touch-action: pan-y;");
-  });
-
-  it("새친구 접수는 선택형 인도자·신급과 수정 가능한 등록일을 제공하고 선물일 입력은 노출하지 않는다", () => {
-    const newFriends = source("src/app/semester/[id]/NewFriendsTab.tsx");
-    expect(newFriends).toContain('Field label="새친구 등록일"');
-    expect(newFriends).toContain("NEW_FRIEND_INVITER_OPTIONS.map");
-    expect(newFriends).toContain("NEW_FRIEND_FAITH_STEP_OPTIONS.map");
-    expect(newFriends).not.toContain('Field label="등반 선물 전달일"');
     expect(newFriends.indexOf('>No.</th>')).toBeLessThan(newFriends.indexOf('>등록일</th>'));
     expect(newFriends.indexOf('>등록일</th>')).toBeLessThan(newFriends.indexOf('>이름</th>'));
   });
 
   it("새친구, 등록 현황, 행정 변동은 모바일 전용 목록과 데스크톱 표를 함께 제공한다", () => {
-    expect(source("src/app/semester/[id]/NewFriendsTab.tsx")).toContain("새친구 진행 현황 모바일 목록");
+    expect(source("src/app/semester/[id]/NewFriendsTab.tsx")).toContain("새친구 지난 기록 모바일 목록");
     const sundayTabs = source("src/features/sundayMinistry/SundayMinistryTabs.tsx");
     expect(sundayTabs).toContain("출석부 등록 현황 모바일 목록");
     expect(sundayTabs).toContain("행정 변동 사항 모바일 목록");

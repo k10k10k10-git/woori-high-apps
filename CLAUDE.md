@@ -31,7 +31,7 @@
 | 앱 | 소유 (쓰기 가능) | 다른 앱 노드 |
 |---|---|---|
 | 학생 출석부 | `classes/`, `attendance/`, `admins`, `teacher*`, Rules 배포 | — |
-| highschool-app 행정 모듈 | `retreats/{id}` 행정 데이터, `retreatsPrivate/{id}`, `retreatAdmins` | `classes/` 읽기 전용. 단, 새친구 탭의 통합관리자 확인은 신규 학생 1명 경로만 원자 추가 |
+| highschool-app 행정 모듈 | `retreats/{id}` 행정 데이터, `retreatsPrivate/{id}`, `retreatAdmins` | `classes/` 읽기 전용(새친구 등록은 2026-12-30부터 우리틴즈 출석부에서만) |
 | highschool-app 현장 모듈 | `retreats/{id}/iguard/*`, `iguardMembers/Roles/Pending` | 행정 노드 전부 **읽기 전용** |
 
 - 공유 쓰기 노드는 단 하나: `prepMilestones/` (통합 앱의 행정↔현장 모듈 양방향). `retreats/{id}/milestones`는 레거시이며 코드(`paths.ts`) 기준으로 이 문장이 진실이다.
