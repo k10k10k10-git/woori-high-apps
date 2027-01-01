@@ -9,6 +9,7 @@ import type {
   PraiseCreateRequest,
   PraiseMeta,
   PraiseState,
+  PraiseView,
 } from "../types";
 import { praisePaths } from "../paths";
 import { applyPraiseCommand, createPraiseState } from "./commands";
@@ -16,6 +17,8 @@ import { getPraiseAdmin, praiseUnavailable } from "./supabaseAdmin";
 import {
   listWorkspaceIds,
   readWorkspace,
+  readWorkspaceCore,
+  readWorkspaceMeeting,
   transactWorkspace,
   transactWorkspaceChecked,
 } from "./repository";
@@ -37,10 +40,30 @@ export async function readPraiseView(actor: PraiseActor, workspaceId: string, at
   return resolvedPraiseView(state, actor, attendanceMeeting);
 }
 
+/**
+ * 첫 화면용 조회. 원장 전체를 조립하지 않고 명단·회차·조와 한 회차의 출결만 읽는다.
+ * 권한 판정과 응답 범위는 readPraiseView 와 같다. 읽지 않은 항목은 partial 로 알린다.
+ */
+export async function readPraiseFirstView(actor: PraiseActor, workspaceId: string, attendanceMeeting: string): Promise<PraiseView> {
+  requirePraiseAccess(actor);
+  const core = requireReadable(actor, await readWorkspaceCore(workspaceId));
+  const meeting = selectedMeeting(core, attendanceMeeting);
+  const [state, shared] = meeting
+    ? await Promise.all([readWorkspaceMeeting(core, meeting.id), loadSharedAttendance(core, { meetingId: meeting.id })])
+    : [core, undefined];
+  const view = praiseView(shared ? overlaySharedAttendance(state, shared) : state, actor, shared?.sources, undefined, meeting?.id ?? "");
+  // 정책·등단 이력 없이 계산한 기준값은 실제와 다르다. 보내지 않는다.
+  return { ...view, inputRevisions: {}, partial: true };
+}
+
+function selectedMeeting(state: PraiseState, attendanceMeeting: string) {
+  return Object.values(state.meetings).find((item) => item.id === attendanceMeeting)
+    ?? defaultPraiseMeeting(Object.values(state.meetings), toSeoulDate(new Date()));
+}
+
 async function resolvedPraiseView(state: PraiseState, actor: PraiseActor, attendanceMeeting?: string) {
   if (attendanceMeeting !== undefined) {
-    const meeting = Object.values(state.meetings).find((item) => item.id === attendanceMeeting)
-      ?? defaultPraiseMeeting(Object.values(state.meetings), toSeoulDate(new Date()));
+    const meeting = selectedMeeting(state, attendanceMeeting);
     const shared = meeting ? await loadSharedAttendance(state, { meetingId: meeting.id }) : undefined;
     return praiseView(shared ? overlaySharedAttendance(state, shared) : state, actor, shared?.sources, undefined, meeting?.id ?? "");
   }
@@ -88,13 +111,7 @@ export async function listPraise(actor: PraiseActor, pendingIds?: Promise<string
     canCreate: canAdministerPraise(actor),
   };
 }
-export async function requireWorkspace(
-  actor: PraiseActor,
-  workspaceId: string,
-  manage = false,
-): Promise<PraiseState> {
-  requirePraiseAccess(actor);
-  const state = await readWorkspace(workspaceId);
+function requireReadable(actor: PraiseActor, state: PraiseState | null): PraiseState {
   requireValue(state, "찬양팀 운영 공간이 없습니다.", "not_found", 404);
   requireValue(
     praisePermissions(actor, state).read,
@@ -102,6 +119,15 @@ export async function requireWorkspace(
     "forbidden",
     403,
   );
+  return state;
+}
+export async function requireWorkspace(
+  actor: PraiseActor,
+  workspaceId: string,
+  manage = false,
+): Promise<PraiseState> {
+  requirePraiseAccess(actor);
+  const state = requireReadable(actor, await readWorkspace(workspaceId));
   requireValue(
     !manage || praisePermissions(actor, state).manage,
     "찬양팀 운영 관리 권한이 없습니다.",

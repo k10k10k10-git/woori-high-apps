@@ -32,6 +32,19 @@ describe("지난번 운영 기간 먼저 열기", () => {
   });
 });
 describe("찬양팀 작업공간", () => {
+  it("등단표·활동 기록을 아직 받지 않았으면 없다고 하지 않고 불러오는 중으로 보인다", async () => {
+    const view = { ...praiseFixture(), stages: [], audit: [], inputRevisions: {}, partial: true as const };
+    mocks.data.mockReturnValue({ view, fullView: null, scopeReady: true, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" });
+    const { rerender } = render(<PraiseWorkspace workspaceId="synthetic-workspace" />);
+    expect(await screen.findByText("등단표를 불러오는 중입니다…")).toBeInTheDocument();
+    expect(screen.getByText("활동 기록을 불러오는 중입니다…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "출결 이어서 입력" })).toBeEnabled();
+    expect(screen.queryByText(/확정본을 기다리고|조회된 변경 기록이 없습니다/)).not.toBeInTheDocument();
+    mocks.data.mockReturnValue({ view: { ...view, partial: undefined }, fullView: null, scopeReady: true, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" });
+    rerender(<PraiseWorkspace workspaceId="synthetic-workspace" embedded />);
+    expect(screen.queryByText(/불러오는 중입니다/)).not.toBeInTheDocument();
+    expect(screen.getByText("조회된 변경 기록이 없습니다.")).toBeInTheDocument();
+  });
   it("작은 화면에서 기간·모임 변경을 펼칠 수 있게 한다", async () => {
     render(<PraiseWorkspace workspaceId="synthetic-workspace" />);
     await waitFor(() => expect(mocks.list).toHaveBeenCalled());

@@ -53,4 +53,66 @@ describe("찬양 API 인증과 조회 수명", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
     subscription.dispose();
   });
+  describe("한 회차를 처음 열 때", () => {
+    const first = { partial: true }, full = { meetings: [] };
+    function server() {
+      const calls: { path: string; signal?: AbortSignal | null; answer: (body: unknown, status?: number) => Promise<void> }[] = [];
+      vi.stubGlobal("fetch", vi.fn((path: string, options: RequestInit) => new Promise((resolve, reject) => {
+        options.signal?.addEventListener("abort", () => reject(new DOMException("취소", "AbortError")));
+        calls.push({ path, signal: options.signal, answer: async (body, status = 200) => { resolve(new Response(JSON.stringify(body), { status })); await vi.advanceTimersByTimeAsync(0); } });
+      })));
+      return calls;
+    }
+    beforeEach(() => { vi.useFakeTimers(); });
+    it("가벼운 첫 응답을 먼저 그리고 전체 응답으로 바꾸며, 다시 읽을 때는 전체만 받는다", async () => {
+      const calls = server(), onData = vi.fn();
+      const subscription = subscribePraiseWorkspace("workspace-a", onData, vi.fn(), "");
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls.map((call) => call.path).sort()).toEqual(["/api/praise/workspace-a?attendance=", "/api/praise/workspace-a?attendance=&first=1"]);
+      const light = calls.find((call) => call.path.includes("first=1"))!, whole = calls.find((call) => !call.path.includes("first=1"))!;
+      await light.answer(first); await whole.answer(full);
+      expect(onData.mock.calls).toEqual([[first], [full]]);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(calls.slice(2).map((call) => call.path)).toEqual(["/api/praise/workspace-a?attendance="]);
+      subscription.dispose();
+    });
+    it("전체 응답이 먼저 왔거나 실패했으면 늦은 첫 응답을 쓰지 않는다", async () => {
+      for (const status of [200, 403]) {
+        const calls = server(), onData = vi.fn(), onError = vi.fn();
+        const subscription = subscribePraiseWorkspace("workspace-a", onData, onError, "m1");
+        await vi.advanceTimersByTimeAsync(0);
+        await calls.find((call) => !call.path.includes("first=1"))!.answer(full, status);
+        await calls.find((call) => call.path.includes("first=1"))!.answer(first);
+        expect(onData.mock.calls).toEqual(status === 200 ? [[full]] : []);
+        expect(onError).toHaveBeenCalledTimes(status === 200 ? 0 : 1);
+        subscription.dispose();
+      }
+    });
+    it("첫 응답의 실패는 알리지 않고 전체 응답을 기다린다", async () => {
+      const calls = server(), onData = vi.fn(), onError = vi.fn();
+      const subscription = subscribePraiseWorkspace("workspace-a", onData, onError, "m1");
+      await vi.advanceTimersByTimeAsync(0);
+      await calls.find((call) => call.path.includes("first=1"))!.answer({ error: "실패" }, 503);
+      expect(onError).not.toHaveBeenCalled();
+      await calls.find((call) => !call.path.includes("first=1"))!.answer(full);
+      expect(onData.mock.calls).toEqual([[full]]);
+      subscription.dispose();
+    });
+    it("저장하느라 전체 조회를 멈췄으면 저장이 끝난 뒤 바로 다시 받는다", async () => {
+      const calls = server(), onData = vi.fn();
+      const subscription = subscribePraiseWorkspace("workspace-a", onData, vi.fn(), "m1");
+      await vi.advanceTimersByTimeAsync(0);
+      await calls.find((call) => call.path.includes("first=1"))!.answer(first);
+      subscription.pause();
+      expect(calls.every((call) => call.signal?.aborted)).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+      subscription.resume(); await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toHaveLength(3);
+      await calls[2].answer(full);
+      expect(onData.mock.calls).toEqual([[first], [full]]);
+      subscription.pause(); subscription.resume(); await vi.advanceTimersByTimeAsync(0);
+      expect(calls).toHaveLength(3);
+      subscription.dispose();
+    });
+  });
 });

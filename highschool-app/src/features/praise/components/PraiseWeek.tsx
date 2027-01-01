@@ -27,6 +27,7 @@ export function PraiseWeek({ view, meeting, onTab }: { view: PraiseView; meeting
     : !groupVersion && view.permissions.manage ? { title: "출결을 시작할 조편성을 확인해 주세요", label: "조편성 열기", tab: "groups" }
     : canRecordStudents && (progress.missing + progress.unknown + progress.invalid > 0) ? { title: progress.invalid ? "출결을 입력하기 전에 명단 연결을 확인해 주세요" : "이번 모임 출결을 마무리해 주세요", label: "출결 이어서 입력", tab: "attendance" }
     : view.permissions.staffId && ownAvailability == null ? { title: "이번 주일 참석 여부를 알려 주세요", label: "내 참석 입력", tab: "attendance" }
+    : view.partial ? { title: "등단표를 확인하고 있습니다…", label: "등단표 보기", tab: "stage" }
     : view.permissions.stageEdit && (!confirmed || stale || newerDraft) ? { title: stale ? "출결이 바뀌어 등단표 확인이 필요합니다" : "이번 주일 등단표를 준비해 주세요", label: "등단 편성 이어가기", tab: "stage" }
     : { title: confirmed ? "확정된 등단표를 확인해 주세요" : "등단표가 확정되면 이곳에서 확인할 수 있습니다", label: "등단표 확인", tab: "stage" };
   return <div className="praise-stack">
@@ -39,7 +40,7 @@ export function PraiseWeek({ view, meeting, onTab }: { view: PraiseView; meeting
       <ol className="praise-task-flow" aria-label="모임에서 주일까지">
         <li><CheckState done={Boolean(groupVersion)} /><div><strong>조편성</strong><p>{groupVersion ? `${groupVersion.groups.length}개 조 · 확정 ${groupVersion.number}차` : hasUnresolvedImportedGroup(view, meeting) ? "과거 조 확인 필요" : "미확정"}</p></div>{view.permissions.stageEdit && <button className="praise-text-button" onClick={() => onTab("groups")}>편성 확인</button>}</li>
         {(canRecordStudents || view.permissions.staffId) && <li><CheckState done={canRecordStudents ? progress.complete : ownAvailability != null} /><div><strong>{canRecordStudents ? view.permissions.attendanceAll ? "모임 출결" : "내 담당 조 출결" : "내 주일 참석"}</strong><p>{canRecordStudents ? attendanceLabel : ownAvailability == null ? "미입력" : ownAvailability ? "참석" : "불참"}</p></div><button className="praise-text-button" onClick={() => onTab("attendance")}>{locked ? "기록 확인" : "출결 기록"}</button></li>}
-        <li><CheckState done={Boolean(confirmed && !stale && !newerDraft)} /><div><strong>주일 등단·공유</strong><p>{confirmed ? `${confirmed.number}차 확정 · 인도 ${confirmed.leaderName}${stale ? " · 출결 변경 확인 필요" : newerDraft ? " · 새 초안 작업 중" : ""}` : newerDraft ? "초안 작성 중 · 아직 확정되지 않았습니다" : "확정본을 기다리고 있습니다"}</p></div><button className="praise-text-button" onClick={() => onTab("stage")}>등단표 보기</button></li>
+        <li><CheckState done={Boolean(confirmed && !stale && !newerDraft)} /><div><strong>주일 등단·공유</strong><p>{view.partial ? "등단표를 불러오는 중입니다…" : confirmed ? `${confirmed.number}차 확정 · 인도 ${confirmed.leaderName}${stale ? " · 출결 변경 확인 필요" : newerDraft ? " · 새 초안 작업 중" : ""}` : newerDraft ? "초안 작성 중 · 아직 확정되지 않았습니다" : "확정본을 기다리고 있습니다"}</p></div><button className="praise-text-button" onClick={() => onTab("stage")}>등단표 보기</button></li>
       </ol>
       {view.permissions.manage && accounts.missing.length > 0 && <div className="praise-setup-notice"><p><strong>스탭 로그인 연결 {accounts.missing.length}명 남음</strong><span>명단 등록과 로그인 연결은 별개입니다. 담당 조 입력 권한을 준비해 주세요.</span></p><button className="praise-text-button" onClick={() => onTab("settings")}>계정 연결 확인</button></div>}
     </section>

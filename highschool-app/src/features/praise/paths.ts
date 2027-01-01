@@ -7,5 +7,7 @@ export const praisePaths = {
   root: () => "praiseOps",
   workspace: (id: string) => `praiseOps/${assertPraiseId(id)}`,
   metadata: (id: string) => `praiseOps/${assertPraiseId(id)}/meta`,
+  section: (id: string, name: "schemaVersion" | "meta" | "people" | "meetings" | "groupVersions" | "access") => `praiseOps/${assertPraiseId(id)}/${name}`,
+  meetingSection: (id: string, name: "attendance" | "availability" | "guides", meetingId: string) => `praiseOps/${assertPraiseId(id)}/${name}/${assertPraiseId(meetingId)}`,
   audit: (id: string) => `praiseOps/${assertPraiseId(id)}/audit`,
 };

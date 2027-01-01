@@ -23,6 +23,8 @@ function workspaceViewPath(workspaceId: string, attendanceMeeting?: string) {
   return attendanceMeeting === undefined ? path : `${path}?${new URLSearchParams({ attendance: attendanceMeeting })}`;
 }
 export function loadPraiseWorkspace(workspaceId: string, signal?: AbortSignal, attendanceMeeting?: string) { return request<PraiseView>(workspaceViewPath(workspaceId, attendanceMeeting), { signal }); }
+/** 등단표·활동 기록 없이 명단과 한 회차만 먼저 받는다(partial). */
+function loadPraiseFirstView(workspaceId: string, attendanceMeeting: string, signal: AbortSignal) { return request<PraiseView>(`${workspaceViewPath(workspaceId, attendanceMeeting)}&first=1`, { signal }); }
 export function listPraiseAccounts(workspaceId: string, signal?: AbortSignal) { return request<{ accounts: { uid: string; name: string; roleLabel: string; email?: string }[] }>(`/api/praise/${encodeURIComponent(workspaceId)}/accounts`, { signal }); }
 export function listPraiseReferences(workspaceId: string, signal?: AbortSignal) { return request<{ semesters: { id: string; title: string; startDate?: string; endDate?: string; teams: { id: string; name: string }[] }[] }>(`/api/praise/${encodeURIComponent(workspaceId)}/references`, { signal }); }
 export function listPraiseCreateReferences(signal?: AbortSignal) { return request<{ semesters: { id: string; title: string; startDate?: string; endDate?: string; teams: { id: string; name: string }[] }[] }>("/api/praise/references", { signal }); }
@@ -35,14 +37,21 @@ export function subscribePraiseWorkspace(workspaceId: string, onData: (view: Pra
   let disposed = false;
   let paused = false;
   let sequence = 0;
+  let firstAsked = attendanceMeeting === undefined;
+  let complete = false;
   const refresh = async () => {
     if (disposed || paused || controller || document.visibilityState === "hidden") return;
     const current = new AbortController();
     controller = current;
     const requestSequence = ++sequence;
+    if (!firstAsked) {
+      firstAsked = true;
+      // 전체 조회와 함께 보내고, 전체 조회가 아직 오지 않았을 때만 쓴다. 실패는 전체 조회가 알린다.
+      void loadPraiseFirstView(workspaceId, attendanceMeeting!, current.signal).then((view) => { if (!disposed && controller === current) onData(view); }).catch(() => {});
+    }
     try {
       const view = await loadPraiseWorkspace(workspaceId, current.signal, attendanceMeeting);
-      if (!disposed && !paused && requestSequence === sequence) onData(view);
+      if (!disposed && !paused && requestSequence === sequence) { complete = true; controller = null; onData(view); }
     } catch (error) {
       if (!disposed && !paused && requestSequence === sequence && !(error instanceof Error && error.name === "AbortError")) {
         if (error instanceof PraiseApiError && error.code === "server_not_configured") paused = true;
@@ -58,7 +67,8 @@ export function subscribePraiseWorkspace(workspaceId: string, onData: (view: Pra
   return {
     refresh,
     pause() { paused = true; sequence++; controller?.abort(); controller = null; },
-    resume() { paused = false; },
+    // 저장하느라 첫 전체 조회를 멈췄으면 이어서 받는다. 등단표·활동 기록이 비어 있는 채로 두지 않는다.
+    resume() { paused = false; if (!complete) void refresh(); },
     dispose() { disposed = true; sequence++; controller?.abort(); clearInterval(timer); window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onFocus); },
   };
 }
