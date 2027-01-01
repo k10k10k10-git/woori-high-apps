@@ -14,8 +14,10 @@ import {
 } from "@/lib/teacherTableSort";
 import { useUI } from "@/context/UIContext";
 import { useSubmitLock } from "@/lib/useSubmitLock";
+import { teacherAttendanceRows, type TeacherSheetData } from "@/features/retreatApplication/teacherAttendance";
+import TeacherResponseLink, { type TeacherResponseSettings } from "./TeacherResponseLink";
 
-interface Props { retreat: Retreat; }
+interface Props { retreat: Retreat; responseLink?: TeacherResponseSettings; }
 type TeacherFormState = Omit<TeacherAttendance, "id">;
 
 const STATUS_COLORS = {
@@ -78,7 +80,7 @@ function teacherNameKey(t: Pick<TeacherAttendance, "bu" | "name"> | { bu: string
   return `${t.bu}-${normalizeMatchText(t.name)}`;
 }
 
-export default function TeachersTab({ retreat }: Props) {
+function TeachersTabContent({ retreat, sheet }: { retreat: Retreat; sheet?: TeacherSheetData }) {
   const { toast, uiConfirm } = useUI();
   // 느린 네트워크에서 저장 연타 시 레코드가 중복 생성되는 것을 막는다.
   const { busy: saving, run: runSave } = useSubmitLock();
@@ -291,7 +293,8 @@ async function handleSave() {
     }
   }
 
-  const matchingTeachers = teachers.filter(t => {
+  const attendanceRows = teacherAttendanceRows(teachers, sheet);
+  const matchingTeachers = attendanceRows.filter(t => {
     if (buFilter !== "전체" && t.bu !== buFilter) return false;
     if (statusFilter !== "전체" && t.status !== statusFilter) return false;
     if (search && !t.name.includes(search) && !t.classKey.includes(search)) return false;
@@ -318,7 +321,7 @@ async function handleSave() {
     { key: "note", label: "비고" },
   ];
 
-  const stats = teachers.reduce(
+  const stats = attendanceRows.reduce(
     (acc, t) => { acc[t.status as keyof typeof acc]++; acc.total++; return acc; },
     { total: 0, 전참: 0, 부분참: 0, 불참: 0 }
   );
@@ -618,6 +621,7 @@ async function handleSave() {
                   <td className="px-2 sm:px-4 py-2 sm:py-2.5 font-medium text-slate-800 whitespace-nowrap">{t.name}</td>
                   <td className="px-2 sm:px-4 py-2 sm:py-2.5">
                     <span className={`tag ${
+                      t.sheetOnly ? "tag-blue" :
                       t.source === "attendance-db" ? "tag-green" :
                       t.source === "manual-assistant" ? "tag-purple" :
                       "tag-yellow"
@@ -634,18 +638,21 @@ async function handleSave() {
                     <span className={`tag ${STATUS_COLORS[getVisibleTeacherAttendanceLabel(t)]}`}>
                       {getVisibleTeacherAttendanceLabel(t)}
                     </span>
+                    {t.sheetAttendance && <div className="mt-1 whitespace-nowrap text-xs text-slate-500">시트 응답 · {t.sheetAttendance.status}</div>}
                   </td>
                   <td className="px-2 sm:px-4 py-2 sm:py-2.5 text-slate-500 text-xs whitespace-nowrap">
                     {t.arrivalInfo && <div>{t.arrivalInfo}</div>}
                     {t.lateArrival && <div>입소: {t.lateArrival}</div>}
                     {t.transport && <div className="text-slate-400">{t.transport}</div>}
+                    {t.sheetAttendance && [t.sheetAttendance.arrivalInfo, t.sheetAttendance.transport].some(Boolean) &&
+                      <div>시트 응답 · {[t.sheetAttendance.arrivalInfo, t.sheetAttendance.transport].filter(Boolean).join(" · ")}</div>}
                   </td>
                   <td className="px-2 sm:px-4 py-2 sm:py-2.5 text-slate-400 text-xs">{t.note || "-"}</td>
                   <td className="px-2 sm:px-4 py-2 sm:py-2.5">
-                    <div className="flex gap-2">
+                    {!t.sheetOnly && <div className="flex gap-2">
                       <button onClick={() => startEdit(t)} className="text-slate-400 hover:text-blue-500 text-xs whitespace-nowrap">수정</button>
                       <button onClick={() => handleDelete(t.id)} className="text-slate-300 hover:text-red-400 text-xs whitespace-nowrap">삭제</button>
-                    </div>
+                    </div>}
                   </td>
                 </tr>
               ))}
@@ -655,11 +662,11 @@ async function handleSave() {
       </div>
 
       {/* 부분참 요약 */}
-      {teachers.filter(t => t.status === "부분참").length > 0 && (
+      {attendanceRows.some(t => t.status === "부분참") && (
         <div className="mt-4 card p-4">
           <h4 className="text-sm font-semibold text-slate-600 mb-3">⏰ 부분 참석/후발대 일정 요약</h4>
           <div className="space-y-1.5">
-            {teachers.filter(t => t.status === "부분참").map(t => (
+            {attendanceRows.filter(t => t.status === "부분참").map(t => (
               <div key={t.id} className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm">
                 <span className={`tag ${t.bu === "1부" ? "tag-green" : t.bu === "2부" ? "tag-purple" : "tag-blue"} text-[length:var(--role-meta)]`}>{t.bu}</span>
                 <span className="font-medium text-slate-700">{t.name}</span>
@@ -674,4 +681,10 @@ async function handleSave() {
       )}
     </div>
   );
+}
+
+export default function TeachersTab({ retreat, responseLink }: Props) {
+  if (!responseLink) return <TeachersTabContent retreat={retreat} />;
+  return <TeacherResponseLink {...responseLink} retreatId={retreat.id} year={retreat.year} carpool={false}
+    renderAttendance={sheet => <TeachersTabContent retreat={retreat} sheet={sheet} />} />;
 }

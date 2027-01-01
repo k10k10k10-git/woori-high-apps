@@ -1,15 +1,17 @@
 /** @vitest-environment jsdom */
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Retreat } from "@/lib/types";
 
 const mocks = vi.hoisted(() => ({
   teachers: [] as Record<string, unknown>[], load: vi.fn(), save: vi.fn(), update: vi.fn(), toast: vi.fn(),
+  sheet: vi.fn(), responses: vi.fn(),
 }));
 vi.mock("@/context/UIContext", () => ({ useUI: () => ({ toast: mocks.toast, uiConfirm: vi.fn() }) }));
 vi.mock("@/lib/db", () => ({
   getTeachers: async () => mocks.teachers, subscribeToTeachers: (_id: string, done: (list: unknown) => void) => { done(mocks.teachers); return () => {}; },
   saveTeacher: mocks.save, updateTeacher: mocks.update, deleteTeacher: vi.fn(), loadTeachersFromDB: mocks.load, getRetreatIds: async () => [],
+  subscribeToTeacherAttendanceSheet: mocks.sheet, subscribeToTeacherAttendanceResponses: mocks.responses,
 }));
 import TeachersTab from "./TeachersTab";
 
@@ -55,4 +57,37 @@ it("공동 담임을 확인하지 못하면 안내한다", async () => {
   mocks.load.mockResolvedValue({ hasStaffNode: true, coTeachersUnavailable: true, teachers: [] });
   await open();
   expect(mocks.toast).toHaveBeenCalledWith(expect.stringContaining("공동 담임을 확인하지 못해"), "warning");
+});
+
+it("시트 응답을 아래 명단에 합치고 확인되지 않은 교사도 표시한다", async () => {
+  const formId = "348714d2-ebfb-454c-b641-5f80ffe68fde";
+  mocks.sheet.mockImplementation((_id, notify) => { notify(formId); return () => {}; });
+  mocks.responses.mockReturnValue(() => {});
+  mocks.load.mockResolvedValue({ hasStaffNode: true, teachers: [
+    co("김담임"), co("송담임"), co("동명이름"), { ...co("동명이름"), bu: "2부", originKey: "class:2-1-4:동명이름" },
+  ] });
+  render(<TeachersTab retreat={{ id: "camp", name: "합성 수련회", year: 2027 } as Retreat}
+    responseLink={{ sheets: [{ id: formId, title: "교사 확인서" }], sheetListError: false, onRetrySheets: vi.fn() }} />);
+  await waitFor(() => expect(mocks.responses).toHaveBeenCalledWith("camp", formId, expect.any(Function), expect.any(Function)));
+  await act(async () => mocks.responses.mock.calls.at(-1)?.[2]([
+    { id: "new", name: "김담임", status: "부분참", departurePlace: "예시역", travel: "카풀 필요" },
+    { id: "duplicate", name: "김담임", status: "전참" },
+    { id: "saved", name: "송담임", status: "전참" },
+    { id: "ambiguous", name: "동명이름", status: "전참" },
+    { id: "unknown", name: "미확인교사", status: "전참" },
+  ]));
+  const table = within(await screen.findByRole("table"));
+  const matched = table.getByRole("row", { name: /김담임/ });
+  expect(within(matched).getByText("1학년 4반")).toBeVisible();
+  expect(within(matched).getByText("카풀 필요 · 예시역")).toBeVisible();
+  expect(within(matched).queryByRole("button", { name: "삭제" })).not.toBeInTheDocument();
+  const stored = table.getByRole("row", { name: /송담임/ });
+  expect(within(stored).getByText("시트 응답 · 전참")).toBeVisible();
+  expect(within(stored).getByRole("button", { name: "수정" })).toBeVisible();
+  expect(table.getByRole("row", { name: /동명이름.*동명이인 확인 필요/ })).toBeVisible();
+  expect(table.getByRole("row", { name: /미확인교사.*명단에 없음/ })).toBeVisible();
+  expect(table.getAllByRole("row")).toHaveLength(5);
+  expect(screen.queryByRole("region", { name: "연결된 교사 참석 응답" })).not.toBeInTheDocument();
+  expect(mocks.save).not.toHaveBeenCalled();
+  expect(mocks.update).not.toHaveBeenCalled();
 });

@@ -1,4 +1,4 @@
-import type { TeacherAttendance } from "./types";
+import type { TeacherAttendanceRow } from "@/features/retreatApplication/teacherAttendance";
 import { resolveTeacherGender } from "./teacherGender";
 
 export const TEACHER_SORT_KEYS = [
@@ -17,15 +17,17 @@ export type TeacherSortDirection = "asc" | "desc";
 
 const koCollator = new Intl.Collator("ko", { numeric: true, sensitivity: "base" });
 
-export function getTeacherSourceLabel(teacher: Pick<TeacherAttendance, "source">) {
+export function getTeacherSourceLabel(teacher: Pick<TeacherAttendanceRow, "source" | "sheetOnly">) {
+  if (teacher.sheetOnly) return "응답 시트";
   if (teacher.source === "attendance-db") return "출석부";
   if (teacher.source === "manual-assistant") return "보조스탭";
   return "수동";
 }
 
 export function getVisibleTeacherAttendanceLabel(
-  teacher: Pick<TeacherAttendance, "bu" | "status" | "corps">,
+  teacher: Pick<TeacherAttendanceRow, "bu" | "status" | "corps" | "sheetOnly">,
 ) {
+  if (teacher.sheetOnly) return teacher.status;
   if (teacher.bu === "스탭") {
     if (teacher.status === "불참") return "불참";
     return teacher.corps || "본대";
@@ -33,7 +35,7 @@ export function getVisibleTeacherAttendanceLabel(
   return teacher.status;
 }
 
-function getTeacherSortValue(teacher: TeacherAttendance, key: TeacherSortKey): string {
+function getTeacherSortValue(teacher: TeacherAttendanceRow, key: TeacherSortKey): string {
   switch (key) {
     case "name": return teacher.name;
     case "source": return getTeacherSourceLabel(teacher);
@@ -47,11 +49,11 @@ function getTeacherSortValue(teacher: TeacherAttendance, key: TeacherSortKey): s
 }
 
 /** 빈 값은 방향과 관계없이 마지막, 같은 값은 이름→ID 순으로 안정적으로 정렬한다. */
-export function sortTeachersForTable(
-  teachers: TeacherAttendance[],
+export function sortTeachersForTable<T extends TeacherAttendanceRow>(
+  teachers: T[],
   key: TeacherSortKey,
   direction: TeacherSortDirection,
-): TeacherAttendance[] {
+): T[] {
   return [...teachers].sort((a, b) => {
     const aValue = getTeacherSortValue(a, key).trim();
     const bValue = getTeacherSortValue(b, key).trim();

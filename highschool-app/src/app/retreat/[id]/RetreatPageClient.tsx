@@ -209,6 +209,10 @@ function RetreatPageContent() {
   const responseSource: RetreatResponseSource = retreat && applicationSheets && sheetsReady
     ? resolveRetreatResponseSource(retreat, sheetIdSetting ?? null, applicationSheets)
     : { kind: "unavailable", message: sheetLoadError ? "응답 시트 설정을 불러오지 못했습니다." : "응답 시트 설정을 불러오는 중입니다." };
+  const teacherResponseSettings = canEditAdmin && canSeeSensitive ? {
+    sheets: applicationSheets, sheetListError: sheetLoadError && applicationSheets === undefined,
+    onRetrySheets: () => { setSheetLoadError(false); setSheetRetry(value => value + 1); },
+  } : undefined;
   const parsedSheetUrl = useMemo(() => parseSheetUrl(sheetForm.sheetUrl), [sheetForm.sheetUrl]);
   const formIdInput = sheetForm.formId ?? (responseSource.kind === "application" ? responseSource.sheet.id : sheetIdSetting ?? "");
   const invalidSheet = formIdInput
@@ -508,12 +512,13 @@ function RetreatPageContent() {
             </div>
           )}
           {mountedTabs.has(TAB_IDX.NOTES) && <div style={{ display: effectiveTab === TAB_IDX.NOTES ? "block" : "none" }}><NotesTab retreat={retreat} /></div>}
-          {!showApplication && canEditAdmin && canSeeSensitive && (effectiveTab === TAB_IDX.TEACHERS || effectiveTab === TAB_IDX.CARPOOL) && (
-            <TeacherResponseLink key={`${id}:${retreat.year}`} retreatId={id} year={retreat.year} carpool={effectiveTab === TAB_IDX.CARPOOL}
-              sheets={applicationSheets} sheetListError={sheetLoadError && applicationSheets === undefined}
-              onRetrySheets={() => { setSheetLoadError(false); setSheetRetry(value => value + 1); }} />
+          {!showApplication && teacherResponseSettings && effectiveTab === TAB_IDX.CARPOOL && (
+            <TeacherResponseLink key={`${id}:${retreat.year}`} retreatId={id} year={retreat.year} carpool {...teacherResponseSettings} />
           )}
-          {mountedTabs.has(TAB_IDX.TEACHERS) && <div style={{ display: effectiveTab === TAB_IDX.TEACHERS ? "block" : "none" }}><TeachersTab retreat={retreat} /></div>}
+          {mountedTabs.has(TAB_IDX.TEACHERS) && <div style={{ display: effectiveTab === TAB_IDX.TEACHERS ? "block" : "none" }}>
+            <TeachersTab retreat={retreat} responseLink={teacherResponseSettings && { ...teacherResponseSettings,
+              active: !showApplication && effectiveTab === TAB_IDX.TEACHERS }} />
+          </div>}
           {mountedTabs.has(TAB_IDX.CARPOOL) && <div style={{ display: effectiveTab === TAB_IDX.CARPOOL ? "block" : "none" }}><CarpoolTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.PARTIAL) && <div style={{ display: effectiveTab === TAB_IDX.PARTIAL ? "block" : "none" }}><PartialAttendanceTab key={retreat.year} retreat={retreat} /></div>}
           {canSeeSensitive && mountedTabs.has(TAB_IDX.INSURANCE) && <div style={{ display: effectiveTab === TAB_IDX.INSURANCE ? "block" : "none" }}><InsuranceTab retreat={retreat} responseSource={responseSource} /></div>}

@@ -5,10 +5,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   mounted: [] as string[],
   subscribe: vi.fn(), router: { push: vi.fn(), prefetch: vi.fn() }, user: { uid: "admin" }, retryRoles: vi.fn(), roleError: false, roles: { semester: "superAdmin", retreat: "superAdmin" }, query: "",
-  subscribeSheetId: vi.fn(), subscribeSheets: vi.fn(), saveSheet: vi.fn(),
+  subscribeSheetId: vi.fn(), subscribeSheets: vi.fn(), saveSheet: vi.fn(), teacherProps: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router, useParams: () => ({ id: "retreat-fixture" }), useSearchParams: () => new URLSearchParams(mocks.query) }));
-vi.mock("next/dynamic", () => ({ default: (load: () => unknown) => () => { mocks.mounted.push(String(load)); return null; } }));
+vi.mock("next/dynamic", () => ({ default: (load: () => unknown) => (props: unknown) => {
+  const name = String(load);
+  mocks.mounted.push(name);
+  if (name.includes("TeachersTab")) mocks.teacherProps(props);
+  return null;
+} }));
 vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({ user: mocks.user, loading: false, roleError: mocks.roleError, retryRoles: mocks.retryRoles, roles: mocks.roles }) }));
 vi.mock("@/context/UIContext", () => ({ useUI: () => ({ toast: vi.fn() }) }));
 vi.mock("@/features/portal/useRetreatPinGate", () => ({ useRetreatPinGate: () => ({ lock: null, unlocked: true, lockError: null, markUnlocked: vi.fn() }) }));
@@ -113,7 +118,7 @@ it.each(["adminTeam", "leader"])("교사 응답 연동을 기존 비공개 응�
   act(() => mocks.subscribe.mock.calls[0][1]({ id: "retreat-fixture", name: "가상 수련회", year: 2027 }));
   fireEvent.click(screen.getByRole("tab", { name: "편성" }));
   fireEvent.click(screen.getByRole("tab", { name: "교사 참석" }));
-  expect(mocks.mounted.some(name => name.includes("TeacherResponseLink"))).toBe(role === "adminTeam");
+  expect(!!mocks.teacherProps.mock.lastCall?.[0]?.responseLink).toBe(role === "adminTeam");
   mocks.mounted.length = 0;
   fireEvent.click(screen.getByRole("tab", { name: "이동·참석" }));
   fireEvent.click(screen.getByRole("tab", { name: "카풀·자차" }));
