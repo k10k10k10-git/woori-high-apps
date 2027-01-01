@@ -17,6 +17,8 @@ import RetreatParticipantMobileList from "./RetreatParticipantMobileList";
 import { useIsDesktop } from "@/lib/useIsDesktop";
 import DuplicateApplicationsSection from "./DuplicateApplicationsSection";
 import BackupRestoreButton from "./BackupRestoreButton";
+import SortableTh from "./SortableTh";
+import { nextSort, sortRows, type SortDirection, type TableSort } from "@/lib/tableSort";
 import ParticipantSyncDialog from "./ParticipantSyncDialog";
 import ParticipantApplicationDialog from "./ParticipantApplicationDialog";
 import { participantsFromApplicationResponses, type RetreatResponseSource } from "@/features/retreatApplication/responses";
@@ -34,6 +36,27 @@ function stripRaw(p: Participant): Omit<Participant, "raw"> {
   return rest;
 }
 
+type RosterSortKey = "name" | "gender" | "bu" | "class" | "phone" | "pPhone" | "registeredAt";
+type MatchSortKey = "name" | "form" | "db" | "reason";
+type LateSortKey = "name" | "bu" | "class" | "phone" | "status";
+
+const LATE_STATUS: Record<string, string> = { blue: "입금완료", orange: "부분참" };
+
+/** "2026. 6. 21 오전 9:24:18" → 시각. 읽지 못하면 null(정렬에서 마지막). */
+function registeredTime(text: string | undefined): number | null {
+  const m = (text ?? "").match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\s*(오전|오후)\s*(\d{1,2}):(\d{2}):?(\d{2})?/);
+  if (!m) return null;
+  let h = parseInt(m[5]);
+  if (m[4] === "오후" && h < 12) h += 12;
+  if (m[4] === "오전" && h === 12) h = 0;
+  return new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]), h, parseInt(m[6]), parseInt(m[7] || "0")).getTime();
+}
+
+/** 부서 → 학년 → 반 차례로 견줄 값. 0은 입력하지 않은 값이다. */
+function classOrder(person: { bu?: string; grade: number; class: number } | undefined) {
+  return [person?.bu, person?.grade || null, person?.class || null];
+}
+
 export default function ParticipantsTab({ retreat, responseSource }: Props) {
   // 데스크톱 표에는 연락처가 들어 있어 CSS로 숨기지 않고 렌더를 가른다.
   const isDesktop = useIsDesktop();
@@ -46,8 +69,10 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
   const [search, setSearch] = useState("");
   const [buFilter, setBuFilter] = useState<string>("전체");
   const [gradeFilter, setGradeFilter] = useState<string>("전체");
-  const [sortBy, setSortBy] = useState<"name" | "registeredAt">("name");
-  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [rosterSort, setRosterSort] = useState<TableSort<RosterSortKey>>({ key: "name", direction: "asc" });
+  const [mismatchSort, setMismatchSort] = useState<TableSort<MatchSortKey>>(null);
+  const [ambiguousSort, setAmbiguousSort] = useState<TableSort<MatchSortKey>>(null);
+  const [lateSort, setLateSort] = useState<TableSort<LateSortKey>>(null);
   const [error, setError] = useState("");
   const [duplicates, setDuplicates] = useState<SyncDuplicateGroup[]>([]);
   const [showDuplicates, setShowDuplicates] = useState(false);
@@ -236,21 +261,17 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
     if (buFilter !== "전체") arr = arr.filter(p => p.bu === buFilter);
     if (gradeFilter !== "전체") arr = arr.filter(p => String(p.grade) === gradeFilter);
     if (search) arr = arr.filter(p => p.name.includes(search));
-    const dir = sortDir === "asc" ? 1 : -1;
-    if (sortBy === "registeredAt") {
-      const parseKoDate = (s: string): number => {
-        // "2026. 6. 21 오전 9:24:18" or "2026. 6. 20 오후 10:55:55"
-        const m = s.match(/(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\s*(오전|오후)\s*(\d{1,2}):(\d{2}):?(\d{2})?/);
-        if (!m) return 0;
-        let h = parseInt(m[5]);
-        if (m[4] === "오후" && h < 12) h += 12;
-        if (m[4] === "오전" && h === 12) h = 0;
-        return new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]), h, parseInt(m[6]), parseInt(m[7] || "0")).getTime();
-      };
-      return arr.sort((a, b) => dir * (parseKoDate(a.registeredAt || "") - parseKoDate(b.registeredAt || "")));
-    }
-    return arr.sort((a, b) => dir * a.name.localeCompare(b.name, "ko"));
-  }, [participants, search, buFilter, gradeFilter, sortBy, sortDir]);
+    // 고른 칸의 값이 같은 사람끼리는 늘 부서 → 학년 → 반 → 이름 순이다.
+    arr = sortRows(arr, "asc", p => [...classOrder(p), p.name]);
+    if (!rosterSort) return arr;
+    return sortRows(arr, rosterSort.direction, p => {
+      switch (rosterSort.key) {
+        case "class": return [p.grade || null, p.class || null];
+        case "registeredAt": return [registeredTime(p.registeredAt)];
+        default: return [p[rosterSort.key]];
+      }
+    });
+  }, [participants, search, buFilter, gradeFilter, rosterSort]);
 
   // 신청 정보 vs 출석부 DB 불일치 탐지
   const mismatches = useMemo(() => {
@@ -357,6 +378,39 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
       })
       .sort((a, b) => a.bu.localeCompare(b.bu) || a.grade - b.grade || a.cls - b.cls || a.name.localeCompare(b.name, "ko"));
   }, [cellColors, participants, students]);
+
+  // 제목 칸을 누르기 전에는 위에서 정한 순서(이름순, 확인이 필요한 사람 먼저)를 그대로 쓴다.
+  const shownMismatches = mismatchSort ? sortRows(mismatches, mismatchSort.direction, m => {
+    switch (mismatchSort.key) {
+      case "name": return [m.name];
+      case "form": return classOrder(m.form);
+      case "db": return classOrder(m.dbAll.find(d => d.matched));
+      case "reason": return [m.diff.join(" ")];
+    }
+  }) : mismatches;
+  const shownAmbiguous = ambiguousSort ? sortRows(ambiguousParticipants, ambiguousSort.direction, a => {
+    switch (ambiguousSort.key) {
+      case "name": return [a.name];
+      case "form": return classOrder(a.form);
+      case "db": {
+        const candidate = a.candidates[0];
+        return a.resolvedColor ? classOrder({ ...a.resolvedColor, class: a.resolvedColor.cls })
+          : classOrder(candidate && { ...candidate, bu: candidate.buNum ? `${candidate.buNum}부` : "" });
+      }
+      case "reason": return [a.resolvedColor ? "수동 매칭" : a.reason];
+    }
+  }) : ambiguousParticipants;
+  const shownLate = lateSort ? sortRows(lateRegistrants, lateSort.direction, lr => {
+    switch (lateSort.key) {
+      case "class": return [lr.grade || null, lr.cls || null];
+      case "status": return [LATE_STATUS[lr.color] ?? "신청자"];
+      default: return [lr[lateSort.key]];
+    }
+  }) : lateRegistrants;
+  const sortRoster = (key: RosterSortKey, first: SortDirection) => setRosterSort(current => nextSort(current, key, first));
+  const sortMismatches = (key: MatchSortKey) => setMismatchSort(current => nextSort(current, key));
+  const sortAmbiguous = (key: MatchSortKey) => setAmbiguousSort(current => nextSort(current, key));
+  const sortLate = (key: LateSortKey) => setLateSort(current => nextSort(current, key));
 
   const [showMismatch, setShowMismatch] = useState(true);
   const hasMatchIssues = mismatches.length > 0 || ambiguousParticipants.length > 0 || manualMatchedCount > 0;
@@ -509,15 +563,15 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="table-header border-t border-slate-200">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">이름</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">신청서 기재</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">출석부 DB (실제)</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">불일치 항목</th>
+                  <SortableTh label="이름" sortKey="name" sort={mismatchSort} onSort={sortMismatches} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                  <SortableTh label="신청서 기재" sortKey="form" sort={mismatchSort} onSort={sortMismatches} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                  <SortableTh label="출석부 DB (실제)" sortKey="db" sort={mismatchSort} onSort={sortMismatches} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                  <SortableTh label="불일치 항목" sortKey="reason" sort={mismatchSort} onSort={sortMismatches} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
                   {editableFormId && <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">수정</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
-                {mismatches.map(m => (
+                {shownMismatches.map(m => (
                   <tr key={m.key} className="hover:bg-slate-50">
                     <td className="px-4 py-2.5 font-semibold text-slate-800">{m.name}</td>
                     <td className="px-4 py-2.5 text-slate-600">
@@ -563,15 +617,15 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                   </th>
                 </tr>
                 <tr className="table-header border-t border-slate-200">
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">이름</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">신청서 기재</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">출석부 DB 후보</th>
-                  <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">사유</th>
+                  <SortableTh label="이름" sortKey="name" sort={ambiguousSort} onSort={sortAmbiguous} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                  <SortableTh label="신청서 기재" sortKey="form" sort={ambiguousSort} onSort={sortAmbiguous} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                  <SortableTh label="출석부 DB 후보" sortKey="db" sort={ambiguousSort} onSort={sortAmbiguous} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                  <SortableTh label="사유" sortKey="reason" sort={ambiguousSort} onSort={sortAmbiguous} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
                   {editableFormId && <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">수정</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-yellow-50 bg-white">
-                {ambiguousParticipants.map(a => {
+                {shownAmbiguous.map(a => {
                   const resolved = !!a.resolvedColor;
                   const reasonColor = a.reason === "후보 없음"
                     ? "bg-slate-100 text-slate-600 border-slate-200"
@@ -647,15 +701,15 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
             <thead>
               <tr className="table-header border-t border-slate-200">
                 <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">#</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">이름</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">부서</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">학년/반</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">연락처</th>
-                <th className="px-4 py-2 text-left text-xs font-semibold text-slate-600">상태</th>
+                <SortableTh label="이름" sortKey="name" sort={lateSort} onSort={sortLate} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                <SortableTh label="부서" sortKey="bu" sort={lateSort} onSort={sortLate} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                <SortableTh label="학년/반" sortKey="class" sort={lateSort} onSort={sortLate} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                <SortableTh label="연락처" sortKey="phone" sort={lateSort} onSort={sortLate} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
+                <SortableTh label="상태" sortKey="status" sort={lateSort} onSort={sortLate} className="px-4 py-2 text-left text-xs font-semibold text-slate-600" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
-              {lateRegistrants.map((lr, i) => (
+              {shownLate.map((lr, i) => (
                 <tr key={lr.sid} className="hover:bg-slate-50">
                   <td className="px-4 py-2.5 text-slate-400">{i + 1}</td>
                   <td className="px-4 py-2.5 font-medium text-slate-800">{lr.name}</td>
@@ -673,7 +727,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
                     : lr.color === "green"  ? "tag-green"
                     :                        "tag-purple"
                     }`}>
-                      {lr.color === "blue" ? "입금완료" : lr.color === "orange" ? "부분참" : "신청자"}
+                      {LATE_STATUS[lr.color] ?? "신청자"}
                     </span>
                   </td>
                 </tr>
@@ -696,7 +750,7 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
           <>
           {/* CSS로 숨기지 않고 렌더 자체를 가른다. 데스크톱 표에는 본인·보호자 연락처가
               들어 있어, display:none으로만 감추면 휴대폰 DOM에 그대로 남는다. */}
-          {!isDesktop && <RetreatParticipantMobileList key={`${search}|${buFilter}|${gradeFilter}|${sortBy}|${sortDir}`} list={list}
+          {!isDesktop && <RetreatParticipantMobileList key={`${search}|${buFilter}|${gradeFilter}|${rosterSort?.key}|${rosterSort?.direction}`} list={list}
             mismatchKeys={mismatchKeys} ambiguousKeys={ambiguousKeys} onEdit={editableFormId ? openApplicationEdit : undefined} editDisabled={syncing} />}
           {isDesktop && (
           <table className="retreat-roster-desktop w-full text-sm" style={{ minWidth: 900 }}>
@@ -708,19 +762,20 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
               </tr>
               <tr className="table-header">
                 <th className="sticky left-0 z-20 w-[42px] bg-slate-50 px-2 sm:px-4 py-2 text-left whitespace-nowrap">#</th>
-                <th className="sticky left-[42px] z-20 min-w-[112px] bg-slate-50 px-2 sm:px-4 py-2 text-left whitespace-nowrap cursor-pointer select-none hover:text-blue-600"
-                  onClick={() => { if (sortBy === "name") setSortDir(d => d === "asc" ? "desc" : "asc"); else { setSortBy("name"); setSortDir("asc"); } }}>
-                  이름 {sortBy === "name" ? (sortDir === "asc" ? "▲" : "▼") : ""}
-                </th>
-                <th className="px-2 sm:px-4 py-2 text-left whitespace-nowrap">성별</th>
-                <th className="px-2 sm:px-4 py-2 text-left whitespace-nowrap">부</th>
-                <th className="px-2 sm:px-4 py-2 text-left whitespace-nowrap">학년/반</th>
-                <th className="border-l-2 border-slate-200 bg-blue-50/40 px-2 sm:px-4 py-2 text-left whitespace-nowrap">학생 연락처</th>
-                <th className="bg-blue-50/40 px-2 sm:px-4 py-2 text-left whitespace-nowrap">보호자 연락처</th>
-                <th className="border-l-2 border-slate-200 px-2 sm:px-4 py-2 text-left whitespace-nowrap cursor-pointer select-none hover:text-blue-600"
-                  onClick={() => { if (sortBy === "registeredAt") setSortDir(d => d === "asc" ? "desc" : "asc"); else { setSortBy("registeredAt"); setSortDir("desc"); } }}>
-                  신청일시 {sortBy === "registeredAt" ? (sortDir === "asc" ? "▲" : "▼") : ""}
-                </th>
+                <SortableTh label="이름" sortKey="name" sort={rosterSort} onSort={sortRoster}
+                  className="sticky left-[42px] z-20 min-w-[112px] bg-slate-50 px-2 sm:px-4 py-2 text-left whitespace-nowrap" />
+                <SortableTh label="성별" sortKey="gender" sort={rosterSort} onSort={sortRoster}
+                  className="px-2 sm:px-4 py-2 text-left whitespace-nowrap" />
+                <SortableTh label="부" sortKey="bu" sort={rosterSort} onSort={sortRoster}
+                  className="px-2 sm:px-4 py-2 text-left whitespace-nowrap" />
+                <SortableTh label="학년/반" sortKey="class" sort={rosterSort} onSort={sortRoster}
+                  className="px-2 sm:px-4 py-2 text-left whitespace-nowrap" />
+                <SortableTh label="학생 연락처" sortKey="phone" sort={rosterSort} onSort={sortRoster}
+                  className="border-l-2 border-slate-200 bg-blue-50/40 px-2 sm:px-4 py-2 text-left whitespace-nowrap" />
+                <SortableTh label="보호자 연락처" sortKey="pPhone" sort={rosterSort} onSort={sortRoster}
+                  className="bg-blue-50/40 px-2 sm:px-4 py-2 text-left whitespace-nowrap" />
+                <SortableTh label="신청일시" sortKey="registeredAt" sort={rosterSort} onSort={sortRoster} first="desc"
+                  className="border-l-2 border-slate-200 px-2 sm:px-4 py-2 text-left whitespace-nowrap" />
                 {editableFormId && <th className="px-4 py-2 text-left whitespace-nowrap">수정</th>}
               </tr>
             </thead>
