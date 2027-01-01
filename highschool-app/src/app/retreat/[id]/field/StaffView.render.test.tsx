@@ -44,6 +44,32 @@ it("다섯 기준을 함께 적용하고 전체 보기로 한 번에 해제한�
   expect(screen.getAllByRole("combobox").map(select => (select as HTMLSelectElement).value)).toEqual(["", "", "", "", ""]);
 });
 
+it("명단 위의 칩을 누르면 해당 필터만 해제하고 그 입력칸으로 초점을 돌린다", () => {
+  render(<StaffView retreatId="test" staff={staff} />);
+  expect(screen.queryByRole("group", { name: "적용한 필터" })).not.toBeInTheDocument();
+
+  selectFilter("역할별", "조스탭");
+  selectFilter("본대 여부", "본대");
+  const chips = screen.getByRole("group", { name: "적용한 필터" });
+  const roleChip = within(chips).getByRole("button", { name: "역할별 · 조스탭 해제" });
+  const corpsChip = within(chips).getByRole("button", { name: "본대 여부 · 본대 해제" });
+  const table = screen.getByRole("table");
+  expect(chips.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole("status")).toHaveTextContent("표시 4명 / 전체 7명");
+
+  fireEvent.click(corpsChip);
+  expect(corpsChip).not.toBeInTheDocument();
+  expect(roleChip).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "본대 여부" })).toHaveDisplayValue("전체");
+  expect(screen.getByRole("combobox", { name: "본대 여부" })).toHaveFocus();
+  expect(screen.getByRole("combobox", { name: "역할별" })).toHaveDisplayValue("조스탭");
+  expect(screen.getByRole("status")).toHaveTextContent("표시 5명 / 전체 7명");
+
+  fireEvent.click(roleChip);
+  expect(chips).not.toBeInTheDocument();
+  expect(screen.getByRole("status")).toHaveTextContent("표시 7명 / 전체 7명");
+});
+
 it("선택지가 명단에서 사라져도 필터를 유지하고 비어 있는 값을 구분한다", () => {
   const { rerender } = render(<StaffView retreatId="test" staff={staff} />);
   selectFilter("프로그램팀", "미입력");
@@ -54,4 +80,6 @@ it("선택지가 명단에서 사라져도 필터를 유지하고 비어 있는 
   rerender(<StaffView retreatId="test" staff={staff.filter(member => member.id !== "empty")} />);
   expect(screen.getByRole("combobox", { name: "프로그램팀" })).toHaveDisplayValue("미입력");
   expect(screen.getByRole("status")).toHaveTextContent("표시 0명 / 전체 6명");
+  fireEvent.click(screen.getByRole("button", { name: "프로그램팀 · 미입력 해제" }));
+  expect(screen.getByRole("status")).toHaveTextContent("표시 1명 / 전체 6명");
 });
