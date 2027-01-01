@@ -350,7 +350,7 @@ function buildClassEvidence(data: PeopleSearchData, output: Evidence[]) {
           bu: parsed?.buNum, grade: parsed?.grade, contextKey: `class:${year}`, anchor: true,
           record: {
             id: `class:${year}:${classKey}:${studentId}`, category: "학적·출석", period: `${year}년`,
-            title: parsed ? `${parsed.grade}학년 ${parsed.classNum}반` : classKey, fields: history, sortKey: `${year}-4`,
+            title: parsed ? `${parsed.buNum}부 ${parsed.grade}학년 ${parsed.classNum}반` : classKey, fields: history, sortKey: `${year}-4`,
           },
         });
         if (item) output.push(item);
