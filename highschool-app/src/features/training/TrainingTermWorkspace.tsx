@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
-import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
 import ReadOnlyBanner from "@/components/ReadOnlyBanner";
 import { useAuth } from "@/context/AuthContext";
 import { canAccessArea, canEditArea } from "@/features/portal/accessPolicy";
@@ -14,15 +12,9 @@ import { SemesterEditProvider } from "@/features/semester/EditContext";
 import { canAccessOperationsCenter, canReadSemesterPrivate } from "@/features/teams/teamModel";
 import AttendanceTab from "@/app/semester/[id]/AttendanceTab";
 import CurriculumTab from "@/app/semester/[id]/CurriculumTab";
-import TrainingAccessState from "./TrainingAccessState";
+import { TrainingTermFrame, TrainingTermSkeleton, type TrainingTermSection } from "./TrainingTermFrame";
 import { useLoadErrors } from "@/lib/useLoadErrors";
 import { REQUIRED_WORKSPACE_SOURCES, WORKSPACE_SOURCE_LABELS } from "@/features/semester/workspaceSources";
-
-export type TrainingTermSection = "overview" | "roster" | "attendance" | "curriculum";
-const SECTIONS: Array<{ key: TrainingTermSection; label: string }> = [
-  { key: "overview", label: "개요" }, { key: "roster", label: "명단" },
-  { key: "attendance", label: "출석" }, { key: "curriculum", label: "커리큘럼" },
-];
 
 export default function TrainingTermWorkspace({ semesterId, section }: { semesterId: string; section: TrainingTermSection }) {
   const { user, loading, roleError, roles, teamMemberships } = useAuth();
@@ -65,9 +57,8 @@ function TrainingTermContent({ semesterId, section, onRetry }: { semesterId: str
   const loaded = REQUIRED_WORKSPACE_SOURCES.every((key) => ready.has(key));
   const blocked = REQUIRED_WORKSPACE_SOURCES.some((key) => errors[WORKSPACE_SOURCE_LABELS[key]]);
 
-  return <TrainingAccessState allowed={allowed}><main className="team-term-page">
-    <header className="team-term-header"><div className="team-workspace-title"><Link href="/training">훈련</Link><span>/</span><span>{semesterId}</span></div><div className="team-term-heading"><div><h1>훈련 · {meta?.title ?? semesterId}</h1></div>{!editable && <span className="team-role-badge">조회 전용</span>}</div><nav className="team-term-tabs" aria-label={`${semesterId} 훈련 메뉴`}>{SECTIONS.map((item) => <Link key={item.key} href={`/training/terms/${encodeURIComponent(semesterId)}/${item.key}`} aria-current={section === item.key ? "page" : undefined}>{item.label}</Link>)}</nav></header>
-    <section className="team-term-content">{error && <LoadFailureNotice title="일부 훈련 정보를 불러오지 못했습니다." sources={Object.keys(errors)} onRetry={onRetry} />}{!loaded ? <WorkspaceSkeleton label="훈련 학기 정보를 불러오는 중입니다." rows={7} variant="page" /> : blocked ? <div className="team-first-state">훈련 명단과 회차를 확인한 뒤 기록을 열 수 있습니다. 다시 불러오기를 눌러 주세요.</div> : <><SemesterEditProvider canEdit={editable}>
+  return <TrainingTermFrame semesterId={semesterId} section={section} title={meta?.title}>
+    {error && <LoadFailureNotice title="일부 훈련 정보를 불러오지 못했습니다." sources={Object.keys(errors)} onRetry={onRetry} />}{!loaded ? <TrainingTermSkeleton /> : blocked ? <div className="team-first-state">훈련 명단과 회차를 확인한 뒤 기록을 열 수 있습니다. 다시 불러오기를 눌러 주세요.</div> : <><SemesterEditProvider canEdit={editable}>
       {!editable && <ReadOnlyBanner what={`${semesterId} 훈련 기록`} why="교역자와 행정팀이 운영센터 권한으로 수정할 수 있습니다." />}
       {section === "overview" && <div className="metric-strip"><section className="team-stat-card"><span>훈련반</span><strong>{trainingClasses.length}개</strong><p>{trainingClasses.map((item) => item.name).join(" · ") || "등록된 훈련반 없음"}</p></section><section className="team-stat-card"><span>훈련 명단</span><strong>{roster.length}명</strong><p>{upcoming ? `다음 모임 ${upcoming.date}` : "예정된 회차 없음"}</p></section></div>}
       {section === "roster" && (privateAllowed
@@ -75,8 +66,8 @@ function TrainingTermContent({ semesterId, section, onRetry }: { semesterId: str
         : <TrainingRoster roster={roster} classById={classById} teamById={teamById} privates={{}} rosterContacts={{}} showContacts={false} />)}
       {section === "attendance" && <AttendanceTab sid={semesterId} meta={meta} teams={teams} trainingClasses={trainingClasses} sessions={sessions} applications={applications} teamById={teamById} lockedScope="training" operationsBaseHref={operationsBaseHref} />}
       {section === "curriculum" && <CurriculumTab sid={semesterId} teams={teams} trainingClasses={trainingClasses} sessions={sessions} lockedScope="training" operationsBaseHref={operationsBaseHref} />}
-    </SemesterEditProvider></>}</section>
-  </main></TrainingAccessState>;
+    </SemesterEditProvider></>}
+  </TrainingTermFrame>;
 }
 
 const ROSTER_SOURCES = ["private", "classes", "staff"];

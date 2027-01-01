@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
-import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
 import ReadOnlyBanner from "@/components/ReadOnlyBanner";
 import { useAuth } from "@/context/AuthContext";
 import type { User } from "@/lib/supabaseAuth";
@@ -12,28 +10,17 @@ import { getSemesterIds, refreshSemesterList, subscribeApplications, subscribeAp
 import type { Application, ApplicationPrivate, SemesterMeta, Session, Team, TrainingClass } from "@/features/semester/types";
 import { rosterContactView, type RosterContact, type RosterContactStatus } from "@/features/semester/rosterContact";
 import { sundayTeamOf, type SundayTeamKey } from "@/features/portal/featureCatalog";
-import { canAccessOperationsCenter, canAccessTeam, canBrowseTeam, canEditTeam, canReadSemesterPrivate, canReadTeamContacts, semesterTeamForKey } from "./teamModel";
+import { canAccessOperationsCenter, canBrowseTeam, canEditTeam, canReadSemesterPrivate, canReadTeamContacts, semesterTeamForKey } from "./teamModel";
 import { canEditArea } from "@/features/portal/accessPolicy";
 import { isLatestRegularSemester, semesterSummaryMeta } from "@/features/semester/termPhase";
-import { praiseReturnHref } from "@/features/praise/navigation";
 import { fetchTeamRosterContacts } from "./teamContacts";
-import { TeamAccessState } from "./TeamAccessState";
+import { TeamTermFrame, TeamTermSkeleton, useTeamTermLinks, type TeamTermSection } from "./TeamTermFrame";
 import { SemesterEditProvider } from "@/features/semester/EditContext";
 import AttendanceTab from "@/app/semester/[id]/AttendanceTab";
 import CurriculumTab from "@/app/semester/[id]/CurriculumTab";
 import ArchiveTab from "@/app/semester/[id]/ArchiveTab";
 import { useLoadErrors } from "@/lib/useLoadErrors";
 import { REQUIRED_WORKSPACE_SOURCES, WORKSPACE_SOURCE_LABELS } from "@/features/semester/workspaceSources";
-
-export type TeamTermSection = "overview" | "roster" | "attendance" | "curriculum" | "records";
-
-const SECTIONS: Array<{ key: TeamTermSection; label: string }> = [
-  { key: "overview", label: "개요" },
-  { key: "roster", label: "명단" },
-  { key: "attendance", label: "출석" },
-  { key: "curriculum", label: "커리큘럼" },
-  { key: "records", label: "자료·기록" },
-];
 
 export default function TeamTermWorkspace({ teamKey, semesterId, section }: { teamKey: SundayTeamKey; semesterId: string; section: TeamTermSection }) {
   const { user, loading, roleError, roles, teamMemberships } = useAuth();
@@ -46,14 +33,7 @@ function TeamTermWorkspaceForUser({ teamKey, semesterId, section, onRetry }: { t
   const allowed = canBrowseTeam(teamKey, roles, teamMemberships, semesterId);
   const contactAllowed = canReadTeamContacts(teamKey, roles, teamMemberships, semesterId);
   const privateAllowed = canReadSemesterPrivate(roles, teamMemberships);
-  const query = useSearchParams();
-  const praiseBack = teamKey === "praise" ? praiseReturnHref(new URLSearchParams(query.toString())) : null;
-  const weeklyAllowed = canAccessTeam(teamKey, roles, teamMemberships, semesterId);
-  const weeklyHref = `/teams/${teamKey}/ongoing?semester=${encodeURIComponent(semesterId)}`;
-  const attendanceQuery = praiseBack ? new URLSearchParams(praiseBack.split("?")[1]) : new URLSearchParams();
-  attendanceQuery.set("semester", semesterId);
-  attendanceQuery.set("tab", "attendance");
-  const praiseAttendanceHref = `/teams/praise/ongoing?${attendanceQuery}`;
+  const { weeklyAllowed, praiseAttendanceHref } = useTeamTermLinks(teamKey, semesterId);
   const [meta, setMeta] = useState<SemesterMeta | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [trainingClasses, setTrainingClasses] = useState<TrainingClass[]>([]);
@@ -129,16 +109,9 @@ function TeamTermWorkspaceForUser({ teamKey, semesterId, section, onRetry }: { t
   const blocked = REQUIRED_WORKSPACE_SOURCES.some((key) => errors[WORKSPACE_SOURCE_LABELS[key]]);
   const teamMeta = sundayTeamOf(teamKey)!;
 
-  return <TeamAccessState allowed={allowed}><main className="team-term-page">
-    <header className="team-term-header">
-      <div className="team-workspace-title"><Link href="/teams">팀</Link><span>/</span><Link href={`/teams/${teamKey}`}>{teamMeta.label}</Link><span>/</span><span>{semesterId}</span></div>
-      <div className="team-term-heading"><div><h1>{teamMeta.label} · {meta?.title ?? semesterId}</h1></div>{past && <span className="team-role-badge">지난 학기</span>}</div>
-      {weeklyAllowed && <div className="mb-3"><Link className="btn-secondary" href={praiseBack ?? weeklyHref}>{praiseBack ? "같은 모임 업무로 돌아가기" : "주간·주일 업무 열기"}</Link></div>}
-      <nav className="team-term-tabs" aria-label={`${teamMeta.label} ${semesterId} 메뉴`}>{SECTIONS.map((item) => <Link key={item.key} href={item.key === "attendance" && teamKey === "praise" && weeklyAllowed ? praiseAttendanceHref : `/teams/${teamKey}/terms/${encodeURIComponent(semesterId)}/${item.key}`} aria-current={section === item.key ? "page" : undefined}>{item.label}</Link>)}</nav>
-    </header>
-    <section className="team-term-content">
+  return <TeamTermFrame teamKey={teamKey} semesterId={semesterId} section={section} title={meta?.title} past={past}>
       {error && <LoadFailureNotice title="일부 학기 정보를 불러오지 못했습니다." sources={Object.keys(errors)} onRetry={onRetry} />}
-      {!loaded ? <WorkspaceSkeleton label="팀 학기 정보를 불러오는 중입니다." rows={7} variant="page" /> : blocked ? <div className="team-first-state">학기 명단과 회차를 확인한 뒤 기록을 열 수 있습니다. 다시 불러오기를 눌러 주세요.</div> : !team ? <div className="team-first-empty"><h2>이 학기에 연결된 팀이 없습니다</h2><p>{operationsBaseHref ? `학기 운영 설정에서 ${teamMeta.label}을 이 학기에 연결해 주세요.` : `담당 교역자 또는 행정팀에 ${teamMeta.label}의 학기 연결을 확인해 달라고 요청하세요.`}</p>{operationsBaseHref && <Link className="btn-secondary" href={`${operationsBaseHref}/settings`}>학기 운영 설정 열기</Link>}</div> : <>
+      {!loaded ? <TeamTermSkeleton /> : blocked ? <div className="team-first-state">학기 명단과 회차를 확인한 뒤 기록을 열 수 있습니다. 다시 불러오기를 눌러 주세요.</div> : !team ? <div className="team-first-empty"><h2>이 학기에 연결된 팀이 없습니다</h2><p>{operationsBaseHref ? `학기 운영 설정에서 ${teamMeta.label}을 이 학기에 연결해 주세요.` : `담당 교역자 또는 행정팀에 ${teamMeta.label}의 학기 연결을 확인해 달라고 요청하세요.`}</p>{operationsBaseHref && <Link className="btn-secondary" href={`${operationsBaseHref}/settings`}>학기 운영 설정 열기</Link>}</div> : <>
         {closingAttendance && attendanceWindow === "checking" && <p className="team-context-note" role="status">다음 학기 개설 여부를 확인하는 중입니다.</p>}
         {closingAttendance && attendanceWindow === "error" && <LoadFailureNotice title="다음 학기 개설 여부를 확인하지 못했습니다." onRetry={onRetry} />}
         {closingAttendance && attendanceWindow === "open" && <p className="team-context-note">다음 학기가 개설되기 전까지 출석을 수정할 수 있습니다.</p>}
@@ -154,8 +127,7 @@ function TeamTermWorkspaceForUser({ teamKey, semesterId, section, onRetry }: { t
           {section === "records" && <div><div className="team-context-note"><strong>학기 공용 자료</strong><span>{broadEditor ? "교역자와 통합관리자는 이 화면에서 공용 자료를 추가·삭제할 수 있습니다." : "팀 화면에서는 공용 자료를 조회만 합니다. 추가와 삭제는 운영센터에서 진행합니다."}</span></div><SemesterEditProvider canEdit={broadEditor}><ArchiveTab sid={semesterId} operationsBaseHref={operationsBaseHref} /></SemesterEditProvider></div>}
         </SemesterEditProvider>
       </>}
-    </section>
-  </main></TeamAccessState>;
+  </TeamTermFrame>;
 }
 
 function TeamTermOverview({ team, roster, sessions }: { team: Team; roster: Application[]; sessions: Session[] }) {
