@@ -271,7 +271,7 @@ export default function BrainstormPanel({ authorName }: Props) {
             height: CANVAS_H,
             background:
               "radial-gradient(circle at 1px 1px, rgba(20,108,148,0.16) 1.2px, transparent 0) 0 0/26px 26px, " +
-              "linear-gradient(135deg, #e9f3f8 0%, #d9ecf4 45%, #f6f1f1 100%)",
+              "linear-gradient(135deg, #e9f3f8 0%, #d9ecf4 45%, #f4f8fa 100%)",
           }}
         >
           {loading && (

@@ -17,10 +17,10 @@
 --color-accent:          #0a6480;
 --color-accent-soft:     #e4f6fb;
 --color-header-bg:       #16303d;
---color-screen-bg:       #f6f1f1;
---color-bg:              #f6f1f1;
+--color-screen-bg:       #f4f8fa;
+--color-bg:              #f4f8fa;
 --color-surface:         #ffffff;
---color-surface-hover:   #f2f6f8;
+--color-surface-hover:   #eef4f7;
 --color-border:          rgba(22, 48, 61, 0.10);
 --color-border-hover:    rgba(22, 48, 61, 0.20);
 --color-text-primary:    #16303d;

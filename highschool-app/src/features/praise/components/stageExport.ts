@@ -64,7 +64,7 @@ export async function exportStagePNG(
   canvas.height = 160 + heights.reduce((a, b) => a + b, 0);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas_unavailable");
-  ctx.fillStyle = "#f6f1f1";
+  ctx.fillStyle = "#f4f8fa";
   ctx.fillRect(0, 0, width, canvas.height);
   ctx.fillStyle = "#16303d";
   ctx.font = "bold 32px sans-serif";

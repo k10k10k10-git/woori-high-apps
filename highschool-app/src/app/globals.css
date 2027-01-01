@@ -5,7 +5,7 @@
    모든 컴포넌트는 이 변수를 참조
 ════════════════════════════════════════════════════ */
 :root {
-  /* Brand — 로고의 네 색(#146C94·#19A7CE·#AFD3E2·#F6F1F1). 딥블루는 행동·선택, 소프트화이트는 바탕 */
+  /* Brand — 로고의 파랑(#146C94·#19A7CE·#AFD3E2). 딥블루는 행동·선택, 바탕은 스카이블루를 아주 옅게 푼 #F4F8FA */
   --color-primary:         #146c94;
   --color-primary-hover:   #115b7d;
   --color-primary-active:  #0e4b67;
@@ -24,12 +24,12 @@
 
   /* Layout */
   --color-header-bg:       #16303d;
-  --color-screen-bg:       #f6f1f1;
+  --color-screen-bg:       #f4f8fa;
 
   /* Surface */
-  --color-bg:              #f6f1f1;
+  --color-bg:              #f4f8fa;
   --color-surface:         #ffffff;
-  --color-surface-hover:   #f2f6f8;
+  --color-surface-hover:   #eef4f7;
   --color-surface-strong:  #e5edf1;
 
   /* 의미 색 면·글자·선 — 우리틴즈의 다섯 갈래(강조·주의·위험·정보·보조)만 쓴다. */
@@ -41,8 +41,8 @@
   --color-border:          rgba(22, 48, 61, 0.10);
   --color-border-hover:    rgba(22, 48, 61, 0.20);
   --color-control-border:  #6f838d;
-  --color-selected-bg:     #e9f3f8;
-  --color-selected-text:   #146c94;
+  --color-selected-bg:     #deeef5;
+  --color-selected-text:   #0e4b67;
 
   /* Text */
   --color-text-primary:    #16303d;
