@@ -71,14 +71,15 @@ export default function ParticipantsTab({ retreat, responseSource }: Props) {
     let active = true;
     void Promise.all([
       withContacts ? getParticipantsWithContacts(retreat.id) : getParticipants(retreat.id),
-      getRetreatStudentsByYear(retreat.id, retreat.year),
+      getRetreatStudentsByYear(retreat.id, retreat.year, { shared: true }),
       // 중복 후보는 retreatsPrivate에 있어 조회 전용 역할(스탭팀장·이가드팀)에게는 닫혀 있다.
       // 보조 정보라 실패해도 명단 자체는 보여야 한다 — 여기서 삼키고 빈 목록으로 진행한다.
       getSyncDuplicates(retreat.id).catch(() => []),
     ]).then(([pData, sData, savedDups]) => {
       if (!active) return;
       setParticipants(pData);
-      setStudents(sData);
+      // 연락처를 기다리는 사이 아래 구독이 더 새 명단을 받았을 수 있다.
+      setStudents(current => Object.keys(current).length ? current : sData);
       // participantKey가 없는 옛 형식 중복 데이터(이번 기능 추가 이전 동기화분)는
       // 현재 유지된 항목을 participants에서 역으로 찾아 보정 — 재동기화 없이도 바로 선택 가능하게.
       const resolvedDups = savedDups.map(d => {

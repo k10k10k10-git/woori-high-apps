@@ -1,5 +1,7 @@
 import { onValue, ref } from "@/lib/rtdb";
 import { auth, db } from "@/lib/firebase";
+import { onAuthStateChanged } from "@/lib/supabaseAuth";
+import { rosterStudentsFromClasses } from "@/lib/rosterStudents";
 import type { Student } from "@/lib/types";
 
 export type RetreatRosterSnapshot = {
@@ -11,20 +13,215 @@ export type RetreatRosterSnapshot = {
   homeroomsUnavailable?: true;
 };
 
-/** 수련회 화면은 서버에서 현재 역할을 재검증하고 해당 행사에 필요한 명단만 받는다. */
-export async function getRetreatRoster(retreatId: string, year: number, signal?: AbortSignal): Promise<RetreatRosterSnapshot> {
+type Listener = { callback: (roster: RetreatRosterSnapshot) => void; onError?: (error: Error) => void };
+
+const FIELDS = ["participants", "groups", "rooms", "cellColors", "partialAttendances"];
+const CHANGE_DELAY = 150;
+const FIRST_VALUE_LIMIT = 1_000;
+const POLL_INTERVAL = 60_000;
+const REQUEST_LIMIT = 30_000;
+const IDLE_LIMIT = 30_000;
+const LOAD_FAILED = "수련회 명단을 불러오지 못했습니다.";
+
+const stores = new Map<string, ReturnType<typeof createStore>>();
+const storeKey = (uid: string, retreatId: string, year: number) => JSON.stringify([uid, retreatId, year]);
+
+/** 명단 요청 자체의 실패. denied면 이 계정이 그 명단을 더는 볼 수 없다는 뜻이라 가진 명단도 버린다. */
+class RosterRequestError extends Error {
+  constructor(message: string, readonly denied = false) { super(message); }
+}
+
+async function requestRoster(uid: string, retreatId: string, year: number, signal?: AbortSignal): Promise<RetreatRosterSnapshot> {
   const user = auth.currentUser;
-  if (!user) throw new Error("로그인 후 다시 시도해 주세요.");
+  if (user?.uid !== uid) throw new RosterRequestError("로그인 계정이 바뀌었습니다.");
   const token = await user.getIdToken();
-  if (auth.currentUser?.uid !== user.uid) throw new Error("로그인 계정이 바뀌었습니다.");
-  const response = await fetch(`/api/retreat-students?retreatId=${encodeURIComponent(retreatId)}`, {
+  if (auth.currentUser?.uid !== uid) throw new RosterRequestError("로그인 계정이 바뀌었습니다.");
+  // students=classes: 전체 명단 역할은 classes만 받고 students는 여기서 만든다. 모르는 서버는 둘 다 보낸다.
+  const response = await fetch(`/api/retreat-students?retreatId=${encodeURIComponent(retreatId)}&students=classes`, {
     cache: "no-store", signal, headers: { Authorization: `Bearer ${token}` },
   });
   const body = await response.json().catch(() => null);
-  if (auth.currentUser?.uid !== user.uid) throw new Error("로그인 계정이 바뀌었습니다.");
-  if (!response.ok) throw new Error(typeof body?.error === "string" ? body.error : "수련회 명단을 불러오지 못했습니다.");
-  if (body?.year !== year) throw new Error("수련회 연도가 바뀌었습니다. 새로고침해 주세요.");
-  return { year, students: body.students ?? {}, classes: body.classes ?? {}, ...(body.homeroomsUnavailable === true ? { homeroomsUnavailable: true as const } : {}) };
+  if (auth.currentUser?.uid !== uid) throw new RosterRequestError("로그인 계정이 바뀌었습니다.");
+  if (!response.ok) {
+    throw new RosterRequestError(typeof body?.error === "string" ? body.error : LOAD_FAILED, response.status === 401 || response.status === 403);
+  }
+  // 수련회 역할이 없어진 계정에는 서버가 403이 아니라 연도 없는 빈 명단을 준다.
+  if (body?.year !== year) throw new RosterRequestError("수련회 연도가 바뀌었습니다. 새로고침해 주세요.", true);
+  const classes = body.classes ?? {};
+  return {
+    year, classes,
+    students: body.studentsInClasses === true ? rosterStudentsFromClasses(classes).students : body.students ?? {},
+    ...(body.homeroomsUnavailable === true ? { homeroomsUnavailable: true as const } : {}),
+  };
+}
+
+/** 같은 계정·수련회·연도를 보는 화면들이 요청 하나, 노드 구독 한 벌, 타이머 하나를 함께 쓴다. */
+function createStore(uid: string, retreatId: string, year: number) {
+  const key = storeKey(uid, retreatId, year);
+  const listeners = new Set<Listener>();
+  const nodes = new Map<string, () => void>();
+  const failedNodes = new Set<string>();
+  const seen = new Set<string>();
+  let value: RetreatRosterSnapshot | undefined;
+  let controller: AbortController | undefined;
+  let disposed = false, started = false;
+  /** 마지막 요청을 보낸 뒤 새로 읽을 까닭이 생겼다. 보는 화면이 없거나 탭이 숨어 있으면 이 표시만 남긴다. */
+  let dirty = false;
+  let again = false;
+  let changeTimer: ReturnType<typeof setTimeout> | undefined;
+  let pollTimer: ReturnType<typeof setTimeout> | undefined;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const active = () => !disposed && auth.currentUser?.uid === uid;
+  const wanted = () => active() && listeners.size > 0 && document.visibilityState !== "hidden";
+  const deliver = (listener: Listener) => {
+    if (!value || !active() || !listeners.has(listener)) return;
+    try {
+      listener.callback(value);
+    } catch (reason) {
+      listener.onError?.(reason instanceof Error ? reason : new Error(LOAD_FAILED));
+    }
+  };
+  const fail = (error: Error) => {
+    if (!active()) return;
+    if (error instanceof RosterRequestError) {
+      dirty = true;
+      if (error.denied) value = undefined;
+    }
+    [...listeners].forEach((listener) => { if (listeners.has(listener)) listener.onError?.(error); });
+  };
+
+  const refresh = async () => {
+    if (!active()) return;
+    // 보낸 요청은 취소하지 않는다. 그 사이 바뀐 것은 끝난 뒤 한 번 더 읽어 담는다.
+    if (controller) { again = true; return; }
+    const current = controller = new AbortController();
+    dirty = false;
+    clearTimeout(changeTimer);
+    changeTimer = undefined;
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(() => { dirty = true; catchUp(); }, POLL_INTERVAL);
+    const limit = setTimeout(() => current.abort(), REQUEST_LIMIT);
+    const aborted = new Promise<never>((_, reject) => {
+      current.signal.addEventListener("abort", () => reject(new RosterRequestError(LOAD_FAILED)), { once: true });
+    });
+    try {
+      const next = await Promise.race([requestRoster(uid, retreatId, year, current.signal), aborted]);
+      if (!active()) return;
+      value = next;
+      [...listeners].forEach(deliver);
+    } catch (reason) {
+      fail(reason instanceof RosterRequestError ? reason : new RosterRequestError(reason instanceof Error ? reason.message : LOAD_FAILED));
+    } finally {
+      clearTimeout(limit);
+      controller = undefined;
+      if (again) {
+        again = false;
+        dirty = true;
+        catchUp();
+      }
+    }
+  };
+  /** 밀린 것이 있고 지금 보는 사람이 있으면 바로 읽는다. */
+  const catchUp = () => { if (started && dirty && wanted()) void refresh(); };
+  const noticeChange = () => {
+    dirty = true;
+    if (changeTimer || !wanted()) return;
+    changeTimer = setTimeout(() => { changeTimer = undefined; catchUp(); }, CHANGE_DELAY);
+  };
+
+  const start = () => {
+    if (started || !active()) return;
+    started = true;
+    clearTimeout(firstValueTimer);
+    // 숨은 탭에서 열어도 첫 명단은 받는다. 그새 화면이 닫혔으면 다시 열 때 읽는다.
+    if (listeners.size) void refresh();
+    else dirty = true;
+  };
+  const onNode = (field: string) => {
+    if (!active()) return;
+    seen.add(field);
+    // 노드 첫 값을 다 본 뒤 첫 요청을 보낸다 — 먼저 보내면 첫 값이 그 응답에 담겼는지 알 수 없다.
+    if (started) noticeChange();
+    else if (seen.size === FIELDS.length) start();
+  };
+  const attach = (field: string) => {
+    failedNodes.delete(field);
+    nodes.get(field)?.();
+    nodes.set(field, onValue(ref(db, `retreats/${retreatId}/${field}`), () => onNode(field), (error) => {
+      if (!active()) return;
+      failedNodes.add(field);
+      fail(error);
+      onNode(field);
+    }));
+  };
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    if (stores.get(key) === store) stores.delete(key);
+    value = undefined;
+    listeners.clear();
+    controller?.abort();
+    [changeTimer, pollTimer, idleTimer, firstValueTimer].forEach(clearTimeout);
+    document.removeEventListener("visibilitychange", catchUp);
+    window.removeEventListener("online", catchUp);
+    nodes.forEach((off) => off());
+    offAuth();
+  };
+  const checkAccount = () => { if (auth.currentUser?.uid !== uid) dispose(); };
+
+  const store = {
+    fail,
+    add(listener: Listener) {
+      clearTimeout(idleTimer);
+      listeners.add(listener);
+      deliver(listener);
+      // 거부된 구독은 스스로 되살아나지 않는다. 화면을 다시 열면 새로 붙인다.
+      [...failedNodes].forEach(attach);
+      catchUp();
+    },
+    remove(listener: Listener) {
+      if (!listeners.delete(listener) || listeners.size || disposed) return;
+      idleTimer = setTimeout(dispose, IDLE_LIMIT);
+    },
+  };
+  // 노드 첫 값이 늦거나 오지 않아도 명단은 보인다. 늦게 온 첫 값은 변경으로 보고 한 번 더 읽는다.
+  const firstValueTimer = setTimeout(start, FIRST_VALUE_LIMIT);
+  const offAuth = onAuthStateChanged(auth, checkAccount, checkAccount);
+  document.addEventListener("visibilitychange", catchUp);
+  window.addEventListener("online", catchUp);
+  FIELDS.forEach(attach);
+  return store;
+}
+
+/**
+ * 부를 때마다 서버에서 새로 읽는다. 저장·재매칭처럼 결과를 기록의 바탕으로 쓰는 곳은 이것을 쓴다.
+ * 수련회 화면은 서버에서 현재 역할을 재검증하고 해당 행사에 필요한 명단만 받는다.
+ */
+export async function getRetreatRoster(retreatId: string, year: number): Promise<RetreatRosterSnapshot> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) throw new RosterRequestError("로그인 후 다시 시도해 주세요.");
+  try {
+    return await requestRoster(uid, retreatId, year);
+  } catch (error) {
+    if (error instanceof RosterRequestError && error.denied) stores.get(storeKey(uid, retreatId, year))?.fail(error);
+    throw error;
+  }
+}
+
+/** 화면에 보이기만 할 명단. 구독이 가진 값이나 진행 중인 요청을 그대로 쓰므로 최대 1분쯤 늦을 수 있다. */
+export function getSharedRetreatRoster(retreatId: string, year: number): Promise<RetreatRosterSnapshot> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let off = () => {};
+    const settle = (finish: () => void) => { settled = true; finish(); off(); };
+    off = subscribeRetreatRoster(retreatId, year, (roster) => settle(() => resolve(roster)),
+      // 노드 구독만 실패했으면 명단은 아직 올 수 있다.
+      (error) => { if (error instanceof RosterRequestError) settle(() => reject(error)); });
+    // 가진 값이 있으면 구독이 돌아오기 전에 이미 끝난다.
+    if (settled) off();
+  });
 }
 
 export function subscribeRetreatRoster(
@@ -32,28 +229,12 @@ export function subscribeRetreatRoster(
   callback: (roster: RetreatRosterSnapshot) => void,
   onError?: (error: Error) => void,
 ): () => void {
-  let disposed = false;
-  let controller: AbortController | null = null;
-  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-  const refresh = async () => {
-    if (disposed) return;
-    controller?.abort();
-    controller = new AbortController();
-    const current = controller;
-    try {
-      const next = await getRetreatRoster(retreatId, year, current.signal);
-      if (!disposed && !current.signal.aborted) callback(next);
-    } catch (error) {
-      if (!disposed && !current.signal.aborted) onError?.(error instanceof Error ? error : new Error("수련회 명단을 불러오지 못했습니다."));
-    }
-  };
-  const scheduleRefresh = () => {
-    if (disposed || refreshTimer) return;
-    refreshTimer = setTimeout(() => { refreshTimer = null; void refresh(); }, 150);
-  };
-  const unsubs = ["participants", "groups", "rooms", "cellColors", "partialAttendances"]
-    .map((field) => onValue(ref(db, `retreats/${retreatId}/${field}`), scheduleRefresh, onError));
-  const timer = setInterval(scheduleRefresh, 60_000);
-  scheduleRefresh();
-  return () => { disposed = true; controller?.abort(); clearInterval(timer); if (refreshTimer) clearTimeout(refreshTimer); unsubs.forEach((unsubscribe) => unsubscribe()); };
+  const uid = auth.currentUser?.uid;
+  if (!uid) { onError?.(new RosterRequestError("로그인 후 다시 시도해 주세요.")); return () => {}; }
+  const key = storeKey(uid, retreatId, year);
+  let store = stores.get(key);
+  if (!store) { store = createStore(uid, retreatId, year); stores.set(key, store); }
+  const current = store, listener = { callback, onError };
+  current.add(listener);
+  return () => current.remove(listener);
 }
