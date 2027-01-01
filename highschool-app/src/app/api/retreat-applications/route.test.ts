@@ -332,10 +332,10 @@ describe("온라인 수련회 신청 접수", () => {
     storage.set("classes/2027", { "2-1-7": { teacher: "다음해교사" } });
 
     expect(await getApplicationClassChoices("sample", "2026-12-30~2027-01-02")).toEqual({
-      "1-3": { "4": "4반", "6": "6반", "8": "8반-예시담임, 공동담임선생님", "11": "11반-예시교사선생님" },
+      "1-3": { "4": "4반", "6": "6반", "8": "8반-예시담임, 공동담임T", "11": "11반-예시교사T" },
     });
     expect(await getApplicationClassChoices("sample", "기존 일정 안내")).toEqual({
-      "2-1": { "7": "7반-다음해교사선생님" },
+      "2-1": { "7": "7반-다음해교사T" },
     });
   });
 
@@ -350,13 +350,13 @@ describe("온라인 수련회 신청 접수", () => {
       "1-1-5": ["미등록교사", "미등록공동담임"],
     });
     expect(await getApplicationClassChoices("sample", "2027-01-29~2027-01-31")).toEqual({
-      "1-1": { "3": "3반-예시담임, 공동담임선생님", "4": "4반-다른교사선생님" },
+      "1-1": { "3": "3반-예시담임, 공동담임T", "4": "4반-다른교사T" },
     });
     expect(readRetreatHomeroomNames).toHaveBeenCalledExactlyOnceWith(2027);
 
     readRetreatHomeroomNames.mockRejectedValueOnce(new Error("조회 실패"));
     expect(await getApplicationClassChoices("sample", "2027-01-29")).toEqual({
-      "1-1": { "3": "3반-예시담임선생님", "4": "4반-다른교사선생님" },
+      "1-1": { "3": "3반-예시담임T", "4": "4반-다른교사T" },
     });
   });
 
