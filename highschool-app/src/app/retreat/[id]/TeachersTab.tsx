@@ -12,6 +12,7 @@ import {
   TeacherSortDirection,
   TeacherSortKey,
 } from "@/lib/teacherTableSort";
+import SortableTh from "./SortableTh";
 import { useUI } from "@/context/UIContext";
 import { useSubmitLock } from "@/lib/useSubmitLock";
 import { teacherAttendanceRows, type TeacherSheetData } from "@/features/retreatApplication/teacherAttendance";
@@ -590,28 +591,10 @@ async function handleSave() {
           <table className="w-full text-xs sm:text-sm min-w-[600px] sm:min-w-0">
             <thead>
               <tr className="table-header">
-                {sortableHeaders.map(({ key, label }) => {
-                  const active = sortState?.key === key;
-                  return (
-                    <th
-                      key={key}
-                      className="px-2 sm:px-4 py-2 sm:py-2.5 text-left whitespace-nowrap"
-                      aria-sort={active ? (sortState.direction === "asc" ? "ascending" : "descending") : "none"}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort(key)}
-                        className="inline-flex items-center gap-1 select-none hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded"
-                        title={`${label} ${active && sortState.direction === "asc" ? "내림차순" : "오름차순"} 정렬`}
-                      >
-                        <span>{label}</span>
-                        <span className={active ? "text-blue-600" : "text-slate-300"} aria-hidden="true">
-                          {active ? (sortState.direction === "asc" ? "▲" : "▼") : "↕"}
-                        </span>
-                      </button>
-                    </th>
-                  );
-                })}
+                {sortableHeaders.map(({ key, label }) => (
+                  <SortableTh key={key} label={label} sortKey={key} sort={sortState} onSort={toggleSort}
+                    className="px-2 sm:px-4 py-2 sm:py-2.5 text-left whitespace-nowrap" />
+                ))}
                 <th className="px-2 sm:px-4 py-2 sm:py-2.5"></th>
               </tr>
             </thead>

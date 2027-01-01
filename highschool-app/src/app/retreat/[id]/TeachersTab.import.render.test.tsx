@@ -91,3 +91,15 @@ it("시트 응답을 아래 명단에 합치고 확인되지 않은 교사도 �
   expect(mocks.save).not.toHaveBeenCalled();
   expect(mocks.update).not.toHaveBeenCalled();
 });
+
+it("정렬 제목에는 글자로 그린 화살표가 없고, 칸을 누를 때마다 방향이 바뀐다", async () => {
+  render(<TeachersTab retreat={{ id: "camp", name: "합성 수련회", year: 2027 } as Retreat} />);
+  // 화살표는 globals.css의 `.table-header th[aria-sort]::after`가 그린다. 글자로 또 넣으면 두 개로 보인다.
+  const header = await screen.findByRole("columnheader", { name: "부" });
+  expect(header).toHaveTextContent(/^부$/);
+  fireEvent.click(header);
+  expect(header).toHaveAttribute("aria-sort", "ascending");
+  fireEvent.click(within(header).getByRole("button", { name: "부" }));
+  expect(header).toHaveAttribute("aria-sort", "descending");
+  expect(header).toHaveTextContent(/^부$/);
+});
