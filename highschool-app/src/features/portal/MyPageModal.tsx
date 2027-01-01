@@ -86,7 +86,7 @@ function MyPageWorkspace({ onClose, initialTab = "dashboard" }: Props) {
     <OverlayShell label="마이페이지" onClose={onClose} variant="fullscreen-mobile" panelClassName="admin-mypage-dialog mypage-workspace">
       <aside className="mypage-workspace-sidebar" aria-label="마이페이지 탐색">
         <div className="mypage-workspace-brand">
-          <span className="mypage-workspace-mark"><SquaresFour size={19} weight="fill" aria-hidden="true" /></span>
+          <span className="portal-brand-mark" aria-hidden="true" />
           <span><strong>서현고등부</strong><small>마이페이지</small></span>
         </div>
         <div className="mypage-workspace-nav" role="tablist" aria-label="마이페이지 메뉴" aria-orientation={desktop ? "vertical" : "horizontal"}>

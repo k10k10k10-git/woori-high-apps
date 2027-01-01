@@ -180,7 +180,7 @@ function FieldHomeContent({ onRetry, selectedId, setSelectedId }: {
 
   // ── 수련회 목록 + 준비 일정 ──
   return (
-    <div className="min-h-screen overflow-x-hidden bg-slate-50">
+    <div className="min-h-screen overflow-x-hidden">
       {/* 행정(/retreats)과 같은 화면을 쓴다 — 들어가는 곳만 현장으로 다르다 */}
       {!loaded ? (
         <div className="mx-auto max-w-7xl px-4 py-6"><div className="card p-8 text-center text-slate-400" role="status">수련회 목록을 불러오고 있습니다…</div></div>

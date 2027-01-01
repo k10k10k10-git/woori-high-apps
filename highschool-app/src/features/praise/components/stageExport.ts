@@ -7,7 +7,7 @@ const positions = ["LEFT", "RIGHT"] as const;
 const roles = ["CHOIR", "SINGER"] as const;
 /** 화면과 동일한 좌우 무대 배치로 출력하며 모든 이름은 HTML 이스케이프한다. */
 export function printStagePDF(version: PraiseStageVersion): boolean {
-  const html = `<style>.stage{background:#13271f;color:#fff;padding:28px;border-radius:16px;break-inside:avoid;margin-bottom:28px}.stage h2,.stage p{color:inherit;text-align:center}.stage-row{display:flex;gap:40px;margin:36px 0}.stage-zone{flex:1;border:1px solid #718579;padding:20px;text-align:center}.stage-person{display:inline-block;border:1px solid #718579;border-radius:8px;padding:12px;margin:5px}.stage-leader{text-align:center}.stage-label{display:block;font-size:12px;color:#c5d4c9}@media print{.stage{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><h1>${escapeHtml(title(version))}</h1><p>회중석에서 바라본 무대</p>${version.services
+  const html = `<style>.stage{background:#0b3a50;color:#fff;padding:28px;border-radius:16px;break-inside:avoid;margin-bottom:28px}.stage h2,.stage p{color:inherit;text-align:center}.stage-row{display:flex;gap:40px;margin:36px 0}.stage-zone{flex:1;border:1px solid #6d93a6;padding:20px;text-align:center}.stage-person{display:inline-block;border:1px solid #6d93a6;border-radius:8px;padding:12px;margin:5px}.stage-leader{text-align:center}.stage-label{display:block;font-size:12px;color:#afd3e2}@media print{.stage{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><h1>${escapeHtml(title(version))}</h1><p>회중석에서 바라본 무대</p>${version.services
     .map(
       (service) =>
         `<section class="stage"><h2>${service.department === "FIRST" ? "1부" : "2부"} 등단표</h2>${roles
@@ -64,16 +64,16 @@ export async function exportStagePNG(
   canvas.height = 160 + heights.reduce((a, b) => a + b, 0);
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas_unavailable");
-  ctx.fillStyle = "#f7f7f2";
+  ctx.fillStyle = "#f6f1f1";
   ctx.fillRect(0, 0, width, canvas.height);
-  ctx.fillStyle = "#17271f";
+  ctx.fillStyle = "#16303d";
   ctx.font = "bold 32px sans-serif";
   ctx.fillText(title(version), 60, 60);
   ctx.font = "23px sans-serif";
   ctx.fillText("회중석에서 바라본 무대", 60, 104);
   let y = 140;
   version.services.forEach((service, index) => {
-    ctx.fillStyle = "#13271f";
+    ctx.fillStyle = "#0b3a50";
     ctx.fillRect(40, y, width - 80, heights[index] - 20);
     ctx.fillStyle = "#fff";
     ctx.font = "bold 34px sans-serif";
@@ -88,9 +88,9 @@ export async function exportStagePNG(
       positions.forEach((side, si) => {
         const x = 70 + si * 760,
           zoneHeight = 60 + layouts[index][ri] * 80;
-        ctx.strokeStyle = "#718579";
+        ctx.strokeStyle = "#6d93a6";
         ctx.strokeRect(x, rowY, 700, zoneHeight);
-        ctx.fillStyle = "#b7cabf";
+        ctx.fillStyle = "#afd3e2";
         ctx.font = "20px sans-serif";
         ctx.fillText(
           `${role === "CHOIR" ? "콰이어" : "싱어"} · ${side === "LEFT" ? "왼쪽" : "오른쪽"}`,
@@ -111,7 +111,7 @@ export async function exportStagePNG(
       });
       rowY += 85 + layouts[index][ri] * 80;
     });
-    ctx.fillStyle = "#b7cabf";
+    ctx.fillStyle = "#afd3e2";
     ctx.font = "20px sans-serif";
     ctx.fillText("인도자", width / 2, rowY + 22);
     ctx.fillStyle = "#fff";

@@ -18,7 +18,7 @@ function printBody(retreatName: string, entries: LeaderCueEntry[]): string {
       body { font-size: 10.5pt; }
       .leader-cue-title { font-size: 20pt; }
       .leader-cue-retreat { margin: 3px 0 20px; color: #475569; }
-      h2 { break-after: avoid; color: #065f46; font-size: 12pt; }
+      h2 { break-after: avoid; color: #146c94; font-size: 12pt; }
       table { table-layout: fixed; font-size: 10pt; }
       th, td { border-color: #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
       thead { display: table-header-group; }

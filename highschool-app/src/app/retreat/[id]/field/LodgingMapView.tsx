@@ -210,7 +210,7 @@ export default function LodgingMapView({ retreatId, rooms, groups, students, par
                 <div
                   role="img"
                   aria-label={`${building.label} ${page.floorLabel} 간이 배치도`}
-                  className="relative w-full overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100"
+                  className="relative w-full overflow-hidden bg-slate-100"
                   style={{ height: `${page.schematicHeight ?? 360}px` }}
                 >
                   <div className="absolute left-1/2 top-1/2 h-[72%] w-px -translate-x-1/2 -translate-y-1/2 bg-slate-200" aria-hidden="true" />

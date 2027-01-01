@@ -19,7 +19,7 @@ const CARD_W = 224;
 // 스티키 노트 색상 팔레트 (Padlet 느낌의 파스텔톤)
 const NOTE_COLORS: Record<string, { bg: string; border: string; accent: string }> = {
   yellow: { bg: "#fefce8", border: "#fde047", accent: "#facc15" },
-  blue:   { bg: "#eff6ff", border: "#93c5fd", accent: "#60a5fa" },
+  blue:   { bg: "#e4f6fb", border: "#62c6e4", accent: "#19a7ce" },
   green:  { bg: "#f0fdf4", border: "#86efac", accent: "#4ade80" },
   pink:   { bg: "#fdf2f8", border: "#f9a8d4", accent: "#f472b6" },
   purple: { bg: "#faf5ff", border: "#d8b4fe", accent: "#c084fc" },
@@ -270,8 +270,8 @@ export default function BrainstormPanel({ authorName }: Props) {
             width: CANVAS_W,
             height: CANVAS_H,
             background:
-              "radial-gradient(circle at 1px 1px, rgba(99,102,241,0.16) 1.2px, transparent 0) 0 0/26px 26px, " +
-              "linear-gradient(135deg, #eef2ff 0%, #e0f2fe 45%, #fdf4ff 100%)",
+              "radial-gradient(circle at 1px 1px, rgba(20,108,148,0.16) 1.2px, transparent 0) 0 0/26px 26px, " +
+              "linear-gradient(135deg, #e9f3f8 0%, #d9ecf4 45%, #f6f1f1 100%)",
           }}
         >
           {loading && (

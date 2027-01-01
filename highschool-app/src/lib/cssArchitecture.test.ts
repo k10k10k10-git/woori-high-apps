@@ -93,3 +93,71 @@ describe("색 계약", () => {
     }
   });
 });
+
+// ════════════════════════════════════════════════════════════
+// 브랜드 색·아이콘 계약 (2027-01-01 로고의 파랑으로 교체)
+//
+// 초록 강조색을 쓰던 화면이 한 곳만 남아도 두 브랜드가 섞여 보인다. 코드에 적힌 색값의
+// 색상각을 재서 초록 계열을 막고, 뜻이 초록인 곳만 이유와 함께 예외로 둔다.
+// ════════════════════════════════════════════════════════════
+const GREEN_ALLOWED: Record<string, string[]> = {
+  "src/app/program-preparation.css": ["#34d399"], // 연합팀 이름이 '초록팀'
+  "src/features/retreatApplication/forms.ts": ["#006451"], // 저장된 옛 기본값을 알아보는 값
+  "src/app/BrainstormPanel.tsx": ["#f0fdf4", "#4ade80", "#86efac"], // 사용자가 고르는 초록 메모지
+};
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(resolve(process.cwd(), dir), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.(css|tsx?|html|svg)$/.test(entry.name) && !entry.name.includes(".test.") ? [path] : [];
+  });
+}
+
+function isGreen([r, g, b]: number[]): boolean {
+  const max = Math.max(r, g, b), spread = max - Math.min(r, g, b);
+  if (spread < 5 || max !== g) return false;
+  const hue = 60 * ((b - r) / spread + 2);
+  return hue >= 75 && hue <= 175;
+}
+
+function greenColors(text: string): string[] {
+  const hex = [...text.matchAll(/#([0-9a-f]{6})\b/gi)]
+    .map((match) => [match[0].toLowerCase(), [0, 2, 4].map((at) => parseInt(match[1].slice(at, at + 2), 16))] as const);
+  const rgb = [...text.matchAll(/rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/g)]
+    .map((match) => [match[0], match.slice(1, 4).map(Number)] as const);
+  return [...hex, ...rgb].filter(([, color]) => isGreen(color)).map(([raw]) => raw);
+}
+
+describe("브랜드 색·아이콘 계약", () => {
+  it("초록을 실제로 가려낸다", () => {
+    expect(greenColors("#077451 rgba(8, 122, 87, 0.2)")).toHaveLength(2);
+    expect(greenColors("#146c94 #19a7ce #afd3e2 #f6f1f1 #825710")).toEqual([]);
+  });
+
+  it("옛 초록 강조색이 남은 화면이 없다", () => {
+    const files = [...sourceFiles("src"), ...sourceFiles("public")];
+    expect(files.length).toBeGreaterThan(200);
+    const left = files.flatMap((file) => greenColors(read(file))
+      .filter((color) => !GREEN_ALLOWED[file]?.includes(color)).map((color) => `${file} ${color}`));
+    expect(left).toEqual([]);
+  });
+
+  it("화면에 쓰인 Tailwind 색 이름은 모두 palette.css가 정한 값이다", () => {
+    const palette = read("src/app/palette.css");
+    const names = new Set(sourceFiles("src").filter((file) => /\.tsx?$/.test(file)).flatMap((file) =>
+      [...read(file).matchAll(/\b(?:bg|text|border|ring|from|to|via|fill|stroke|divide|outline|accent|decoration)-([a-z]+)-\d{2,3}\b/g)]
+        .map((match) => match[1])));
+    expect(names.size).toBeGreaterThan(5);
+    expect([...names].filter((name) => !palette.includes(`--color-${name}-500:`))).toEqual([]);
+  });
+
+  it("로고와 홈 화면 아이콘 파일이 있다", async () => {
+    const { default: manifest } = await import("@/app/manifest");
+    const icons = (manifest().icons ?? []).map((icon) => `public${icon.src}`);
+    expect(icons.length).toBeGreaterThanOrEqual(3);
+    for (const file of [...icons, "public/brand/woori-high-mark.svg", "src/app/icon.svg", "src/app/apple-icon.png", "src/app/favicon.ico"]) {
+      expect(statSync(resolve(process.cwd(), file)).size, file).toBeGreaterThan(200);
+    }
+  });
+});

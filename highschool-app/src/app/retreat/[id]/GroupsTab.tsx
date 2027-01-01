@@ -412,10 +412,10 @@ export default function GroupsTab({ retreat }: Props) {
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { padding: 0; font-size: 10px; background: #fff; }
       .dept-page { width: 100%; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
-      .doc-head { height: 30px; flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1.5px solid #0f172a; margin-bottom: 3px; }
+      .doc-head { height: 30px; flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1.5px solid #146c94; margin-bottom: 3px; }
       h1 { font-size: 14px; line-height: 1.15; font-weight: 800; margin: 0 0 1px; color: #0f172a; }
       .doc-sub { font-size: 8px; color: #64748b; margin: 0; }
-      .doc-bu { font-size: 11px; font-weight: 800; color: #fff; background: #0f172a; border-radius: 3px; padding: 3px 8px; }
+      .doc-bu { font-size: 11px; font-weight: 800; color: #fff; background: #146c94; border-radius: 3px; padding: 3px 8px; }
 
       /* 한 페이지 = 한 부서. 각 조를 좁은 세로 열로 만들어 좌→우로 이어 붙인다. */
       .pg {
@@ -428,10 +428,10 @@ export default function GroupsTab({ retreat }: Props) {
       .pb { page-break-after: always; break-after: page; }
 
       .gc { min-width: 0; border: 1px solid #94a3b8; border-radius: 2px; break-inside: avoid; overflow: hidden; }
-      .gc-head { min-height: 24px; background: #0f172a; color: #fff; padding: 2px 3px; display: flex; align-items: center; justify-content: space-between; gap: 2px; }
+      .gc-head { min-height: 24px; background: #146c94; color: #fff; padding: 2px 3px; display: flex; align-items: center; justify-content: space-between; gap: 2px; }
       .gc-name { font-size: 12px; line-height: 1; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; }
       .gc-bu   { display: none; }
-      .gc-gbs  { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 6.5px; color: #bfdbfe; }
+      .gc-gbs  { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 6.5px; color: #d9ecf4; }
 
       /* 테이블 */
       table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; }
@@ -450,8 +450,8 @@ export default function GroupsTab({ retreat }: Props) {
       tr.cls-div td { border-top: 2px solid #64748b !important; }
 
       /* 행 색상 */
-      .r-teacher td { background: #e0f2fe; }
-      .r-teacher .t-name { color: #0369a1; font-weight: 700; }
+      .r-teacher td { background: #afd3e2; }
+      .r-teacher .t-name { color: #0b3a50; font-weight: 700; }
       .teacher-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-width: 0; height: 18px; }
       .teacher-name { display: block; width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 8px; line-height: 1; }
       .teacher-status { display: block; flex: 0 0 auto; border-radius: 2px; padding: 0 2px; font-size: 5.5px; line-height: 1; font-weight: 800; white-space: nowrap; }
@@ -459,12 +459,12 @@ export default function GroupsTab({ retreat }: Props) {
       .teacher-status-absent { background: #fee2e2; color: #dc2626; }
       .r-leader td  { background: #fef9c3; }
       .r-leader .t-name  { color: #92400e; font-weight: 700; }
-      .r-staff td   { background: #dcfce7; }
-      .r-staff .t-name   { color: #166534; font-weight: 700; }
+      .r-staff td   { background: #e5edf1; }
+      .r-staff .t-name   { color: #2d424d; font-weight: 700; }
       .r-iguard-staff td { background: #f3e8ff; }
       .r-iguard-staff .t-name { color: #7e22ce; font-weight: 700; }
-      .r-male td    { background: #dbeafe; }
-      .r-male .t-name    { color: #1d4ed8; }
+      .r-male td    { background: #e4f6fb; }
+      .r-male .t-name    { color: #0a6480; }
       .r-female td  { background: #fce7f3; }
       .r-female .t-name  { color: #be185d; }
       .r-red td     { background: #fecaca; }

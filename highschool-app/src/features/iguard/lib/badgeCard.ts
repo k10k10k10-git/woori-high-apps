@@ -308,17 +308,17 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
 
   return `<style>
     .badge-page { color:#17202b; font-size:11pt; line-height:1.45; overflow-wrap:anywhere; }
-    .badge-page header { display:grid; grid-template-columns:minmax(0, 1fr) minmax(24mm, 32%); align-items:end; gap:4mm; padding-bottom:3mm; margin-bottom:5mm; border-bottom:2px solid #065f46; break-after:avoid; }
+    .badge-page header { display:grid; grid-template-columns:minmax(0, 1fr) minmax(24mm, 32%); align-items:end; gap:4mm; padding-bottom:3mm; margin-bottom:5mm; border-bottom:2px solid #146c94; break-after:avoid; }
     .badge-page header small { color:#475569; font-size:10pt; }
     .badge-page header strong { font-size:15pt; text-align:right; }
     .badge-page h1 { margin:1mm 0 0; font-size:20pt; line-height:1.25; }
-    .badge-page h2 { margin:4mm 0 2mm; padding:0; border:0; color:#065f46; font-size:12pt; break-after:avoid; }
+    .badge-page h2 { margin:4mm 0 2mm; padding:0; border:0; color:#146c94; font-size:12pt; break-after:avoid; }
     .badge-page table { table-layout:fixed; margin:0 0 4mm; font-size:inherit; }
-    .badge-page th, .badge-page td { border:1px solid #d3ddd7; padding:2mm 3mm; text-align:left; vertical-align:top; }
+    .badge-page th, .badge-page td { border:1px solid #d6e1e7; padding:2mm 3mm; text-align:left; vertical-align:top; }
     .badge-page thead { display:table-header-group; }
-    .badge-page thead th { background:#edf5f0; color:#244737; }
+    .badge-page thead th { background:#e9f3f8; color:#0b3a50; }
     .badge-page tbody th { background:#fff; }
-    .badge-page tbody tr:nth-child(even) > * { background:#f7f9f8; }
+    .badge-page tbody tr:nth-child(even) > * { background:#f6f9fb; }
     .badge-page tr, .badge-gbs-item { break-inside:avoid; }
     .badge-bus col:nth-child(-n+2) { width:25%; }
     .badge-route-page { display:flow-root; }
@@ -330,8 +330,8 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     .badge-route thead th { font-size:10pt; }
     .badge-route col:first-child { width:21%; }
     .badge-gbs-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(65mm, 100%), 1fr)); gap:4mm; }
-    .badge-gbs-item { display:grid; grid-template-columns:13mm minmax(0, 1fr); gap:2mm; padding:1.6mm 2mm; border-bottom:1px solid #d3ddd7; }
-    .badge-gbs-item strong, .badge-assignment { color:#065f46; }
+    .badge-gbs-item { display:grid; grid-template-columns:13mm minmax(0, 1fr); gap:2mm; padding:1.6mm 2mm; border-bottom:1px solid #d6e1e7; }
+    .badge-gbs-item strong, .badge-assignment { color:#146c94; }
     .badge-empty { color:#475569; margin:0 0 4mm; }
     .badge-timeline col:first-child { width:20%; }
     .badge-timeline col:nth-child(2) { width:30%; }

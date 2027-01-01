@@ -204,7 +204,7 @@ export default function GlobalPortalHeader() {
         <header className="portal-preview-toolbar" aria-label="모바일 미리보기 제어">
           <div className="portal-preview-toolbar__inner">
             <Link href="/" className="portal-preview-toolbar__brand" aria-label="분당우리교회 서현고등부 홈으로">
-              <span className="portal-brand-mark">W</span>
+              <span className="portal-brand-mark" aria-hidden="true" />
               <span>모바일 화면 미리보기</span>
             </Link>
             <div className="portal-preview-toolbar__controls">
@@ -231,7 +231,7 @@ export default function GlobalPortalHeader() {
       <header className="global-portal-header">
         <div className="global-portal-inner">
           <Link href="/" className="portal-brand group" aria-label="분당우리교회 서현고등부 홈으로">
-            <span className="portal-brand-mark">W</span>
+            <span className="portal-brand-mark" aria-hidden="true" />
             <span className="portal-brand-name hidden sm:inline">서현고등부<span className={styles.brandSubtitle}>우리의 사역을 한곳에서</span></span>
           </Link>
 

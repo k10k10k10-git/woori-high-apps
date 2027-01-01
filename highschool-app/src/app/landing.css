@@ -7,7 +7,6 @@
 .landing-header { position: sticky; z-index: 40; top: 0; border-bottom: 1px solid var(--color-border); background: var(--color-surface); }
 .landing-header-inner { display: flex; width: min(calc(100% - var(--page-gutter) * 2), 1200px); min-height: 64px; margin-inline: auto; align-items: center; gap: 24px; }
 .landing-brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-.landing-brand-mark { display: grid; width: 32px; height: 32px; place-items: center; border-radius: var(--role-radius-control); background: var(--color-primary); color: var(--color-primary-contrast); font-weight: var(--role-strong); }
 .landing-brand strong, .landing-brand small { display: block; }
 .landing-brand strong { font-size: var(--role-sub); font-weight: var(--role-strong); }
 .landing-brand small { color: var(--color-text-muted); font-size: var(--role-meta); }

@@ -104,7 +104,7 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
   fireEvent.change(create.getByRole("textbox", { name: "제목" }), { target: { value: "Do you love me?" } });
   const accent = create.getByRole("textbox", { name: "강조 문구" });
   const accentColor = create.getByLabelText("강조 색상");
-  expect(accentColor).toHaveValue("#006451");
+  expect(accentColor).toHaveValue("#146c94");
   fireEvent.change(accent, { target: { value: "different words" } });
   fireEvent.submit(form);
   expect(mock.update).not.toHaveBeenCalled();
@@ -221,7 +221,7 @@ it("기존 내용을 채워 수정하고 공유 링크와 접수 상태를 유�
   fireEvent.change(retreatName, { target: { value: "2027 겨울수련회" } });
   fireEvent.change(within(edit).getByRole("textbox", { name: "강조 문구" }), { target: { value: "제목" } });
   const color = within(edit).getByLabelText("강조 색상");
-  expect(color).toHaveValue("#006451");
+  expect(color).toHaveValue("#146c94");
   fireEvent.change(color, { target: { value: "#9e3567" } });
   fireEvent.submit(edit);
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("신청서 내용을 수정했습니다"));

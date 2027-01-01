@@ -2,7 +2,9 @@ import { readApplicationDates } from "./dates";
 
 export const retreatNameField = { key: "retreatName", label: "수련회 이름", max: 100 } as const;
 export const titleAccentField = { key: "titleAccent", label: "강조 문구", max: 100 } as const;
-export const defaultTitleAccentColor = "#006451";
+export const defaultTitleAccentColor = "#146c94";
+/** 2027-01-01 이전 기본색. 직접 고른 색이 아니라 저장할 때 함께 들어간 값이라 새 기본색으로 읽는다. */
+const formerDefaultAccentColor = "#006451";
 
 function linearChannel(channel: number) {
   const value = channel / 255;
@@ -13,7 +15,7 @@ function linearChannel(channel: number) {
 const accentLuminanceLimit = (linearChannel(231) + 0.05) / 4.5 - 0.05;
 
 export function applicationAccent(color?: string) {
-  if (!color || color === defaultTitleAccentColor) return undefined;
+  if (!color || color === defaultTitleAccentColor || color === formerDefaultAccentColor) return undefined;
   const weights = [0.2126, 0.7152, 0.0722];
   let channels = [1, 3, 5].map(index => Number.parseInt(color.slice(index, index + 2), 16));
   const luminance = () => channels.reduce((total, channel, i) => total + weights[i] * linearChannel(channel), 0);
@@ -86,7 +88,8 @@ export function readTitleAccent(value: unknown, title: string): string | null {
 
 function readTitleAccentColor(value: unknown): string {
   const color = (value as { titleAccentColor?: unknown } | null)?.titleAccentColor;
-  return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : defaultTitleAccentColor;
+  const picked = typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : defaultTitleAccentColor;
+  return picked === formerDefaultAccentColor ? defaultTitleAccentColor : picked;
 }
 
 export function readFormDetails(value: unknown): RetreatFormDetails | null {

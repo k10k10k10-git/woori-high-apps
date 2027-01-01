@@ -243,7 +243,7 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
           </div>
         </div>
         <div className="mb-2 flex flex-wrap gap-x-3 gap-y-0 text-[length:var(--role-meta)] text-slate-400">
-          <span>초록 = 현재 조</span>
+          <span>진한 테두리 = 현재 조</span>
           <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-sky-500" />파란 점 = 배정됨</span>
           <span className="inline-flex items-center gap-1"><i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-slate-300" />회색 점 = 미배정</span>
           <span><strong className="text-slate-500">볼드</strong> = 선발대</span>
@@ -268,7 +268,7 @@ export default function GroupStaffView({ retreatId, groups, staff, students, adm
                         type="button"
                         onClick={() => toggleStaffOnActive(s.id)}
                         className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[length:var(--role-meta)] font-medium transition-colors ${
-                          inActive ? "border-emerald-400 bg-emerald-100 ring-1 ring-emerald-300"
+                          inActive ? "border-[var(--color-primary)] bg-emerald-100 ring-1 ring-[var(--color-primary)]"
                           : assigned ? "border-sky-300 bg-sky-50 hover:bg-sky-100"
                           : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50"
                         }`}
