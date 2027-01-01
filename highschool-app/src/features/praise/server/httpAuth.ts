@@ -12,7 +12,7 @@ function record(value: unknown): Record<string, unknown> | undefined {
 }
 
 /** 클라이언트 역할·UID를 받지 않고 인증 서버가 확인한 Supabase 접근 토큰과 현재 역할 원장을 사용한다. */
-export async function authenticatePraiseRequest(request: Request): Promise<PraiseActor> {
+async function readAccountLedger(request: Request) {
   const authorization = request.headers.get("authorization");
   if (!authorization || authorization.length > 16384 || !/^Bearer [^\s,]+$/i.test(authorization)) throw unauthorized();
   const { auth, database } = getPraiseAdmin();
@@ -36,6 +36,20 @@ export async function authenticatePraiseRequest(request: Request): Promise<Prais
     throw praiseUnavailable("roles_unavailable");
   }
   const [admin, retreatAdmin, iguardMember, iguardRole] = values;
+  return { uid, account, admin, retreatAdmin, iguardMember, iguardRole };
+}
+
+/**
+ * database.rules.json `retreats/.read` 와 같은 판정: admins 가 true 이거나 retreatAdmins·iguardMembers 에 기록이 있다.
+ * 규칙은 역할 값을 보지 않으므로 해석한 역할(hasAnyMinistryRole)로 바꾸면 "권한 없음" 기록 계정이 달라진다.
+ */
+export async function canRequestReadRetreats(request: Request): Promise<boolean> {
+  const { admin, retreatAdmin, iguardMember } = await readAccountLedger(request);
+  return admin === true || (retreatAdmin ?? null) !== null || (iguardMember ?? null) !== null;
+}
+
+export async function authenticatePraiseRequest(request: Request): Promise<PraiseActor> {
+  const { uid, account, admin, retreatAdmin, iguardMember, iguardRole } = await readAccountLedger(request);
   const roleSource = record(retreatAdmin) ?? record(iguardMember);
   const roles = resolveMinistryRoles({
     isMainAdmin: admin === true,

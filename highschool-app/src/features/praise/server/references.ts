@@ -20,14 +20,18 @@ async function read(path: string) {
     throw praiseUnavailable("reference_unavailable");
   }
 }
-async function shallow(path: string): Promise<string[]> {
+function assertKey(key: string): string {
+  if (!key || /[.#$\[\]/\u0000-\u001f\u007f]/.test(key)) throw new Error();
+  return key;
+}
+async function shallow(path: string, checkId = assertPraiseId): Promise<string[]> {
   try {
     const value = await getPraiseAdmin().database.shallow(path);
     if (value === null) return [];
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
     return Object.entries(record(value)).map(([key, exists]) => {
       if (exists !== true) throw new Error();
-      return assertPraiseId(key);
+      return checkId(key);
     });
   } catch {
     throw praiseUnavailable("reference_unavailable");
@@ -37,6 +41,11 @@ async function shallow(path: string): Promise<string[]> {
 /** 목록 탐색용 ID만 읽는다. 학기 원장 전체 get()으로 대체하지 않는다. */
 export function listSemesterIds(): Promise<string[]> {
   return shallow(semesterPaths.semesters());
+}
+
+/** 수련회 목록 탐색용 ID. 찬양팀 기록 번호 형식이 아닌 옛 키도 지금처럼 보이도록 DB 키 규칙만 검사한다. */
+export function listRetreatIds(): Promise<string[]> {
+  return shallow(paths.retreats(), assertKey);
 }
 
 /** 운영 책임자용 계정 선택에 승인된 이름·등록 이메일을 제공한다. 토큰·원래 역할 원장은 반환하지 않는다. */
