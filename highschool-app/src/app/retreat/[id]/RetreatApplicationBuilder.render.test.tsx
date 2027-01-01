@@ -150,8 +150,18 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
   }) }));
   const teacherPanel = within(screen.getByRole("tabpanel", { name: "교사 응답" }));
   expect(teacherPanel.getByText("예시교사")).toBeVisible();
-  expect(teacherPanel.getByRole("columnheader", { name: "출발지" })).toBeVisible();
-  expect(teacherPanel.getByRole("cell", { name: "예시역" })).toBeVisible();
+  // 접은 줄은 한 줄로 잇고, 더보기를 눌러야 항목별로 보인다.
+  expect(teacherPanel.getByRole("cell", { name: "카풀 필요 · 예시역 · 보험 미동의" })).toBeInTheDocument();
+  expect(teacherPanel.queryByText("출발지")).not.toBeInTheDocument();
+  const more = teacherPanel.getByRole("button", { name: "카풀교사 응답 더보기" });
+  expect(more).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(more);
+  expect(teacherPanel.getByText("출발지").nextElementSibling).toHaveTextContent("예시역");
+  expect(teacherPanel.getByText("여행자보험 개인정보 동의").nextElementSibling).toHaveTextContent("미동의");
+  expect(teacherPanel.queryByText("출발 시간")).not.toBeInTheDocument();
+  expect(teacherPanel.getByRole("button", { name: "예시교사 응답 더보기" })).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(teacherPanel.getByRole("button", { name: "카풀교사 응답 접기" }));
+  expect(teacherPanel.queryByText("출발지")).not.toBeInTheDocument();
   expect(teacherPanel.getByRole("region", { name: "교사 참석 응답 표" })).toHaveClass("overflow-auto", "overscroll-contain");
   fireEvent.click(studentTab);
   expect(screen.queryByText("예시교사")).not.toBeInTheDocument();

@@ -74,9 +74,11 @@ it("교사 응답표에서는 번호를 제출한 행의 단건 조회만 제공
     .mockResolvedValueOnce(Response.json({ allowed: true }))
     .mockResolvedValueOnce(Response.json({ number: "000000-0000001" }));
   render(<RetreatTeacherAttendanceResponses retreatId={form.retreatId} formId={form.formId} />);
-  await screen.findByRole("button", { name: "번호 보기" });
-  const teacher = within(screen.getByRole("row", { name: /가상교사/ }));
-  expect(within(screen.getByRole("row", { name: /기존교사/ })).queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "번호 보기" })).not.toBeInTheDocument();
+  for (const name of ["기존교사", "가상교사"]) fireEvent.click(screen.getByRole("button", { name: `${name} 응답 더보기` }));
+  const number = await screen.findByRole("button", { name: "번호 보기" });
+  const teacher = within(number.closest("tr")!);
+  expect(teacher.getByText("가상교사")).toBeVisible();
   expect(screen.queryByRole("button", { name: "보험사 제출 파일 받기" })).not.toBeInTheDocument();
   fireEvent.click(teacher.getByRole("button", { name: "번호 보기" }));
   expect(await teacher.findByText("000000-0000001")).toBeVisible();
