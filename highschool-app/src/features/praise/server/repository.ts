@@ -99,6 +99,30 @@ export async function readWorkspace(id: string): Promise<PraiseState | null> {
   return workspace(value, id);
 }
 
+async function readSections<K extends string>(sections: Record<K, string>): Promise<Record<K, unknown>> {
+  const { database } = getPraiseAdmin();
+  try {
+    return Object.fromEntries(await Promise.all(Object.entries<string>(sections).map(async ([name, path]) => [name, await database.get(path)]))) as Record<K, unknown>;
+  } catch { throw praiseUnavailable("workspace_read_unavailable"); }
+}
+/**
+ * 첫 화면용 조회. 지난 등단표·감사·작업 영수증까지 든 원장 전체 대신 명단·회차·조·권한만 읽는다.
+ * 나머지 항목과 정책은 비어 있으므로 화면 조회에만 쓰고, 저장·등단 계산의 기준으로 쓰지 않는다.
+ */
+export async function readWorkspaceCore(id: string): Promise<PraiseState | null> {
+  const path = (name: Parameters<typeof praisePaths.section>[1]) => praisePaths.section(id, name);
+  const raw = await readSections({ schemaVersion: path("schemaVersion"), meta: path("meta"), people: path("people"), meetings: path("meetings"), groupVersions: path("groupVersions"), access: path("access") });
+  return raw.meta === null || raw.meta === undefined ? null : workspace({ ...raw, policy: {} }, id);
+}
+/** 첫 화면에 보일 한 회차의 출결·참석·안내만 더한다. */
+export async function readWorkspaceMeeting(state: PraiseState, meetingId: string): Promise<PraiseState> {
+  const id = state.meta.id, path = (name: Parameters<typeof praisePaths.meetingSection>[1]) => praisePaths.meetingSection(id, name, meetingId);
+  const raw = await readSections({ attendance: path("attendance"), availability: path("availability"), guides: path("guides") });
+  const rows = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== null && value !== undefined).map(([name, value]) => [name, { [meetingId]: value }]));
+  const { attendance, availability, guides } = workspace({ schemaVersion: 1, meta: state.meta, policy: {}, ...rows }, id)!;
+  return { ...state, attendance, availability, guides };
+}
+
 /** 업무·감사·operationId를 한 workspace 트랜잭션으로 저장한다. updater는 재시도 가능 순수 함수다. */
 export async function transactWorkspace(id: string, updater: (current: PraiseState | null) => PraiseState | undefined): Promise<PraiseState | null> {
   const path = praisePaths.workspace(id);

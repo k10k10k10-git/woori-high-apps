@@ -271,6 +271,8 @@ export interface PraiseView {
   audit: PraiseAuditEvent[];
   imports: PraiseImportBatch[];
   inputRevisions: Record<string, string>;
+  /** 첫 화면용 응답: 등단표·활동 기록·입력 기준값(stages·audit·inputRevisions)을 아직 읽지 않았다. 빈 값을 "없음"으로 보여 주지 않는다. */
+  partial?: true;
 }
 export type PraisePersonInput = Omit<PraisePerson, keyof PraiseStamp>;
 export type PraiseMeetingInput = Omit<PraiseMeeting, keyof PraiseStamp>;
