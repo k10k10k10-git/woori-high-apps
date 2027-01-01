@@ -11,6 +11,14 @@ export const teacherTravelOptions = ["자차 이용", "카풀 필요"] as const;
 export const partialScheduleLimit = 160;
 export const teacherPartialAttendanceRequired = "부분 참석 날짜, 출발 시간, 이동 수단, 출발지를 모두 입력해 주세요.";
 
+export const maxCarpoolSeats = 99;
+export const teacherCarpoolChoiceRequired = "카풀 운영 가능 여부를 선택해 주세요.";
+export const teacherCarpoolSeatsRequired = "탑승 가능 인원을 1명 이상 입력해 주세요.";
+
+export function isCarpoolSeatCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= maxCarpoolSeats;
+}
+
 const partialAttendanceFields = ["partialDate", "departureTime", "travel", "departurePlace"] as const;
 
 export function hasTeacherPartialAttendance(answers: Partial<Record<typeof partialAttendanceFields[number], string>>) {
@@ -31,7 +39,22 @@ function attendanceText(value: unknown) {
     || /\d{6}[\s‐‑–—-]*\d{7}/.test(text.normalize("NFKC")) ? null : text;
 }
 
-export function readTeacherAttendanceAnswers(value: unknown) {
+type TeacherAttendanceAnswers = {
+  name: string;
+  status: typeof teacherAttendanceStatuses[number];
+  bu?: typeof teacherAttendanceDepartments[number];
+  partialSchedule?: string;
+  partialDate?: string;
+  departureTime?: string;
+  travel?: "" | typeof teacherTravelOptions[number];
+  departurePlace?: string;
+  carpoolAvailable?: boolean;
+  carpoolSeats?: number;
+  childrenCount?: string;
+  insuranceConsent?: boolean;
+};
+
+export function readTeacherAttendanceAnswers(value: unknown): TeacherAttendanceAnswers | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const fields = value as Record<string, unknown>;
   const name = typeof fields.name === "string" ? fields.name.trim() : "";
@@ -45,7 +68,7 @@ export function readTeacherAttendanceAnswers(value: unknown) {
       ? { name, bu, status, partialSchedule } : null;
   }
 
-  const { insuranceConsent, partialDate } = fields;
+  const { insuranceConsent, partialDate, carpoolAvailable, carpoolSeats } = fields;
   const departureTime = attendanceText(fields.departureTime);
   const departurePlace = attendanceText(fields.departurePlace);
   const travel = fields.travel === "" ? "" : teacherTravelOptions.find(option => option === fields.travel);
@@ -55,8 +78,12 @@ export function readTeacherAttendanceAnswers(value: unknown) {
     || (partialDate && readApplicationDates(partialDate)?.[0] !== partialDate)
     || (status !== "부분참" && (partialDate || departureTime || travel || departurePlace))
     || (departurePlace && !travel)) return null;
+  if ((carpoolAvailable !== undefined && (typeof carpoolAvailable !== "boolean" || status !== "부분참" || travel !== "자차 이용"))
+    || (carpoolSeats !== undefined && (carpoolAvailable !== true || !isCarpoolSeatCount(carpoolSeats)))) return null;
   return {
     name, status, partialDate, departureTime, travel, departurePlace,
+    ...(typeof carpoolAvailable === "boolean" ? { carpoolAvailable } : {}),
+    ...(isCarpoolSeatCount(carpoolSeats) ? { carpoolSeats } : {}),
     childrenCount: children[1] ? String(Number(children[1])) : "", insuranceConsent,
   };
 }
@@ -69,7 +96,7 @@ export function readTeacherAttendanceResponses(value: unknown) {
     return isApplicationId(id) && answers && typeof submittedAt === "number" && Number.isFinite(new Date(submittedAt).getTime())
       ? [{
         id, ...answers, submittedAt,
-        insuranceSealed: "insuranceConsent" in answers && answers.insuranceConsent
+        insuranceSealed: answers.insuranceConsent === true
           && Number.isFinite(row.encryptedInsurance?.consentedAt) && !!readInsuranceCiphertext(row.encryptedInsurance),
       }] : [];
   }).sort((a, b) => b.submittedAt - a.submittedAt || a.id.localeCompare(b.id));

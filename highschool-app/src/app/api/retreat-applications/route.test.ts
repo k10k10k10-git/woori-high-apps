@@ -68,7 +68,7 @@ describe("교사 참석확인 응답", () => {
   const teacherPath = `${teacherAttendanceResponsesPath("sample", formId)}/${id}`;
   const teacherAnswers = {
     name: " 예시교사 ", status: "부분참", partialDate: "2027-01-30", departureTime: " 토요일 오전 ",
-    travel: "자차 이용", departurePlace: "예시역", childrenCount: "02명", insuranceConsent: false,
+    travel: "자차 이용", departurePlace: "예시역", childrenCount: "02명", insuranceConsent: false, carpoolAvailable: false,
   };
   const teacherForm = { ...commonForm, dates: "2027-01-29~2027-01-31", paymentSchedule: "이전 입금 안내" };
 
@@ -93,8 +93,9 @@ describe("교사 참석확인 응답", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(["자차 이용", "카풀 필요"])("기존 양식에서 %s 출발지를 저장하고 동일한 제출의 재시도는 성공한다", async travel => {
-    const answers = { ...teacherAnswers, travel };
+  it.each(["자차 이용", "카풀 필요"])("%s 출발지를 저장하고 동일한 제출의 재시도는 성공한다", async travel => {
+    const { carpoolAvailable, ...details } = teacherAnswers;
+    const answers = { ...details, travel, ...(travel === "자차 이용" ? { carpoolAvailable } : {}) };
     expect((await submitTeacher(answers)).status).toBe(201);
     const saved = storage.get(teacherPath);
     expect(saved).toEqual({
@@ -123,6 +124,33 @@ describe("교사 참석확인 응답", () => {
     const draft = { ...teacherAnswers, ...(field === "travel" ? { departurePlace: "" } : {}), [field]: "" };
     expect((await submitTeacher(draft)).status).toBe(400);
     expect(storage.has(teacherPath)).toBe(false);
+  });
+
+  it("자차 응답은 카풀 운영 여부와 가능 인원을 검증하고 이전 응답의 재시도는 받는다", async () => {
+    const old = { ...teacherAnswers, carpoolAvailable: undefined };
+    const withoutChoice = await submitTeacher(old);
+    expect(withoutChoice.status).toBe(400);
+    expect(await withoutChoice.json()).toMatchObject({ error: "카풀 운영 가능 여부를 선택해 주세요." });
+    const withoutSeats = await submitTeacher({ ...teacherAnswers, carpoolAvailable: true });
+    expect(withoutSeats.status).toBe(400);
+    expect(await withoutSeats.json()).toMatchObject({ error: "탑승 가능 인원을 1명 이상 입력해 주세요." });
+    for (const carpoolSeats of [0, -1, 1.5, 100, "3"]) {
+      expect((await submitTeacher({ ...teacherAnswers, carpoolAvailable: true, carpoolSeats })).status).toBe(400);
+    }
+    expect((await submitTeacher({ ...teacherAnswers, travel: "카풀 필요", carpoolAvailable: true, carpoolSeats: 3 })).status).toBe(400);
+    expect((await submitTeacher({ ...teacherAnswers, carpoolSeats: 3 })).status).toBe(400);
+    expect(storage.has(teacherPath)).toBe(false);
+
+    storage.set(teacherPath, { ...old, submittedAt: Date.now() });
+    expect((await submitTeacher(old)).status).toBe(200);
+    expect(readTeacherAttendanceResponses({ [id]: storage.get(teacherPath) })).toHaveLength(1);
+    storage.delete(teacherPath);
+
+    const offered = { ...teacherAnswers, carpoolAvailable: true, carpoolSeats: 3 };
+    expect((await submitTeacher(offered)).status).toBe(201);
+    expect((await submitTeacher(offered)).status).toBe(200);
+    expect(readTeacherAttendanceResponses({ [id]: storage.get(teacherPath) })[0])
+      .toMatchObject({ carpoolAvailable: true, carpoolSeats: 3 });
   });
 
   it("신청서가 없거나 마감·삭제되면 접수를 막고 기존 교사 응답은 보존한다", async () => {

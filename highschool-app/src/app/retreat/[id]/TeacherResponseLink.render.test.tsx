@@ -41,7 +41,9 @@ it("선택한 시트의 교사를 식별하고 카풀 탭에서 같은 시트의
   expect(db.responses).toHaveBeenCalledWith("retreat-fixture", sheetId, expect.any(Function), expect.any(Function));
   act(() => db.responses.mock.calls[0][2]([
     { id: "a", name: "예시 교사", status: "부분참", travel: "카풀 필요", departurePlace: "예시역" },
-    { id: "b", name: "동명교사", status: "부분참", travel: "자차 이용" },
+    { id: "b", name: "동명교사", status: "부분참", travel: "자차 이용", carpoolAvailable: true, carpoolSeats: 3,
+      partialDate: "2027-01-30", departureTime: "오전 10시", departurePlace: "예시교회" },
+    { id: "no-offer", name: "미운행교사", status: "부분참", travel: "자차 이용", carpoolAvailable: false },
     { id: "c", name: "동명교사", bu: "2부", status: "부분참", partialSchedule: "예시 일정" },
     { id: "d", name: "전체교사", status: "전참" },
   ]));
@@ -49,16 +51,22 @@ it("선택한 시트의 교사를 식별하고 카풀 탭에서 같은 시트의
   expect(await attendance.findByText("1부 2학년 1반")).toBeVisible();
   expect(attendance.getByText("동명이인 확인 필요")).toBeVisible();
   expect(attendance.getByText("2부 3학년 3반")).toBeVisible();
-  expect(attendance.getByText("명단에 없음")).toBeVisible();
+  expect(attendance.getAllByText("명단에 없음")).toHaveLength(2);
 
   rerender(<TeacherResponseLink {...props} carpool />);
   const travel = within(screen.getByRole("region", { name: "연결된 교사 이동 응답" }));
   expect(travel.getByText("예시역")).toBeVisible();
-  expect(travel.getByText("자차 이용")).toBeVisible();
-  expect(travel.getAllByRole("row")).toHaveLength(3);
+  expect(travel.getAllByText("자차 이용")).toHaveLength(2);
+  expect(travel.getAllByRole("row")).toHaveLength(4);
+  const drivers = within(screen.getByRole("region", { name: "카풀 운영 가능 교사" }));
+  expect(drivers.getByText("동명교사")).toBeVisible();
+  expect(drivers.getByText("1월 30일(토) · 오전 10시")).toBeVisible();
+  expect(drivers.getByText("예시교회 · 탑승 가능 3명")).toBeVisible();
+  expect(drivers.getAllByRole("listitem")).toHaveLength(1);
   expect(db.responses).toHaveBeenCalledTimes(1);
   act(() => db.linked.mock.calls[0][1](otherSheet));
   expect(off).toHaveBeenCalledOnce();
   expect(screen.queryByText("예시역")).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "카풀 운영 가능 교사" })).not.toBeInTheDocument();
   expect(db.responses).toHaveBeenLastCalledWith("retreat-fixture", otherSheet, expect.any(Function), expect.any(Function));
 });

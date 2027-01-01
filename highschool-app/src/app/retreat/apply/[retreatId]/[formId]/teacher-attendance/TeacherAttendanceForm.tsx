@@ -9,7 +9,8 @@ import {
   encryptInsuranceNumber, formatResidentNumber, residentNumberPattern, type InsuranceCiphertext, type InsurancePublicKey,
 } from "@/features/retreatApplication/insuranceCrypto";
 import {
-  hasTeacherPartialAttendance, partialScheduleLimit, readTeacherAttendanceAnswers, teacherAttendanceStatuses,
+  hasTeacherPartialAttendance, isCarpoolSeatCount, maxCarpoolSeats, partialScheduleLimit, readTeacherAttendanceAnswers,
+  teacherAttendanceStatuses, teacherCarpoolChoiceRequired, teacherCarpoolSeatsRequired,
   teacherPartialAttendanceRequired, teacherPartialDates, teacherTravelOptions,
 } from "@/features/retreatApplication/teacherAttendance";
 import { useSubmitLock } from "@/lib/useSubmitLock";
@@ -23,12 +24,13 @@ type Details = Pick<PublishedRetreatFormDetails,
 const steps = ["기본 정보·참석", "보험·기타", "제출 확인"] as const;
 const statuses = teacherAttendanceStatuses.filter(status => status !== "불참");
 const attendanceLabels = ["전체 참석", "부분 참석"];
+const carpoolLabels = ["가능합니다", "불가능합니다"];
 const consentLabels = ["동의합니다.", "동의하지 않습니다."];
 const exampleNumber = "000000-0000000";
 const icon = { "aria-hidden": true, size: 19 } as const;
 const emptyDraft = {
   name: "", status: "", partialDate: "", departureTime: "", travel: "", departurePlace: "",
-  childrenCount: "", consent: "",
+  childrenCount: "", consent: "", carpoolAvailable: "", carpoolSeats: "",
 };
 
 function VehicleNotice() {
@@ -54,6 +56,9 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
   const focusOnChange = useRef(false);
   const partial = draft.status === "부분참";
   const showDeparturePlace = partial && !!draft.travel;
+  const selfDrive = partial && draft.travel === "자차 이용";
+  const offersCarpool = selfDrive && draft.carpoolAvailable === "yes";
+  const seatCount = Number(draft.carpoolSeats);
   const departurePlaceLabel = draft.travel === "카풀 필요" ? "카풀 출발지" : "자차 출발지";
   const consent = insuranceKey ? draft.consent : "no";
   const insuranceAgreed = consent === "yes";
@@ -68,6 +73,8 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
     departureTime: partial ? draft.departureTime : "", travel: partial ? draft.travel : "",
     departurePlace: showDeparturePlace ? draft.departurePlace : "",
     childrenCount: draft.childrenCount, insuranceConsent: consent ? insuranceAgreed : null,
+    ...(selfDrive && draft.carpoolAvailable ? { carpoolAvailable: offersCarpool } : {}),
+    ...(offersCarpool ? { carpoolSeats: seatCount } : {}),
   });
 
   useEffect(() => {
@@ -100,6 +107,10 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
         setError("성함을 입력하고 참석 여부를 선택해 주세요.");
       } else if (partial && !hasTeacherPartialAttendance(draft)) {
         setError(teacherPartialAttendanceRequired);
+      } else if (selfDrive && !draft.carpoolAvailable) {
+        setError(teacherCarpoolChoiceRequired);
+      } else if (offersCarpool && !isCarpoolSeatCount(seatCount)) {
+        setError(teacherCarpoolSeatsRequired);
       } else {
         go(1);
       }
@@ -161,6 +172,8 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
       ["출발 시간", draft.departureTime.trim()],
       ["이동 수단", draft.travel],
       [departurePlaceLabel, showDeparturePlace ? draft.departurePlace.trim() : ""],
+      ...(selfDrive ? [["카풀 운영 가능 여부", carpoolLabels[DECISIONS.findIndex(choice => choice === draft.carpoolAvailable)]]] : []),
+      ...(offersCarpool ? [["탑승 가능 인원", `${seatCount}명`]] : []),
     ] : []),
     ["자녀 참석", answers && "childrenCount" in answers && answers.childrenCount ? answers.childrenCount + "명" : ""],
     ["여행자보험 개인정보 동의", consentLabels[DECISIONS.findIndex(choice => choice === consent)]],
@@ -248,6 +261,14 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
                     <label htmlFor="departure-place">{departurePlaceLabel} (카풀 확인)<Required /></label>
                     <textarea className={styles.control} id="departure-place" rows={2} maxLength={partialScheduleLimit} required
                       value={draft.departurePlace} onChange={event => change("departurePlace", event.target.value)} />
+                  </div>}
+                  {selfDrive && <Choices id="carpool-available" label="카풀 운영 가능 여부" values={DECISIONS} labels={carpoolLabels}
+                    value={draft.carpoolAvailable} onChange={value => change("carpoolAvailable", value)} />}
+                  {offersCarpool && <div className={styles.field}>
+                    <label htmlFor="carpool-seats">탑승 가능 인원 (운전자 제외)<Required /></label>
+                    <input className={styles.control} id="carpool-seats" type="number" inputMode="numeric" min={1}
+                      max={maxCarpoolSeats} step={1} required value={draft.carpoolSeats}
+                      onChange={event => change("carpoolSeats", event.target.value)} />
                   </div>}
                 </>}
               </div>}
