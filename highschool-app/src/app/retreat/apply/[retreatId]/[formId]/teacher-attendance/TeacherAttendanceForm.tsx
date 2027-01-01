@@ -9,7 +9,8 @@ import {
   encryptInsuranceNumber, formatResidentNumber, residentNumberPattern, type InsuranceCiphertext, type InsurancePublicKey,
 } from "@/features/retreatApplication/insuranceCrypto";
 import {
-  partialScheduleLimit, readTeacherAttendanceAnswers, teacherAttendanceStatuses, teacherPartialDates, teacherTravelOptions,
+  hasTeacherPartialAttendance, partialScheduleLimit, readTeacherAttendanceAnswers, teacherAttendanceStatuses,
+  teacherPartialAttendanceRequired, teacherPartialDates, teacherTravelOptions,
 } from "@/features/retreatApplication/teacherAttendance";
 import { useSubmitLock } from "@/lib/useSubmitLock";
 import Choices, { Required } from "../../../ApplicationChoices";
@@ -97,6 +98,8 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
     if (screen === 0) {
       if (!isApplicationName(draft.name.trim()) || !statuses.some(status => status === draft.status)) {
         setError("성함을 입력하고 참석 여부를 선택해 주세요.");
+      } else if (partial && !hasTeacherPartialAttendance(draft)) {
+        setError(teacherPartialAttendanceRequired);
       } else {
         go(1);
       }
@@ -227,23 +230,23 @@ export default function TeacherAttendanceForm({ retreatId, formId, details, open
                   value={draft.status} onChange={value => change("status", value)} />
                 {partial && <>
                   {dates.length > 0 ? <Choices id="partial-date" label="부분 참석 날짜" values={dates} labels={dateLabels}
-                    value={draft.partialDate} onChange={value => change("partialDate", value)} required={false} />
+                    value={draft.partialDate} onChange={value => change("partialDate", value)} />
                     : <div className={styles.field}>
-                      <label htmlFor="partial-date">부분 참석 날짜 <span className={styles.optional}>선택</span></label>
-                      <input className={styles.control} id="partial-date" type="date" value={draft.partialDate}
+                      <label htmlFor="partial-date">부분 참석 날짜<Required /></label>
+                      <input className={styles.control} id="partial-date" type="date" value={draft.partialDate} required
                         onChange={event => change("partialDate", event.target.value)} />
                     </div>}
                   <div className={styles.field}>
-                    <label htmlFor="departure-time">부분 참석 시 출발 시간 <span className={styles.optional}>선택</span></label>
-                    <textarea className={styles.control} id="departure-time" rows={2} maxLength={partialScheduleLimit}
+                    <label htmlFor="departure-time">부분 참석 시 출발 시간<Required /></label>
+                    <textarea className={styles.control} id="departure-time" rows={2} maxLength={partialScheduleLimit} required
                       placeholder="예: 금요일 저녁 8시" value={draft.departureTime}
                       onChange={event => change("departureTime", event.target.value)} />
                   </div>
                   <Choices id="travel" label="부분 참석 시 이동 수단" values={teacherTravelOptions}
-                    value={draft.travel} onChange={value => change("travel", value)} required={false} />
+                    value={draft.travel} onChange={value => change("travel", value)} />
                   {showDeparturePlace && <div className={styles.field}>
-                    <label htmlFor="departure-place">{departurePlaceLabel} (카풀 확인) <span className={styles.optional}>선택</span></label>
-                    <textarea className={styles.control} id="departure-place" rows={2} maxLength={partialScheduleLimit}
+                    <label htmlFor="departure-place">{departurePlaceLabel} (카풀 확인)<Required /></label>
+                    <textarea className={styles.control} id="departure-place" rows={2} maxLength={partialScheduleLimit} required
                       value={draft.departurePlace} onChange={event => change("departurePlace", event.target.value)} />
                   </div>}
                 </>}

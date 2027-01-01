@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const mock = vi.hoisted(() => ({ read: vi.fn(), save: vi.fn(), roster: vi.fn(), students: vi.fn(), desktop: vi.fn() }));
+const mock = vi.hoisted(() => ({ read: vi.fn(), save: vi.fn(), roster: vi.fn(), students: vi.fn(), desktop: vi.fn(),
+  subscribeStudents: vi.fn<(id: string, year: number, next: (students: unknown) => void) => () => void>(() => () => {}) }));
 vi.mock("@/lib/db", () => ({
   getParticipantApplicationEdit: mock.read,
   saveParticipantApplicationEdit: mock.save,
@@ -11,7 +12,7 @@ vi.mock("@/lib/db", () => ({
   getSyncDuplicates: () => Promise.resolve([]),
   hasDifferentContact: (left?: string, right?: string) => !!left && !!right && left !== right,
   subscribeToParticipantsWithContacts: () => () => {},
-  subscribeToRetreatStudentsByYear: () => () => {},
+  subscribeToRetreatStudentsByYear: mock.subscribeStudents,
   subscribeToCellColors: () => () => {},
 }));
 vi.mock("@/lib/useIsDesktop", () => ({ useIsDesktop: mock.desktop }));
@@ -109,4 +110,23 @@ it("이름이 조금 다른 출석부 학생을 근거와 함께 보여 준다",
   expect(within(candidate.closest("li")!).getByText("이름 유사 · 같은 반 · 학생 번호 일치")).toBeVisible();
   expect(screen.queryByText("010-1234-0123")).not.toBeInTheDocument();
   expect(screen.queryByText("01012340123")).not.toBeInTheDocument();
+});
+
+it("첫 명단은 구독과 함께 쓰되 그새 온 새 명단을 덮지 않고, 재매칭은 출석부를 새로 읽는다", async () => {
+  const student = { id: "student", name: "가상학생", buNum: 1, grade: 2, class: 3, pPhone: "010-0000-0001" };
+  mock.roster.mockResolvedValue({
+    p_0: { name: student.name, gender: "여", bu: "1부", grade: 2, class: 3, studentId: "student", pPhone: "010-0000-0001", registeredAt: "" },
+  });
+  mock.subscribeStudents.mockImplementationOnce((_id, _year, next) => { next({ student }); return () => {}; });
+  mock.students.mockResolvedValue({ student: { ...student, pPhone: "010-0000-0009" } });
+  render(<ParticipantsTab
+    retreat={{ id: "camp", name: "가상 수련회", year: 2026, createdAt: 1, sheetId: "", sheetGid: "", groupCount: 0 }}
+    responseSource={{ kind: "application", sheet: { id: "form", title: "가상 신청서" } }}
+  />);
+
+  expect(await screen.findByText(/출석부 불일치·매칭 불가 없음/)).toBeVisible();
+  expect(mock.students).toHaveBeenCalledExactlyOnceWith("camp", 2026, { shared: true });
+  fireEvent.click(screen.getByRole("button", { name: "DB 재매칭 검토" }));
+  await waitFor(() => expect(mock.students).toHaveBeenCalledTimes(2));
+  expect(mock.students).toHaveBeenLastCalledWith("camp", 2026);
 });

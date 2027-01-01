@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useSemesterCanEdit } from "@/features/semester/EditContext";
 
-const mock = vi.hoisted(() => ({ user: { uid: "synthetic-leader" }, training: vi.fn(), settings: vi.fn(), replace: vi.fn() }));
+const mock = vi.hoisted(() => ({ user: { uid: "synthetic-leader" }, training: vi.fn(), attendance: vi.fn(() => () => {}), completion: vi.fn(), settings: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mock.replace }),
   useSearchParams: () => new URLSearchParams(),
@@ -22,6 +22,7 @@ vi.mock("@/features/semester/db", () => {
     subscribeSemesterMeta: (_sid: string, receive: (value: null) => void) => { receive(null); return () => {}; },
     subscribeTeams: values, subscribeSessions: values, subscribeApplications: values,
     subscribeTrainingClasses: mock.training,
+    subscribeAllAttendance: mock.attendance, subscribeCompletion: mock.completion,
   };
 });
 vi.mock("./IntakeTab", () => ({ default: () => null }));
@@ -42,6 +43,8 @@ it("연결된 팀장이 설정 주소로 진입해도 사역팀 조회만 열고
   expect(await screen.findByRole("heading", { name: "사역팀 전체 명단·출석" })).toBeInTheDocument();
   expect(screen.getByText("team 조회")).toBeInTheDocument();
   expect(mock.training).not.toHaveBeenCalled();
+  expect(mock.attendance.mock.calls.map((args: unknown[]) => args[1])).toEqual(["team"]);
+  expect(mock.completion).not.toHaveBeenCalled();
   expect(mock.settings).not.toHaveBeenCalled();
   expect(mock.replace).not.toHaveBeenCalled();
 });

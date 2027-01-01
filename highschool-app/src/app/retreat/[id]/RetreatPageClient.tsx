@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { GearSix } from "@phosphor-icons/react";
-import OverlayShell from "@/components/OverlayShell";
+import OverlayShell, { OverlayHiddenContext } from "@/components/OverlayShell";
 import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
 import { useAuth } from "@/context/AuthContext";
@@ -21,6 +21,7 @@ import ReadOnlyBanner from "@/components/ReadOnlyBanner";
 import { useRetreatPinGate } from "@/features/portal/useRetreatPinGate";
 import RetreatPinGate from "./field/RetreatPinGate";
 import { RETREAT_TAB_GROUPS } from "@/features/portal/featureCatalog";
+import { tabPreloadHandlers, useIdleTabPreload, type TabLoader } from "@/features/portal/tabPreload";
 import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
 import { getRetreatWorkspaceSnapshot, mergeRetreatWorkspaceSnapshot } from "@/lib/retreatWorkspaceCache";
 import { resolveRetreatResponseSource, type ApplicationResponseSheet, type RetreatResponseSource } from "@/features/retreatApplication/responses";
@@ -77,6 +78,34 @@ const TAB_IDX = {
   ADMINSUPPLIES: 16,
 } as const;
 
+// 미리 받기 표 — 위 dynamic()과 같은 import라 같은 파일을 가리킨다. 탭을 늘리면 두 곳에 함께 적는다.
+// 첫 탭(ParticipantsTab)은 정적이라 없다.
+const TAB_LOADERS: Partial<Record<number, TabLoader>> = {
+  [TAB_IDX.GROUPS]: () => import("./GroupsTab"),
+  [TAB_IDX.ROOMS]: () => import("./RoomsTab"),
+  [TAB_IDX.NOTES]: () => import("./NotesTab"),
+  [TAB_IDX.TEACHERS]: () => import("./TeachersTab"),
+  [TAB_IDX.CARPOOL]: () => import("./CarpoolTab"),
+  [TAB_IDX.PARTIAL]: () => import("./PartialAttendanceTab"),
+  [TAB_IDX.ROSTER]: () => import("./ClassRosterTab"),
+  [TAB_IDX.INSURANCE]: () => import("./InsuranceTab"),
+  [TAB_IDX.CANCELLATION]: () => import("./CancellationTab"),
+  [TAB_IDX.SUPPLIES]: () => import("./SuppliesTab"),
+  [TAB_IDX.ONSITE]: () => import("./OnSiteRegistrationTab"),
+  [TAB_IDX.PAYMENTS]: () => import("./UnmatchedPaymentsTab"),
+  [TAB_IDX.TSHIRT]: () => import("./TshirtTab"),
+  [TAB_IDX.MEDICAL]: () => import("./MedicalLogTab"),
+  [TAB_IDX.MEALCOUNT]: () => import("./MealCountTab"),
+  [TAB_IDX.ADMINSUPPLIES]: () => import("./AdminSuppliesTab"),
+};
+const loadApplicationBuilder: TabLoader = () => import("./RetreatApplicationBuilder");
+
+const SENSITIVE_TABS: readonly number[] = [TAB_IDX.CANCELLATION, TAB_IDX.MEDICAL, TAB_IDX.INSURANCE, TAB_IDX.PAYMENTS];
+/** 권한이 없어 안내만 뜨는 탭은 코드도 받지 않는다. */
+function tabLoader(idx: number, canSeeSensitive: boolean): TabLoader | undefined {
+  return !canSeeSensitive && SENSITIVE_TABS.includes(idx) ? undefined : TAB_LOADERS[idx];
+}
+
 // ── 탭 그룹 구조 (대그룹 → 소그룹) ─────────────────────────────
 
 export default function RetreatPageClient() {
@@ -123,15 +152,20 @@ function RetreatPageContent() {
   const mountedTabsRef = useRef(mountedTabs);
 
   useEffect(() => {
-    if (!mountedTabsRef.current.has(tab)) {
-      setMountedTabs(prev => {
+    // 신청서 주소로 바로 들어오면 명단을 읽지 않는다 — 행정 탭을 실제로 연 뒤부터 유지한다.
+    if (!showApplication && !mountedTabsRef.current.has(tab)) {
+      // 급한 갱신으로 열면 미리 받아 둔 탭도 로딩 화면이 한 번 뜨고 React가 그것을 0.3초 붙잡는다.
+      // transition이면 코드가 이미 있을 때 로딩 화면 없이 바로 그린다.
+      startTransition(() => setMountedTabs(prev => {
         const next = new Set(prev);
         next.add(tab);
         mountedTabsRef.current = next;
         return next;
-      });
+      }));
     }
-  }, [tab]);
+  }, [showApplication, tab]);
+  // 신청서를 보는 동안에도 열었던 탭은 내리지 않고 숨긴다. 내리면 돌아올 때 전부 처음부터 다시 읽는다.
+  const tabsOpened = !showApplication || mountedTabs.size > 0;
 
   useEffect(() => {
     if (authLoading || roleError || !user) return;
@@ -159,7 +193,7 @@ function RetreatPageContent() {
   }, [adminAllowed, authLoading, roleError, id, retryKey, router, user]);
 
   const canLoadSheets = !!user && adminAllowed && canEditAdmin && !authLoading && !roleError
-    && !lockError && lock !== undefined && (!lock || unlocked) && !showApplication;
+    && !lockError && lock !== undefined && (!lock || unlocked) && tabsOpened;
   useEffect(() => {
     if (!canLoadSheets) return;
     const onError = () => setSheetLoadError(true);
@@ -214,11 +248,19 @@ function RetreatPageContent() {
 
   // 민감 탭(환불계좌·주민번호·의료 기록)은 역할이 허용할 때만 보여준다.
   // retreatsPrivate는 Rules에서도 통합관리자·교역자·행정팀만 허용한다.
-  const sensitiveTabs: number[] = canSeeSensitive ? [] : [TAB_IDX.CANCELLATION, TAB_IDX.MEDICAL, TAB_IDX.INSURANCE, TAB_IDX.PAYMENTS];
+  const sensitiveTabs: readonly number[] = canSeeSensitive ? [] : SENSITIVE_TABS;
   const activeGroup = RETREAT_TAB_GROUPS.find(group => group.tabs.some(item => item.idx === tab))
     ?? RETREAT_TAB_GROUPS[0];
   // 주소를 직접 입력해 민감 탭으로 들어오는 경로도 막는다.
   const effectiveTab = tab;
+
+  const tabsShown = !!user && adminAllowed && !authLoading && !roleError && !loading && !loadError && !!retreat
+    && !lockError && lock !== undefined && (!lock || unlocked) && !showApplication;
+  const idleLoaders = useMemo(
+    () => tabsShown ? activeGroup.tabs.map(item => tabLoader(item.idx, canSeeSensitive)) : null,
+    [activeGroup, canSeeSensitive, tabsShown],
+  );
+  useIdleTabPreload(idleLoaders);
 
   if (authLoading || !user || roleError || !adminAllowed) return <WorkspaceAccessGate allowed={adminAllowed} area="수련회 행정" backHref={`/events?retreat=${encodeURIComponent(id)}`} backLabel="수련회 업무 선택으로">{null}</WorkspaceAccessGate>;
   if (loading) return <div className="team-first-page"><WorkspaceSkeleton label="수련회 행정 화면을 불러오는 중입니다." rows={7} variant="page" /></div>;
@@ -296,6 +338,7 @@ function RetreatPageContent() {
                 id="retreat-application-tab"
                 type="button"
                 onClick={() => { if (!showApplication) router.push(`${adminHref}?section=application`); }}
+                {...tabPreloadHandlers(canEditAdmin ? loadApplicationBuilder : undefined)}
                 className="workspace-group-tab shrink-0"
                 role="tab"
                 aria-selected={showApplication}
@@ -310,6 +353,7 @@ function RetreatPageContent() {
                     setTab(group.tabs[0].idx);
                     if (showApplication) router.push(adminHref);
                   }}
+                  {...tabPreloadHandlers(tabLoader(group.tabs[0].idx, canSeeSensitive))}
                   className="workspace-group-tab shrink-0"
                   role="tab"
                   aria-selected={!showApplication && group === activeGroup}
@@ -330,6 +374,7 @@ function RetreatPageContent() {
                 <button
                   key={t.idx}
                   onClick={() => setTab(t.idx)}
+                  {...tabPreloadHandlers(tabLoader(t.idx, canSeeSensitive))}
                   role="tab"
                   aria-selected={tab === t.idx}
                   className="workspace-tab shrink-0"
@@ -422,8 +467,10 @@ function RetreatPageContent() {
       {/* ══════════════════════════════════════════════════════
           탭 컨텐츠
           - 방문한 탭: 한 번 마운트되면 CSS display로 토글 (Firebase 재구독 방지)
+          - 신청서를 볼 때: 본문째 hidden으로 숨긴다 (초점·화면 읽기에서도 빠진다).
+            body로 나가는 OverlayShell 창은 OverlayHiddenContext로 함께 숨긴다.
       ══════════════════════════════════════════════════════ */}
-        {!showApplication && <main className="workspace-wrap workspace-main" role="tabpanel" id="tab-content-panel">
+        {tabsOpened && <OverlayHiddenContext value={showApplication}><main className="workspace-wrap workspace-main" role="tabpanel" id="tab-content-panel" hidden={showApplication}>
           {!canEditAdmin && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               조회 전용입니다. 명단·편성·이동·물품을 볼 수 있고 저장은 되지 않습니다.
@@ -474,7 +521,7 @@ function RetreatPageContent() {
           {canSeeSensitive && mountedTabs.has(TAB_IDX.MEDICAL) && <div style={{ display: effectiveTab === TAB_IDX.MEDICAL ? "block" : "none" }}><MedicalLogTab retreat={retreat} /></div>}
           </RetreatEditProvider>
           </fieldset>
-        </main>}
+        </main></OverlayHiddenContext>}
     </div>
   );
 }

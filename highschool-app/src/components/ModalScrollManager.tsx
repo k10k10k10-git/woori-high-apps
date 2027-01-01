@@ -66,7 +66,9 @@ function unlockBodyScroll() {
 export default function ModalScrollManager() {
   useEffect(() => {
     const sync = () => {
-      if (document.querySelector('[aria-modal="true"]')) lockBodyScroll();
+      // 숨긴 화면에 남아 있는 창은 보이지 않으므로 잠그지 않는다.
+      const open = [...document.querySelectorAll('[aria-modal="true"]')].some(modal => !modal.closest("[hidden]"));
+      if (open) lockBodyScroll();
       else unlockBodyScroll();
     };
 
@@ -76,7 +78,7 @@ export default function ModalScrollManager() {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["aria-modal"],
+      attributeFilter: ["aria-modal", "hidden"],
     });
 
     return () => {

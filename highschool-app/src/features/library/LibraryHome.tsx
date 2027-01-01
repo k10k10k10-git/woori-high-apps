@@ -7,6 +7,7 @@ import WorkspaceAccessGate from "@/components/WorkspaceAccessGate";
 import LoadFailureNotice from "@/components/LoadFailureNotice";
 import { useAuth } from "@/context/AuthContext";
 import { subscribeArchiveLinks, subscribeSemesters, subscribeTeams } from "@/features/semester/db";
+import { termSubscriptions } from "@/features/semester/termSubscriptions";
 import type { ArchiveLink, Semester, Team } from "@/features/semester/types";
 import { hasAnyMinistryRole, type MinistryRoles } from "@/features/portal/accessPolicy";
 import { SUNDAY_MINISTRY_TEAMS } from "@/features/portal/featureCatalog";
@@ -38,25 +39,34 @@ function LibraryForUser({ roles, teamMemberships, onRetry }: { roles: MinistryRo
   const central = canAccessOperationsCenter(roles, teamMemberships);
   const everyTeam = canBrowseEveryTeam(roles);
 
-  useEffect(() => subscribeSemesters(
-    (items) => { setSemesters(items); setReady(true); },
-    () => { setError(true); setReady(true); },
-  ), []);
+  const membershipsKey = JSON.stringify(teamMemberships);
+  // 권한 객체가 같은 내용으로 새로 만들어져도 구독을 다시 열지 않게 내용으로 비교한다.
+  const eligible = useMemo(() => {
+    const memberships = JSON.parse(membershipsKey) as TeamMemberships;
+    return (semesterId: string) => central || everyTeam || activeTeamKeys(memberships, semesterId).length > 0;
+  }, [central, everyTeam, membershipsKey]);
 
-  const eligibleTerms = useMemo(() => semesters.filter((semester) =>
-    central || everyTeam || activeTeamKeys(teamMemberships, semester.id).length > 0,
-  ), [central, everyTeam, semesters, teamMemberships]);
-  const eligibleIds = eligibleTerms.map((semester) => semester.id).join("\u0000");
-
+  // 학기 이름(meta)을 기다리지 않고 ID가 정해지는 대로 볼 수 있는 학기의 첫 읽기를 시작한다. 화면에는 목록이 온 학기만 낸다.
+  // 중앙 운영자는 모든 학기 자료를 보므로 자료를, 나머지는 팀 연결을 확인해야 자료를 볼 수 있으므로 팀을 먼저 읽는다.
   useEffect(() => {
-    if (central || !eligibleIds) return;
-    const unsubscribers = eligibleIds.split("\u0000").map((id) => subscribeTeams(
+    const first = termSubscriptions((id) => central ? subscribeArchiveLinks(
+      id,
+      (links) => { setLinksByTerm((current) => ({ ...current, [id]: links })); setReadyLinks((current) => new Set(current).add(id)); },
+      () => { setError(true); setReadyLinks((current) => new Set(current).add(id)); },
+    ) : subscribeTeams(
       id,
       (teams) => { setTeamsByTerm((current) => ({ ...current, [id]: teams })); setReadyTeams((current) => new Set(current).add(id)); },
       () => { setError(true); setReadyTeams((current) => new Set(current).add(id)); },
     ));
-    return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-  }, [central, eligibleIds]);
+    const unsubscribe = subscribeSemesters(
+      (items) => { setSemesters(items); setReady(true); first.sync(items.map(({ id }) => id).filter(eligible)); },
+      () => { setError(true); setReady(true); },
+      (ids) => first.sync(ids.filter(eligible)),
+    );
+    return () => { unsubscribe(); first.stop(); };
+  }, [central, eligible]);
+
+  const eligibleTerms = useMemo(() => semesters.filter(({ id }) => eligible(id)), [eligible, semesters]);
 
   const visibleTerms = useMemo(() => eligibleTerms.map((semester) => {
     if (central) return { semester, href: `/operations/semesters/${encodeURIComponent(semester.id)}/archive` };
@@ -70,14 +80,14 @@ function LibraryForUser({ roles, teamMemberships, onRetry }: { roles: MinistryRo
   const visibleIds = visibleTerms.map(({ semester }) => semester.id).join("\u0000");
 
   useEffect(() => {
-    if (!visibleIds) return;
+    if (central || !visibleIds) return;
     const unsubscribers = visibleIds.split("\u0000").map((id) => subscribeArchiveLinks(
       id,
       (links) => { setLinksByTerm((current) => ({ ...current, [id]: links })); setReadyLinks((current) => new Set(current).add(id)); },
       () => { setError(true); setReadyLinks((current) => new Set(current).add(id)); },
     ));
     return () => unsubscribers.forEach((unsubscribe) => unsubscribe());
-  }, [visibleIds]);
+  }, [central, visibleIds]);
 
   const normalizedQuery = query.trim().toLocaleLowerCase("ko-KR");
   const records = visibleTerms.flatMap(({ semester, href }) => (linksByTerm[semester.id] ?? [])

@@ -5,7 +5,9 @@ import { isApplicationId, isRetreatId, teacherAttendanceResponsesPath } from "@/
 import type { InsuranceCiphertext } from "@/features/retreatApplication/insuranceCrypto";
 import { insuranceSettings, validInsuranceForKey } from "@/features/retreatApplication/insuranceSettings";
 import { getPublishedForm } from "@/features/retreatApplication/settings";
-import { readTeacherAttendanceAnswers, teacherPartialDates } from "@/features/retreatApplication/teacherAttendance";
+import {
+  hasTeacherPartialAttendance, readTeacherAttendanceAnswers, teacherPartialAttendanceRequired, teacherPartialDates,
+} from "@/features/retreatApplication/teacherAttendance";
 
 export const runtime = "nodejs";
 
@@ -51,6 +53,11 @@ export async function POST(request: Request) {
     const sealed = settings ? validInsuranceForKey(insurance, settings) : null;
     if (consented ? !sealed : insurance !== undefined) {
       return praiseResponse({ error: "보험 동의와 암호화된 번호를 확인해 주세요. 참석확인서를 새로 열어 다시 시도해 주세요." }, 400);
+    }
+    if (answers.status === "부분참" && !hasTeacherPartialAttendance(answers)) {
+      // 필수 항목이 생기기 전에 저장된 동일한 응답은 재시도할 수 있다.
+      if (sameResponse(await database.get(path), answers, sealed)) return praiseResponse({ submitted: true });
+      return praiseResponse({ error: teacherPartialAttendanceRequired }, 400);
     }
     const submittedAt = Date.now();
     const result = await database.transaction(path, current => current === null

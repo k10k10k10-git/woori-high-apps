@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { createContext, useContext, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
 type OverlayShellProps = {
@@ -21,6 +21,12 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
+/**
+ * 화면을 내리지 않고 숨기는 쪽이 `true`로 감싼다. 창은 document.body로 나가 있어 부모의 `hidden`이
+ * 닿지 않는다 — 감싸지 않으면 숨긴 화면의 창이 다른 화면을 덮고 ESC·Tab 키를 가로챈다.
+ */
+export const OverlayHiddenContext = createContext(false);
+
 export default function OverlayShell({
   children,
   label,
@@ -32,12 +38,14 @@ export default function OverlayShell({
   const panelRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
   const labelId = useId();
+  const hidden = useContext(OverlayHiddenContext);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
 
   useEffect(() => {
+    if (hidden) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
     const preferred = panel?.querySelector<HTMLElement>("[data-autofocus]");
@@ -73,13 +81,14 @@ export default function OverlayShell({
       document.removeEventListener("keydown", onKeyDown, true);
       previousFocus?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [hidden]);
 
   if (typeof document === "undefined") return null;
 
   return createPortal(
     <div
       className={`overlay-shell overlay-shell--${variant}`}
+      hidden={hidden}
       onMouseDown={(event) => {
         if (closeOnBackdrop && event.target === event.currentTarget) onClose();
       }}

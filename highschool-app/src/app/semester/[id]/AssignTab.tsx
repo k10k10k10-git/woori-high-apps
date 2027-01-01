@@ -8,9 +8,6 @@ import { X } from "@phosphor-icons/react";
 import { useUI } from "@/context/UIContext";
 import {
   describeApplicant,
-  subscribeApplicationsPrivate,
-  subscribeClassesByYear,
-  subscribeStaffByYear,
   updateApplication,
 } from "@/features/semester/db";
 import { STAFF_BU } from "@/features/semester/applicant";
@@ -19,7 +16,8 @@ import { isStaffApplication, splitStudentsAndStaff } from "@/features/semester/r
 import { useSemesterCanEdit } from "@/features/semester/EditContext";
 import { useDialogEscape } from "@/components/useDialogEscape";
 import { buildRosterContactMap, resolvedContact } from "@/features/semester/rosterContact";
-import { Application, ApplicationPrivate, ClassInfo, StaffPerson, Team, TrainingClass } from "@/features/semester/types";
+import { Application, Team, TrainingClass } from "@/features/semester/types";
+import type { ApplicantSources } from "./useApplicantSources";
 
 interface Props {
   initialTeamId?: string;
@@ -28,6 +26,7 @@ interface Props {
   trainingClasses: TrainingClass[];
   applications: Application[];
   teamById: Map<string, Team>;
+  sources: ApplicantSources;
 }
 
 function byApplicant(a: Application, b: Application) {
@@ -47,17 +46,14 @@ function groupByKind(members: Application[]): { key: string; label: string; rows
   ].filter((section) => section.rows.length > 0);
 }
 
-export default function AssignTab({ initialTeamId = "", sid, teams, trainingClasses, applications, teamById }: Props) {
+export default function AssignTab({ initialTeamId = "", sid, teams, trainingClasses, applications, teamById, sources }: Props) {
   const { toast } = useUI();
   const [teamSelection, setTeamSelection] = useState(initialTeamId);
   const [teamSource, setTeamSource] = useState(initialTeamId);
   if (teamSource !== initialTeamId) { setTeamSource(initialTeamId); setTeamSelection(initialTeamId); }
   const focusedTeam = teams.find((team) => team.id === teamSelection);
   const canEdit = useSemesterCanEdit();
-  const year = sid.split("-")[0];
-  const [privateMap, setPrivateMap] = useState<Record<string, ApplicationPrivate>>({});
-  const [classes, setClasses] = useState<ClassInfo[]>([]);
-  const [staff, setStaff] = useState<StaffPerson[]>([]);
+  const { classes, staff, privateMap } = sources;
   const [detailTeamId, setDetailTeamId] = useState<string | null>(null);
   const [detailTrainingClassId, setDetailTrainingClassId] = useState<string | null>(null);
   useDialogEscape(!!detailTeamId || !!detailTrainingClassId, () => {
@@ -70,16 +66,10 @@ export default function AssignTab({ initialTeamId = "", sid, teams, trainingClas
   // 명단 상세도 팀 카드와 같게 스탭을 접어 연다 — 열자마자 눈에 들어와야 하는 쪽은 학생 명단이다.
   const [detailStaffOpen, setDetailStaffOpen] = useState(false);
 
+  const loadFailure = canEdit ? sources.errors.private ?? sources.errors.classes ?? sources.errors.staff : undefined;
   useEffect(() => {
-    if (!canEdit) return;
-    const fail = (error: Error) => toast(`상세정보 로드 실패: ${error.message}`, "error");
-    const unsubs = [
-      subscribeApplicationsPrivate(sid, setPrivateMap, fail),
-      subscribeClassesByYear(year, setClasses, fail),
-      subscribeStaffByYear(year, setStaff, fail),
-    ];
-    return () => unsubs.forEach((unsubscribe) => unsubscribe());
-  }, [sid, year, canEdit, toast]);
+    if (loadFailure) toast(`상세정보 로드 실패: ${loadFailure}`, "error");
+  }, [loadFailure, toast]);
 
   const rosterContactMap = useMemo(() => buildRosterContactMap(classes, staff, applications), [classes, staff, applications]);
 

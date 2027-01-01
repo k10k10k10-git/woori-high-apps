@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useViewMode } from "@/context/ViewModeContext";
+import TabWarmer from "@/features/portal/TabWarmer";
 import ConnectivityBanner from "@/app/ConnectivityBanner";
 import SuggestionResolutionNotifier from "@/features/suggestions/SuggestionResolutionNotifier";
 import GlobalPortalHeader from "@/features/portal/GlobalPortalHeader";
@@ -17,25 +18,24 @@ import {
   stripDesktopFrameSearch,
 } from "@/context/viewMode";
 
-function DesktopPortalFrame({
+function PinnedPortalFrame({
   initialSrc,
   frameRef,
   onReady,
+  ...frameProps
 }: {
   initialSrc: string;
   frameRef: RefObject<HTMLIFrameElement | null>;
   onReady: () => void;
-}) {
+} & Pick<ComponentProps<"iframe">, "className" | "name" | "title">) {
   // 바깥 URL은 프레임의 현재 위치를 따라가지만 이미 열린 프레임의 src는 고정한다.
   // 그래야 내부 링크 이동 때 동일 페이지를 다시 불러오지 않는다.
   const [src] = useState(initialSrc);
   return (
     <iframe
+      {...frameProps}
       ref={frameRef}
-      className="portal-desktop-lock-frame"
-      name={DESKTOP_FRAME_NAME}
       src={src}
-      title="고등부 통합사이트 PC 화면"
       onLoad={onReady}
     />
   );
@@ -82,7 +82,7 @@ function PortalViewport({ children, pathname }: { children: React.ReactNode; pat
   // 로그인 콜백(?code=)은 바깥 창만 교환한다. 콜백 값이 없으면 지금까지와 같은 주소를 그대로 쓴다.
   const mobileFrameSearch = stripAuthCallbackSearch(framedUrl.search);
   const currentMobileFrameSrc = mobileFrameSearch === framedUrl.search ? framedLocation : `${framedUrl.pathname}${mobileFrameSearch}${framedUrl.hash}`;
-  const frameKey = isDesktopFrame ? "desktop" : `mobile:${framedLocation}`;
+  const frameKey = isDesktopFrame ? "desktop" : "mobile";
   const frameReady = loadedFrameKey === frameKey;
 
   // 모바일 프레임 안에서 이동한 URL을 바깥 주소에도 반영한다. 그래야 PC버전으로
@@ -162,6 +162,7 @@ function PortalViewport({ children, pathname }: { children: React.ReactNode; pat
       <>
         <ConnectivityBanner />
         <SuggestionResolutionNotifier />
+        <TabWarmer />
         <GlobalPortalHeader />
         <div className="portal-content-frame">{children}</div>
       </>
@@ -172,7 +173,14 @@ function PortalViewport({ children, pathname }: { children: React.ReactNode; pat
     return (
       <main className="portal-desktop-lock-stage" aria-label="PC 화면 고정 보기" data-frame-ready={frameReady ? "true" : "false"} tabIndex={0}>
         {!frameReady && <ViewportFrameLoading />}
-        <DesktopPortalFrame initialSrc={currentDesktopFrameSrc} frameRef={frameRef} onReady={() => setLoadedFrameKey(frameKey)} />
+        <PinnedPortalFrame
+          className="portal-desktop-lock-frame"
+          name={DESKTOP_FRAME_NAME}
+          title="고등부 통합사이트 PC 화면"
+          initialSrc={currentDesktopFrameSrc}
+          frameRef={frameRef}
+          onReady={() => setLoadedFrameKey(frameKey)}
+        />
       </main>
     );
   }
@@ -183,12 +191,12 @@ function PortalViewport({ children, pathname }: { children: React.ReactNode; pat
         <GlobalPortalHeader />
         <main className="portal-mobile-preview-stage" aria-label="모바일 화면 미리보기" data-frame-ready={frameReady ? "true" : "false"}>
           {!frameReady && <ViewportFrameLoading compact />}
-          <iframe
-            ref={frameRef}
+          <PinnedPortalFrame
             className="portal-mobile-preview-frame"
-            src={currentMobileFrameSrc}
             title="고등부 통합사이트 모바일 화면"
-            onLoad={() => setLoadedFrameKey(frameKey)}
+            initialSrc={currentMobileFrameSrc}
+            frameRef={frameRef}
+            onReady={() => setLoadedFrameKey(frameKey)}
           />
         </main>
       </>
@@ -199,6 +207,7 @@ function PortalViewport({ children, pathname }: { children: React.ReactNode; pat
     <>
       <ConnectivityBanner />
       <SuggestionResolutionNotifier />
+      <TabWarmer />
       <GlobalPortalHeader />
       <div className="portal-content-frame">{children}</div>
     </>

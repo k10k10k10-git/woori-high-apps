@@ -160,8 +160,37 @@ describe("요청자 토큰 확인", () => {
   ])("폐기·만료 토큰과 인증 서버 장애를 구분한다 (%o)", async (error, code) => {
     const { auth } = admin();
     mocks.getUser.mockResolvedValue({ data: { user: null }, error });
+    // whoami 는 함께 묻지만, 그 답이 정상이든 오류든 인증 서버의 거절 사유가 그대로 남는다.
+    for (const whoami of [{ data: [{ uid: "legacy-uid" }], error: null }, { data: null, error: { code: "PGRST301" } }, { data: null, error: { code: "" } }]) {
+      mocks.userRpc.mockResolvedValue(whoami);
+      await expect(auth.verifyAccessToken("t")).rejects.toMatchObject({ code });
+    }
+    mocks.userRpc.mockRejectedValue(new Error("network"));
     await expect(auth.verifyAccessToken("t")).rejects.toMatchObject({ code });
-    expect(mocks.userRpc).not.toHaveBeenCalled();
+  });
+  it.each([
+    [{ data: null, error: { code: "PGRST301" } }, "invalid_token"],
+    [{ data: null, error: { code: "" } }, "auth_unavailable"],
+    [{ data: [], error: null }, "invalid_token"],
+  ])("인증 서버가 받아들인 토큰도 규칙 uid 를 못 얻으면 거절한다(%#)", async (whoami, code) => {
+    const { auth } = admin();
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "sb-1" } }, error: null });
+    mocks.userRpc.mockResolvedValue(whoami);
+    await expect(auth.verifyAccessToken("t")).rejects.toMatchObject({ code });
+  });
+  it("인증 확인과 whoami 를 함께 묻되, 인증 서버가 답하기 전에는 신원을 내주지 않는다", async () => {
+    const { auth } = admin();
+    let accept!: (value: unknown) => void;
+    mocks.getUser.mockReturnValue(new Promise((done) => { accept = done; }));
+    mocks.userRpc.mockResolvedValue({ data: [{ uid: "legacy-uid" }], error: null });
+    const settled = vi.fn();
+    const verifying = auth.verifyAccessToken("t").then((account) => { settled(); return account; });
+    await new Promise((done) => setTimeout(done, 0));
+    expect(mocks.getUser).toHaveBeenCalledOnce();
+    expect(mocks.userRpc).toHaveBeenCalledOnce();
+    expect(settled).not.toHaveBeenCalled();
+    accept({ data: { user: { id: "sb-1" } }, error: null });
+    await expect(verifying).resolves.toMatchObject({ uid: "legacy-uid" });
   });
   it("정지된 계정과 익명 계정을 표시한다", async () => {
     const { auth } = admin();

@@ -24,6 +24,7 @@ import SearchOverlay from "./SearchOverlay";
 import type { SearchIndexInput } from "@/features/iguard/lib/personIndex";
 import { currentBlockFor, currentRetreatDay } from "@/features/iguard/lib/scheduleTime";
 import { IGUARD_VIEW_GROUPS } from "@/features/portal/featureCatalog";
+import { tabPreloadHandlers, useIdleTabPreload, type TabLoader } from "@/features/portal/tabPreload";
 import RetreatHeaderTitle from "../RetreatHeaderTitle";
 import RetreatAreaNav from "@/features/portal/RetreatAreaNav";
 import { canAccessArea, iguardScopeOf } from "@/features/portal/accessPolicy";
@@ -59,6 +60,39 @@ const GbsPlacesView = dynamic(() => import("./GbsPlacesView"), { ssr: false, loa
 const BadgeCardsView = dynamic(() => import("./BadgeCardsView"), { ssr: false, loading: viewFallback });
 const GuideView = dynamic(() => import("./InfoViews").then(m => m.GuideView), { ssr: false, loading: viewFallback });
 const TodosView = dynamic(() => import("./InfoViews").then(m => m.TodosView), { ssr: false, loading: viewFallback });
+
+// 미리 받기 표 — 위 dynamic()과 같은 import라 같은 파일을 가리킨다. 뷰를 늘리면 두 곳에 함께 적는다.
+// 정적으로 둔 cue·board는 없다.
+const VIEW_LOADERS: Partial<Record<string, TabLoader>> = {
+  check: () => import("./ChecklistView"),
+  rooms: () => import("./RoomsView"),
+  lodging: () => import("./LodgingMapView"),
+  lodgingmap: () => import("./LodgingMapView"),
+  meals: () => import("./MealsView"),
+  staff: () => import("./StaffView"),
+  programs: () => import("./PublishedProgramsView"),
+  schedule: () => import("./ScheduleView"),
+  overview: () => import("./ScheduleOverviewView"),
+  posts: () => import("./PostsView"),
+  movements: () => import("./MovementsView"),
+  buses: () => import("./BusesView"),
+  seating: () => import("./SeatingView"),
+  leadercue: () => import("./LeaderCueManageView"),
+  groupstaff: () => import("./GroupStaffView"),
+  gbs: () => import("./GbsPlacesView"),
+  badge: () => import("./BadgeCardsView"),
+  guide: () => import("./InfoViews"),
+  todos: () => import("./InfoViews"),
+};
+
+/** 실행 역할은 실행 그룹의 뷰만 열 수 있다. */
+function canOpenView(key: string, executionOnly: boolean): boolean {
+  return !executionOnly || IGUARD_VIEW_GROUPS[0].views.some(v => v.key === key);
+}
+/** 권한이 없어 안내만 뜨는 뷰는 코드도 받지 않는다. */
+function viewLoader(key: string, executionOnly: boolean): TabLoader | undefined {
+  return canOpenView(key, executionOnly) ? VIEW_LOADERS[key] : undefined;
+}
 
 function parseNames(value?: string): string[] {
   return (value || "")
@@ -183,12 +217,18 @@ function IguardWorkspace({ id }: { id: string }) {
   // 모든 업무 이름은 표시하되 기존 실행 역할의 범위 밖 내용은 마운트하지 않는다.
   const visibleGroups = IGUARD_VIEW_GROUPS;
   const activeView = visibleGroups.some(g => g.views.some(v => v.key === view)) ? view : "cue";
-  const viewAllowed = !executionOnly || visibleGroups[0].views.some(v => v.key === activeView);
+  const viewAllowed = canOpenView(activeView, executionOnly);
 
   const activeGroup = useMemo(
     () => visibleGroups.find(g => g.views.some(v => v.key === activeView)) ?? visibleGroups[0],
     [activeView, visibleGroups]
   );
+  const firstViewShown = !!retreat && !dataLoading;
+  const idleLoaders = useMemo(
+    () => firstViewShown ? activeGroup.views.map(v => viewLoader(v.key, executionOnly)) : null,
+    [activeGroup, executionOnly, firstViewShown],
+  );
+  useIdleTabPreload(idleLoaders);
   // 행정 데이터 형태 계약 점검 (스탭에겐 숨김 — 기획/운영자용 경고)
   const compatWarnings = useMemo(
     () => (executionOnly ? [] : checkAdminCompat(students, groups)),
@@ -299,12 +339,12 @@ function IguardWorkspace({ id }: { id: string }) {
               )}
             </div>
           </div>
-          {isMobileView && activeGroup.label === "실행" && <nav className="field-group-tabs flex gap-1 overflow-x-auto" aria-label="현장 전체 업무">{visibleGroups.map(g => <button key={g.label} className="workspace-group-tab" onClick={() => selectView(g.views[0].key)}>{g.label}{executionOnly && g.label !== "실행" ? " · 권한 필요" : ""}</button>)}</nav>}
+          {isMobileView && activeGroup.label === "실행" && <nav className="field-group-tabs flex gap-1 overflow-x-auto" aria-label="현장 전체 업무">{visibleGroups.map(g => <button key={g.label} className="workspace-group-tab" onClick={() => selectView(g.views[0].key)} {...tabPreloadHandlers(viewLoader(g.views[0].key, executionOnly))}>{g.label}{executionOnly && g.label !== "실행" ? " · 권한 필요" : ""}</button>)}</nav>}
           {isMobileView && activeGroup.label === "실행" ? (
             <div className="iguard-mobile-tabs" role="tablist" aria-label="수련회 현장 주요 업무">
               {mobileExecutionTabs.map((item) => {
                 const selected = item.key === "rooms" ? mobileInfoActive : activeView === item.key;
-                return <button key={item.key} role="tab" aria-selected={selected} onClick={() => selectView(item.key)}>{item.label}</button>;
+                return <button key={item.key} role="tab" aria-selected={selected} onClick={() => selectView(item.key)} {...tabPreloadHandlers(viewLoader(item.key, executionOnly))}>{item.label}</button>;
               })}
             </div>
           ) : (
@@ -313,6 +353,7 @@ function IguardWorkspace({ id }: { id: string }) {
                 const active = g.label === activeGroup.label;
                 return (
                   <button key={g.label} onClick={() => selectView(g.views[0].key)}
+                    {...tabPreloadHandlers(viewLoader(g.views[0].key, executionOnly))}
                     role="tab"
                     aria-selected={active}
                     className="workspace-group-tab">
@@ -328,6 +369,7 @@ function IguardWorkspace({ id }: { id: string }) {
           <div className={`${shellWidth} workspace-wrap--tabs flex gap-0 overflow-x-auto`} role="tablist" aria-label={`${activeGroup.label} 하위 탭`}>
             {activeGroup.views.map(v => (
               <button key={v.key} onClick={() => selectView(v.key)}
+                {...tabPreloadHandlers(viewLoader(v.key, executionOnly))}
                 role="tab"
                 aria-selected={activeView === v.key}
                 className="workspace-tab shrink-0"
@@ -344,7 +386,7 @@ function IguardWorkspace({ id }: { id: string }) {
           <div className="mobile-subtabs iguard-info-tabs" role="tablist" aria-label="수련회 현장 정보">
             {([
               ["rooms", "조별 정보"], ["lodging", "숙소 안내"], ["buses", "버스"], ["seating", "자리"], ["meals", "식사"], ["programs", "프로그램"],
-            ] as const).map(([key, label]) => <button key={key} role="tab" aria-selected={activeView === key} onClick={() => selectView(key)}>{label}{executionOnly && !visibleGroups[0].views.some(v => v.key === key) ? " · 권한 필요" : ""}</button>)}
+            ] as const).map(([key, label]) => <button key={key} role="tab" aria-selected={activeView === key} onClick={() => selectView(key)} {...tabPreloadHandlers(viewLoader(key, executionOnly))}>{label}{!canOpenView(key, executionOnly) ? " · 권한 필요" : ""}</button>)}
           </div>
         )}
         {!viewAllowed && <WorkspaceAccessGate allowed={false} area={`${activeGroup.label} 업무`} embedded backHref={`/events/${encodeURIComponent(id)}/field?view=cue`} backLabel="실행 업무로">{null}</WorkspaceAccessGate>}

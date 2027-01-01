@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Database } from "@phosphor-icons/react";
 import { Retreat, TeacherAttendance } from "@/lib/types";
-import { getTeachers, subscribeToTeachers, saveTeacher, updateTeacher, deleteTeacher, loadTeachersFromDB, getRetreats } from "@/lib/db";
+import { getTeachers, subscribeToTeachers, saveTeacher, updateTeacher, deleteTeacher, loadTeachersFromDB, getRetreatIds } from "@/lib/db";
 import { prepareTeacherUpdate } from "@/lib/teacherWrite";
 import { resolveTeacherGender } from "@/lib/teacherGender";
 import {
@@ -199,18 +199,20 @@ async function handleSave() {
 
   async function openImport() {
     try {
-      const { teachers: dbTeachers, hasStaffNode } = await loadTeachersFromDB(retreat.year);
+      const { teachers: dbTeachers, hasStaffNode, coTeachersUnavailable } = await loadTeachersFromDB(retreat.year, retreat.id);
       const currentTeachers = await getTeachers(retreat.id);
+      if (coTeachersUnavailable) {
+        toast("공동 담임을 확인하지 못해 반마다 담임 한 명만 표시했습니다. 잠시 후 다시 불러와 주세요.", "warning");
+      }
       if (!hasStaffNode) {
         toast(`${retreat.year}년 공식스탭(teacherStaff) 데이터가 없습니다. '교사/스탭 출석부'에서 ${retreat.year}년 스탭을 먼저 등록한 뒤 불러오세요. (지금은 반교사만 표시됩니다)`, "warning");
       }
 
       // 이전 수련회에서 수동 등록된 비반담임 교사(부장·회계·전도사 등)를 가져오기
-      const allRetreats = await getRetreats();
-      const otherRetreats = allRetreats.filter(r => r.id !== retreat.id);
+      const otherRetreatIds = (await getRetreatIds()).filter(id => id !== retreat.id);
       const seenNames = new Set(dbTeachers.map(t => `${t.bu}-${t.name}`));
-      for (const r of otherRetreats) {
-        const prevTeachers = await getTeachers(r.id);
+      for (const id of otherRetreatIds) {
+        const prevTeachers = await getTeachers(id);
         prevTeachers.forEach(t => {
           if (t.bu === "스탭") return;
           if (/\d학년\s*\d+반/.test(t.classKey)) return;
@@ -250,7 +252,8 @@ async function handleSave() {
     if (toAdd.length === 0) return setShowImport(false);
     setImporting(true);
     try {
-      // originKey 기준 upsert: 같은 출처가 이미 있으면 갱신(개명/반변경 반영), 없으면 신규.
+      // 부·반·이름이 모두 같은 사람이 있으면 그 사람이다(담임이 둘인 반에서 다른 선생님 기록을 덮지 않는다).
+      // 다음은 originKey 기준 upsert: 같은 출처가 이미 있으면 갱신(개명/반변경 반영), 없으면 신규.
       // originKey 없는 레거시 교사는 부-반-이름으로 폴백 매칭해 originKey를 backfill(중복 방지).
       const currentTeachers = await getTeachers(retreat.id);
       const byOrigin = new Map(teachers.filter(t => t.originKey).map(t => [t.originKey!, t]));
@@ -258,7 +261,7 @@ async function handleSave() {
       const byLegacy = new Map(currentTeachers.map(t => [teacherExactKey(t), t]));
       const byName = new Map(currentTeachers.map(t => [teacherNameKey(t), t]));
       for (const t of toAdd) {
-        const existing = byOrigin.get(t.originKey) ?? byLegacy.get(teacherExactKey(t)) ?? byName.get(teacherNameKey(t));
+        const existing = byLegacy.get(teacherExactKey(t)) ?? byOrigin.get(t.originKey) ?? byName.get(teacherNameKey(t));
         if (existing) {
           // 이름/부/반만 출석부 원본 기준으로 갱신, 나머지 수련회 입력값은 보존
           const sourceGender = t.gender || resolveTeacherGender(existing) || undefined;

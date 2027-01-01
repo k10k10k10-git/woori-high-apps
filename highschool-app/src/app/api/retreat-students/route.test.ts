@@ -5,17 +5,20 @@ const mocks = vi.hoisted(() => ({
   actor: { roles: { semester: "none", retreat: "fieldStaff" } },
   data: {} as Record<string, unknown>,
   homerooms: vi.fn<(year: number) => Promise<unknown>>(),
+  reads: [] as string[],
 }));
 vi.mock("@/features/praise/server/httpAuth", () => ({ authenticatePraiseRequest: async () => mocks.actor }));
 vi.mock("@/features/praise/server/supabaseAdmin", () => ({
-  getPraiseAdmin: () => ({ database: { get: async (path: string) => mocks.data[path] ?? null }, readRetreatHomeroomNames: mocks.homerooms }),
+  getPraiseAdmin: () => ({ database: { get: async (path: string) => { mocks.reads.push(path); return mocks.data[path] ?? null; } }, readRetreatHomeroomNames: mocks.homerooms }),
   PraiseRequestError: class PraiseRequestError extends Error {},
   praiseUnavailable: () => new Error("조회 오류"),
 }));
+import { rosterStudentsFromClasses } from "@/lib/rosterStudents";
 import { GET } from "./route";
 
 beforeEach(() => {
   mocks.actor.roles.retreat = "fieldStaff";
+  mocks.reads = [];
   mocks.homerooms.mockReset().mockResolvedValue(null);
   mocks.data = {
     "retreats/camp/year": 2026,
@@ -64,6 +67,43 @@ describe("수련회 현장 학생 API", () => {
     mocks.homerooms.mockRejectedValue(new Error("조회 실패"));
     const response = await GET(new Request("https://example.test/api/retreat-students?retreatId=camp"));
     expect(response.status).toBe(200);
-    expect((await response.json()).classes["1-1-1"]).toMatchObject({ teacher: "대표담임" });
+    const body = await response.json();
+    expect(body.classes["1-1-1"]).toMatchObject({ teacher: "대표담임" });
+    expect(body.homeroomsUnavailable).toBe(true);
+  });
+  const nodes = ["participants", "groups", "rooms", "cellColors", "partialAttendances"].map((field) => `retreats/camp/${field}`);
+  it.each(["superAdmin", "pastor", "adminTeam"])("전체 명단 역할은 연도와 출석부만 읽는다 (%s)", async (role) => {
+    mocks.actor.roles.retreat = role;
+    const body = await (await GET(new Request("https://example.test/api/retreat-students?retreatId=camp"))).json();
+    expect(mocks.reads).toEqual(["retreats/camp/year", "classes/2026"]);
+    expect(Object.keys(body.students)).toEqual(["1_s1", "1_s2"]);
+    expect(body.students["1_s2"].phone).toBe("222");
+    expect(body.classes).toEqual(mocks.data["classes/2026"]);
+  });
+  it.each(["leader", "iguardTeam", "fieldStaff"])("제한된 역할은 행사 노드 다섯 개로 학생을 고른다 (%s)", async (role) => {
+    mocks.actor.roles.retreat = role;
+    const body = await (await GET(new Request("https://example.test/api/retreat-students?retreatId=camp&students=classes"))).json();
+    expect(mocks.reads).toEqual(["retreats/camp/year", "classes/2026", ...nodes]);
+    expect(Object.keys(body.students)).toEqual(["1_s1"]);
+    expect(body.studentsInClasses).toBeUndefined();
+    expect(JSON.stringify(body)).not.toMatch(/불참자|111|222/);
+  });
+  it("역할이 없으면 아무 것도 읽지 않는다", async () => {
+    mocks.actor.roles.retreat = "none";
+    await GET(new Request("https://example.test/api/retreat-students?retreatId=camp"));
+    expect(mocks.reads).toEqual([]);
+  });
+  it("classes만 받겠다고 한 화면에는 명단을 한 번만 보내고, 거기서 만든 students는 옛 응답과 같다", async () => {
+    mocks.actor.roles.retreat = "adminTeam";
+    mocks.data["classes/2026"] = {
+      "1-1-1": { teacher: "담임", students: { s1: { name: "참가자", id: " 77 ", phone: "111" }, s2: { name: "불참자" }, bad: { phone: "이름 없음" } } },
+      "2-3-10": { students: { s1: { name: "다른 부", buNum: 9 } } },
+      "1-1-2": { teacher: "학생 없는 반" }, other: { students: { x: { name: "반 아님" } } },
+    };
+    const old = await (await GET(new Request("https://example.test/api/retreat-students?retreatId=camp"))).json();
+    const once = await (await GET(new Request("https://example.test/api/retreat-students?retreatId=camp&students=classes"))).json();
+    expect(once).toEqual({ year: 2026, studentsInClasses: true, classes: old.classes });
+    expect(rosterStudentsFromClasses(once.classes).students).toEqual(old.students);
+    expect(Object.keys(old.students)).toEqual(["1_77", "1_s2", "2_s1"]);
   });
 });

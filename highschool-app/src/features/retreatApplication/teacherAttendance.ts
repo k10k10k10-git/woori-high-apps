@@ -7,6 +7,13 @@ export const teacherAttendanceDepartments = ["1부", "2부", "스탭"] as const;
 export const teacherAttendanceStatuses = ["전참", "부분참", "불참"] as const;
 export const teacherTravelOptions = ["자차 이용", "카풀 필요"] as const;
 export const partialScheduleLimit = 160;
+export const teacherPartialAttendanceRequired = "부분 참석 날짜, 출발 시간, 이동 수단, 출발지를 모두 입력해 주세요.";
+
+const partialAttendanceFields = ["partialDate", "departureTime", "travel", "departurePlace"] as const;
+
+export function hasTeacherPartialAttendance(answers: Partial<Record<typeof partialAttendanceFields[number], string>>) {
+  return partialAttendanceFields.every(field => !!answers[field]?.trim());
+}
 
 export function teacherPartialDates(dates: string): string[] {
   const range = readApplicationDateRange(dates);

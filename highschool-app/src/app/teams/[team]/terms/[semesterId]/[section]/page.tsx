@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { sundayTeamOf } from "@/features/portal/featureCatalog";
-import TeamTermWorkspace, { type TeamTermSection } from "@/features/teams/TeamTermWorkspace";
+import type { TeamTermSection } from "@/features/teams/TeamTermFrame";
+import TeamTermWorkspace from "@/features/teams/TeamTermWorkspace";
 
 const SECTIONS = new Set<TeamTermSection>(["overview", "roster", "attendance", "curriculum", "records"]);
 

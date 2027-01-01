@@ -50,6 +50,24 @@ export function resolvedContact(
   };
 }
 
+/** 명단용 연락처 자료가 모두 왔는지. 실패한 자료가 하나라도 있으면 failed다. */
+export type RosterContactStatus = "loading" | "ready" | "failed";
+
+const EMPTY_CONTACT_LABELS: Record<RosterContactStatus, string> = {
+  loading: "불러오는 중",
+  ready: "연락처 없음",
+  failed: "연락처 확인 못 함",
+};
+
+/** 자료가 다 오기 전에는 번호도 '연락처 없음'도 보이지 않는다. 신청서 수정값이 원장값보다 늦게 오면 옛 번호가 먼저 보이기 때문이다. */
+export function rosterContactView(
+  status: RosterContactStatus,
+  privateValue: ApplicationPrivate | undefined,
+  rosterValue: RosterContact | undefined,
+): RosterContact & { emptyLabel: string } {
+  return { ...(status === "loading" ? {} : resolvedContact(privateValue, rosterValue)), emptyLabel: EMPTY_CONTACT_LABELS[status] };
+}
+
 /** 원장 기본값과 같은 값은 복사 저장하지 않는다. 이후 원장 변경을 실시간으로 따라가기 위함이다. */
 export function contactOverrideValue(input: string, rosterDefault?: string): string {
   const value = input.trim();

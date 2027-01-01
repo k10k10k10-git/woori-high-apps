@@ -80,7 +80,7 @@ export interface TeacherAttendance {
   source?: "attendance-db" | "manual-assistant" | "manual-retreat";
   originType?: "class-teacher" | "official-staff" | "assistant-staff" | "manual-teacher";
   // 출석부 원본과의 안정적 연결 키 — 불러오기 재실행 시 개명/반변경에도 중복 생성 대신 갱신(upsert).
-  //   반교사: `class:{부-학년-반}`,  공식스탭: `staff:{teacherStaff 노드키}`
+  //   반교사: `class:{부-학년-반}`(공동 담임 반은 `class:{부-학년-반}:{이름}`),  공식스탭: `staff:{teacherStaff 노드키}`
   originKey?: string;
 }
 
