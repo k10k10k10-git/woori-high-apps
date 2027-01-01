@@ -84,6 +84,13 @@ export async function loadSharedAttendance(state: PraiseState, scope?: { meeting
   }
   assertPraiseId(sid); assertPraiseId(teamId);
   const cellSession = scope ? assertPraiseId(linked[0].linkedSessionId!) : undefined;
+  // 학기 전체 출석은 받지 않고 연결된 회차만 읽는다. 연결 근거와 함께 시작하며, 아래 검증을 통과한 회차의 값만 쓴다.
+  const attendanceRows = new Map([...new Set(linked.map(m => assertPraiseId(m.linkedSessionId!)))].map((sessionId) => {
+    return [sessionId, cellKey
+      ? readSharedPath(paths.attendanceEntry(sid, "team", sessionId, assertPraiseId(cellKey))).then((value) => ({ [cellKey]: value }) as Record<string, unknown>)
+      : readSharedPath(paths.attendanceSession(sid, "team", sessionId)).then(asRecord)] as const;
+  }));
+  attendanceRows.forEach((rows) => { rows.catch(() => {}); }); // 연결 근거의 실패가 먼저다. 쓰는 회차의 실패는 아래에서 그대로 던진다.
   const [team, applicationValue, sessionValue, meta] = await Promise.all([
     readSharedPath(paths.team(sid, teamId)),
     readSharedPath(cellKey ? paths.application(sid, assertPraiseId(cellKey)) : paths.applications(sid)),
@@ -95,16 +102,13 @@ export async function loadSharedAttendance(state: PraiseState, scope?: { meeting
   const applicationCounts = new Map<string, number>(), sessionCounts = new Map<string, number>();
   for (const p of Object.values(state.people)) if (p.rosterLink?.applicationKey) applicationCounts.set(p.rosterLink.applicationKey, (applicationCounts.get(p.rosterLink.applicationKey) ?? 0) + 1);
   for (const m of Object.values(state.meetings)) if (m.linkedSessionId) sessionCounts.set(m.linkedSessionId, (sessionCounts.get(m.linkedSessionId) ?? 0) + 1);
-  // 회차 목록은 한 번, 필요한 출석 회차만 제한 병렬로 읽는다. 전체 학기 출석을 다운로드하지 않는다.
-  for (let start = 0; start < linked.length; start += 6) await Promise.all(linked.slice(start, start + 6).map(async m => {
+  for (const m of linked) {
     const sessionId = assertPraiseId(m.linkedSessionId!);
     const session = asRecord(sessions[sessionId]);
     const uniqueSession = sessionCounts.get(sessionId) === 1;
     const open = sharedSessionOpen(session);
     const rows = team && session.date === m.date && uniqueSession && open
-      ? cellKey
-        ? { [cellKey]: await readSharedPath(paths.attendanceEntry(sid, "team", sessionId, cellKey)) }
-        : asRecord(await readSharedPath(paths.attendanceSession(sid, "team", sessionId)))
+      ? await attendanceRows.get(sessionId)!
       : {};
     for (const p of students) {
       const key = p.rosterLink?.applicationKey;
@@ -127,7 +131,7 @@ export async function loadSharedAttendance(state: PraiseState, scope?: { meeting
         updatedBy: valid && typeof record.by === "string" ? record.by : "", ...(valid && record.s === "지각" ? { originalStatus: "LATE" as const } : {}) };
       if (valid) { snapshot.targets[m.id] ??= {}; snapshot.targets[m.id][p.id] = { semesterId: sid, sessionId, applicationKey: key, raw, mappingProof: sharedMappingProof(meta, team, session, applications[key]), studentId: p.rosterLink!.studentId!, teamId, meetingDate: m.date }; }
     }
-  }));
+  }
   return snapshot;
 }
 export function overlaySharedAttendance(state: PraiseState, snapshot: SharedAttendanceSnapshot): PraiseState {
