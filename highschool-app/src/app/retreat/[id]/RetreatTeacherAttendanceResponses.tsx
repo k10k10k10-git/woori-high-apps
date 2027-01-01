@@ -22,6 +22,8 @@ function responseDetails(row: TeacherAttendanceResponse) {
     ["출발 시간", row.departureTime],
     ["이동 수단", row.travel],
     ["출발지", row.departurePlace],
+    ["카풀 운영 가능 여부", row.carpoolAvailable === undefined ? "" : row.carpoolAvailable ? "가능" : "불가능"],
+    ["탑승 가능 인원", row.carpoolSeats ? `${row.carpoolSeats}명` : ""],
     ["자녀 참석", row.childrenCount ? row.childrenCount + "명" : ""],
     [consentLabel, row.insuranceConsent === undefined ? "" : row.insuranceConsent ? "동의" : "미동의"],
   ].filter((item): item is [string, string] => !!item[1]);

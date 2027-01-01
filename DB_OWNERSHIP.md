@@ -110,7 +110,7 @@
 | `retreatsPrivate/{id}/applicationResponseSheetId` | 행정 | - | 행정만 | 신청 접수·여행자보험이 읽는 해당 수련회의 신청서 ID. 시트 설정에서 선택하며 응답을 복제하지 않음 |
 | `retreatsPrivate/{id}/teacherAttendanceSheetId` | 행정 | - | 행정만 | 교사 참석·카풀 탭에서 함께 읽을 교사 응답 시트의 신청서 ID. 같은 수련회의 시트만 연결 |
 | `retreatsPrivate/{id}/applicationResponses/{formId}/{responseId}` | 행정 | - | 접수 서버·행정 | 신청 접수의 정보 수정은 해당 응답과 명단에 원자적으로 반영. 여행자보험 동의 시각과 암호화 번호를 저장하고, 수련회 행정팀 역할에만 복호화 조회를 허용 |
-| `retreatsPrivate/{id}/teacherAttendanceResponses/{formId}/{responseId}` | 행정 | - | 접수 서버·행정 | 같은 신청서에 연결된 교사 참석 응답. 성함·참석 여부·부분 참석 일정과 이동 정보·자녀 참석 인원·보험 동의 여부·제출 시각을 저장. 동의한 보험 번호의 암호문과 동의 시각을 저장하며 수련회 행정팀만 번호를 복호화해 조회할 수 있음. 기존 응답의 소속과 일정 문구도 읽기 지원 |
+| `retreatsPrivate/{id}/teacherAttendanceResponses/{formId}/{responseId}` | 행정 | - | 접수 서버·행정 | 같은 신청서에 연결된 교사 참석 응답. 성함·참석 여부·부분 참석 일정과 이동 정보·자차 이용 교사의 카풀 운영 가능 여부와 탑승 가능 인원·자녀 참석 인원·보험 동의 여부·제출 시각을 저장. 동의한 보험 번호의 암호문과 동의 시각을 저장하며 수련회 행정팀만 번호를 복호화해 조회할 수 있음. 기존 응답의 소속과 일정 문구도 읽기 지원 |
 | `retreatsPrivate/{id}/participantContactsBackups` | 행정 | - | 행정만 | 연락처 전체 덮어쓰기 전 롤링 백업. 기존 공개 participants 백업은 이관하지 않음 |
 | `retreatAdmins` | 행정 | 통합 앱 인증·역할 판정 | 행정만 | 통합 역할 판정 원천. `{email, name, approvedAt, role, semesterRole?, retreatRole?, teamMemberships?}` — 두 역할 필드가 없으면 `role`에서 하위호환 파생. 팀 연결은 이가드 원장과 병합해 읽음 |
 | `retreatPending` | 행정 | - | 행정만 | 없음 |

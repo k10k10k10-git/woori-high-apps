@@ -50,6 +50,7 @@ function SheetResponses({ responses, teachers, refresh, carpool, showTable }: Re
 }) {
   const rows = Array.isArray(responses)
     ? responses.filter(row => !carpool || (row.status === "부분참" && !!row.travel)) : [];
+  const carpoolOffers = carpool ? rows.filter(row => row.carpoolAvailable === true && row.carpoolSeats) : [];
 
   return <>
     {responses === "error" && <p role="alert">교사 응답을 불러오지 못했습니다.</p>}
@@ -59,6 +60,20 @@ function SheetResponses({ responses, teachers, refresh, carpool, showTable }: Re
     {Array.isArray(responses) && rows.length === 0 && <p className="text-sm text-slate-500">
       {carpool ? "제출된 교사 이동 응답이 없습니다." : "제출된 교사 응답이 없습니다."}
     </p>}
+    {carpoolOffers.length > 0 && <section aria-label="카풀 운영 가능 교사">
+      <h4 className="mb-3 text-sm font-semibold text-slate-600">카풀 운영 가능 교사</h4>
+      <ul className="metric-strip metric-strip--wide">
+        {carpoolOffers.map(row => <li key={row.id}>
+          <div className="mb-1 text-sm font-semibold text-slate-700">{row.name}</div>
+          <div className="break-words text-xs text-slate-500">
+            {[formatApplicationDates(row.partialDate ?? "", "with-weekday"), row.departureTime].filter(Boolean).join(" · ")}
+          </div>
+          <div className="mt-2 break-words text-xs text-slate-700">
+            {[row.departurePlace, `탑승 가능 ${row.carpoolSeats}명`].filter(Boolean).join(" · ")}
+          </div>
+        </li>)}
+      </ul>
+    </section>}
     {showTable && rows.length > 0 && <div className="max-h-[min(60dvh,28rem)] overflow-auto overscroll-contain" tabIndex={0}
       role="region" aria-label={carpool ? "연결된 교사 이동 응답" : "연결된 교사 참석 응답"}>
       <table className="min-w-full text-left text-sm">

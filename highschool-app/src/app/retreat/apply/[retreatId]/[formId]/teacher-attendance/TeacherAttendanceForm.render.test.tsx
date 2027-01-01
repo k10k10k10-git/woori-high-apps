@@ -45,9 +45,27 @@ it.each([
   const place = screen.getByRole("textbox", { name: new RegExp(departureLabel) });
   expect(place).toBeRequired();
   fireEvent.change(place, { target: { value: "  " } });
-  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  fireEvent.submit(place.closest("form")!);
   expect(screen.getByRole("alert")).toHaveTextContent("출발지를 모두 입력해 주세요.");
   fireEvent.change(place, { target: { value: "예시역" } });
+  if (travel === "자차 이용") {
+    const yes = screen.getByRole("radio", { name: "가능합니다" });
+    expect(yes).toBeRequired();
+    expect(screen.getByRole("radio", { name: "불가능합니다" })).toBeRequired();
+    fireEvent.submit(yes.closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent("카풀 운영 가능 여부를 선택해 주세요.");
+    fireEvent.click(yes);
+    const seats = screen.getByRole("spinbutton", { name: /탑승 가능 인원/ });
+    expect(seats).toBeRequired();
+    fireEvent.submit(seats.closest("form")!);
+    expect(screen.getByRole("alert")).toHaveTextContent("탑승 가능 인원을 1명 이상 입력해 주세요.");
+    fireEvent.change(seats, { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("radio", { name: "불가능합니다" }));
+    expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+    fireEvent.click(yes);
+  } else {
+    expect(screen.queryByRole("radio", { name: "가능합니다" })).not.toBeInTheDocument();
+  }
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
 
   fireEvent.change(screen.getByRole("textbox", { name: /자녀 참석 여부/ }), { target: { value: "2명" } });
@@ -81,6 +99,7 @@ it.each([
     answers: {
       name: "예시교사", status: "부분참", partialDate: "2027-01-30", departureTime: "토요일 오후",
       travel, departurePlace: "예시역", childrenCount: "2", insuranceConsent: true,
+      ...(travel === "자차 이용" ? { carpoolAvailable: true, carpoolSeats: 3 } : {}),
     },
   });
 });
