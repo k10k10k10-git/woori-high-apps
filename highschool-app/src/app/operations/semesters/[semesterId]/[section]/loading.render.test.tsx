@@ -14,7 +14,9 @@ vi.mock("@/context/ViewModeContext", () => ({ useViewMode: () => ({ isMobileView
 // 어느 구독도 응답하지 않는다 — 실제 화면의 첫 로딩 모습이다.
 vi.mock("@/features/semester/db", () => {
   const wait = () => () => {};
-  return { subscribeSemesterMeta: wait, subscribeTeams: wait, subscribeSessions: wait, subscribeApplications: wait, subscribeTrainingClasses: wait };
+  return { subscribeSemesterMeta: wait, subscribeTeams: wait, subscribeSessions: wait, subscribeApplications: wait, subscribeTrainingClasses: wait,
+    subscribeAllAttendance: wait, subscribeCompletion: wait, subscribeArchiveLinks: wait,
+    subscribeClassesByYear: wait, subscribeStaffByYear: wait, subscribeApplicationsPrivate: wait };
 });
 for (const tab of ["IntakeTab", "AssignTab", "AttendanceTab", "CurriculumTab", "ArchiveTab", "SettingsTab"]) vi.doMock(`@/app/semester/[id]/${tab}`, () => ({ default: () => null }));
 
