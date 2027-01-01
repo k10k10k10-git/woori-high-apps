@@ -19,6 +19,15 @@ describe("class roster model", () => {
     expect(result[0].students[0]).toMatchObject({ id: "a", phone: "010", jang: true });
   });
 
+  it("공동 담임은 모두 표시하고 한 명이거나 미정인 반은 기존과 같다", () => {
+    const result = buildClassInfos({
+      "1-1-3": { teacher: "교사A" },
+      "1-1-4": { teacher: "교사B", teachers: ["교사B", "교사C"] },
+      "1-1-5": {},
+    });
+    expect(result.map(item => item.teachers)).toEqual([["교사A"], ["교사B", "교사C"], []]);
+  });
+
   it("normalizes roster-only alphabetic suffixes", () => {
     expect(stripRosterSuffix("김예원B")).toBe("김예원");
   });

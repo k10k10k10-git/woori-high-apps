@@ -2,6 +2,7 @@ import { parseClassKey } from "@/lib/classKey";
 
 type ClassRosterSource = Record<string, {
   teacher?: string;
+  teachers?: string[];
   students?: Record<string, { name: string; num?: number; phone?: string; jang?: boolean }>;
 }>;
 
@@ -19,7 +20,8 @@ export interface ClassInfo {
   buNum: number;
   grade: number;
   classNum: number;
-  teacher: string;
+  /** 담임 이름. 공동 담임이면 두 명 이상, 미정이면 빈 배열. */
+  teachers: string[];
   students: StudentInfo[];
 }
 
@@ -55,7 +57,7 @@ export function buildClassInfos(classesRaw: ClassRosterSource): ClassInfo[] {
     const students: StudentInfo[] = Object.entries(classData.students || {})
       .map(([id, student]) => ({ id, grade, classNum, name: student.name, num: student.num ?? 0, phone: student.phone, jang: !!student.jang }))
       .sort((left, right) => left.name.localeCompare(right.name, "ko"));
-    infos.push({ buNum, grade, classNum, teacher: classData.teacher || "", students });
+    infos.push({ buNum, grade, classNum, teachers: classData.teachers?.length ? classData.teachers : classData.teacher ? [classData.teacher] : [], students });
   });
   return infos.sort((left, right) => left.buNum - right.buNum || left.grade - right.grade || left.classNum - right.classNum);
 }
