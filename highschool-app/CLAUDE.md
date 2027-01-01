@@ -240,6 +240,9 @@
 
 - 앱 코드는 `firebase/database` 대신 **`@/lib/rtdb`**를 import 합니다(함수·타입 이름과 인자는 같음). 계약은 `../docs/SUPABASE_PLATFORM_CONTRACT.md`, Supabase 클라이언트는 `src/lib/supabase.ts`의 `getSupabase()` 하나뿐입니다. `activityLogWriteContract.test.ts`는 두 모듈명 모두에서 직접 쓰기를 막습니다.
 - 구독은 경로 값을 `api.rtdb_get(_many)`로 읽고, Realtime `rtdb.changes` 알림(또는 같은 내용의 비공개 Broadcast `rtdb:changes`)이 오면 겹치는 위치만(뿌리 아래면 바뀐 경로만) 다시 읽습니다. 두 길로 같은 변경 번호가 오면 한 번만 처리합니다. 쓰기는 즉시 화면에 보이고 서버 확인 때 Promise가 끝나며, 끊기면 메모리 대기열에서 순서대로 다시 보냅니다(트랜잭션도 같은 줄에 섭니다).
+- **떠난 구독의 값은 5분·60개까지 메모리에 남깁니다**(`repo.ts`의 `held`, 2027-01-01). 탭으로 돌아오면 먼저 보여 주고 뒤에서 늘 한 번 확인합니다. 그래서 **구독 콜백은 옛 값 → 새 값으로 두 번 올 수 있으니, 입력 화면은 구독 값으로 입력을 덮지 않습니다**(예: `mealCountDraft.ts`). `get()`·트랜잭션·`onlyOnce`는 남긴 값을 쓰지 않습니다. 로그아웃·계정 교체·권한 명단 변경·알림 길 끊김이면 전부 비웁니다.
+- 남겨도 되는 경로는 **`holdPolicy.ts`의 허용 목록**(retreats·semesters·prepMilestones·events)뿐이고, 그 아래라도 비공개·사본·연락처·생년월일 칸은 뺍니다. 조편성·방배정처럼 **화면 값 전체를 통째로 저장하는 자리**도 뺍니다. 개인정보를 담거나 통째로 저장하는 새 하위 노드를 만들면 `NEVER_HELD`에 적습니다.
+- 읽기는 두 줄입니다: 아직 값이 없는 위치의 처음 읽기(동시에 3개까지)는 다시 읽기를 기다리지 않습니다. 겹치는 경로는 함께 읽지 않고, 내 쓰기는 그 경로의 읽기가 모두 끝나야 걷힙니다(`settleOverlays`).
 - ⚠ **query는 서버 색인이 아니라 클라이언트 거르기**입니다. `limitToLast(1)`이어도 그 위치 전체를 받습니다(활동 로그 등 커지는 노드 주의). 구독 콜백은 등록 직후가 아니라 한 박자(microtask) 뒤에 처음 불립니다.
 - 시험은 업무 모듈이면 `vi.mock("@/lib/rtdb")`, 모듈 자체는 `src/lib/rtdb/testing/fakeSupabase.ts`(가짜 RPC·Realtime)를 씁니다.
 
