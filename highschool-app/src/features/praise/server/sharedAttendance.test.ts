@@ -158,6 +158,25 @@ describe("학기 공통 출석의 조회·미입력·매핑·권한", () => {
     await snapshot(); expect(memory.reads.filter(p => p === "semesters/2026-2/sessions")).toHaveLength(1);
     expect(memory.reads.filter(p => p.startsWith("semesters/2026-2/attendance/"))).toEqual(["semesters/2026-2/attendance/team/session", "semesters/2026-2/attendance/team/next"]);
   });
+  it("회차 출석은 연결 근거와 함께 읽기 시작하고, 중복 연결된 회차는 한 번만 읽는다", async () => {
+    const first = memory.state!.meetings.m_20260905;
+    memory.state!.meetings.same = { ...first, id: "same" };
+    const loading = snapshot();
+    expect([...memory.reads].sort()).toEqual([
+      "semesters/2026-2/applications", "semesters/2026-2/attendance/team/session", "semesters/2026-2/meta",
+      "semesters/2026-2/sessions", "semesters/2026-2/teams/praise",
+    ]);
+    await loading; expect(memory.reads).toHaveLength(5);
+  });
+  it("쓰지 않는 회차의 출석 읽기 실패는 무시하고, 쓰는 회차의 실패는 오류로 알린다", async () => {
+    const read = store.get;
+    const failing = vi.spyOn(store, "get").mockImplementation((path) => { if (path.startsWith("semesters/2026-2/attendance/")) throw new Error("network"); return read(path); });
+    try {
+      await expect(snapshot()).rejects.toMatchObject({ code: "shared_attendance_unavailable" });
+      memory.rows.set("semesters/2026-2/sessions", { session: { date: "2026-09-12" } });
+      expect((await snapshot()).sources.m_20260905.student.mapping).toBe("invalid");
+    } finally { failing.mockRestore(); }
+  });
   it("담당자에게 선택한 회차의 출결만 보낸 뒤 전체 표 조회에서 전체 회차를 읽는다", async () => {
     const first = memory.state!.meetings.m_20260905;
     memory.state!.meetings.next = { ...first, id: "next", date: "2026-09-12", worshipDate: "2026-09-13", linkedSessionId: "next" };
