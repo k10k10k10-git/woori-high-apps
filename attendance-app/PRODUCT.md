@@ -16,7 +16,7 @@ web
 
 ## Capabilities and Constraints
 
-- 정적 Next.js 앱을 Firebase Hosting에 배포한다. Firebase 프로젝트 `woori-high`는 통합 앱과 공유한다.
+- 2027년 1월에 닫았다. Firebase Hosting에는 `closed/`의 옮김 안내만 배포한다. Firebase 프로젝트 `woori-high`는 통합 앱과 공유한다.
 - 교사와 관리자의 데이터 접근 범위, 장결 분리, 행사 제외, 최근 주일 입력 계약을 유지한다.
 - 사용자의 2026-09-05 결정에 따라 공용 데모 모드를 유지한다. 데모의 실제 DB 권한과 교사처럼 보이는 화면 제한은 다른 계약이다.
 - 데이터·Rules·배포 안전 기준은 루트 `CLAUDE.md`, `DB_OWNERSHIP.md`, `OPERATIONS.md`가 원천이다.

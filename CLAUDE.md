@@ -151,7 +151,7 @@
 - `/ship`·`/handoff`의 오래된 직접 main 푸시·작업 브랜치 금지·마무리 재확인 지침이 충돌하면 이 저장소의 PR 기반 상시 승인 흐름을 따른다. 전역 명령 파일을 다른 프로젝트까지 영향을 주도록 수정하지 않는다.
 - 코드 회귀나 실제 배포 실패를 해결하고 진행한다. 기존 환경 미설정과 실제 테스트 실패를 구분해 보고하며 인증 가드 우회·테스트 삭제로 성공 처리하지 않는다.
 - `highschool-app`은 Vercel의 `highschool-app` 프로젝트로 배포한다. **2026-08-29부터 저장소가 연결돼 `main` 푸시가 자동 배포한다** — push 후 `/api/version`의 buildId와 `npx vercel ls`로 Ready를 확인한다. 수동 배포는 **저장소 루트에서** `npx vercel --prod`(Root Directory가 `highschool-app`이라 앱 폴더 안에서 실행하면 깨진다). `highschool-app/` 밖만 바뀐 푸시는 Ignored Build Step이 빌드를 건너뛴다.
-- 학생 앱은 Firebase Hosting(`firebase deploy --only hosting`, predeploy가 SW 캐시명 갱신).
+- 학생 출석부(`attendance-app`)는 2027년 1월에 닫았다. 출석은 우리틴즈 출석부에서 적고, 옛 주소에는 옮김 안내(`attendance-app/closed/`)만 올린다. 배포·되돌리기는 `OPERATIONS.md` 1장.
 - 배포 전 `npx tsc --noEmit` 0 errors + `npm test` 통과 필수.
 
 ## 스킬 지도 (반복 작업은 손으로 하지 말 것)
