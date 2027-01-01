@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { X } from "@phosphor-icons/react";
+import { useRef, useState } from "react";
 import type { IguardStaff } from "@/features/iguard/lib/types";
 
 // 스탭 명단·속성(나이·역할·본대여부·후발입소·프로그램팀·찬양팀·참석)은 모두
@@ -23,10 +24,14 @@ function fieldValue(staff: IguardStaff, key: FilterField) {
 }
 
 // 전체는 빈 값, 명단에서 비어 있는 항목은 별도 선택지로 둔다.
-const optionValue = (value: string) => `value:${value}`;
+const optionPrefix = "value:";
+const optionValue = (value: string) => `${optionPrefix}${value}`;
+const selectedLabel = (selected: string) => selected.slice(optionPrefix.length) || "미입력";
 
 export default function StaffView({ staff }: { retreatId: string; staff: IguardStaff[] }) {
   const [filters, setFilters] = useState<Partial<Record<FilterField, string>>>({});
+  const filterInputs = useRef<Partial<Record<FilterField, HTMLSelectElement | null>>>({});
+  const activeFilters = fields.filter(({ key }) => filters[key]);
   const visibleStaff = staff.filter(member => fields.every(({ key }) => {
     const selected = filters[key];
     return !selected || optionValue(fieldValue(member, key)) === selected;
@@ -43,12 +48,13 @@ export default function StaffView({ staff }: { retreatId: string; staff: IguardS
               const selected = filters[key] ?? "";
               const options = values.map(value => ({ value: optionValue(value), label: value || "미입력" }));
               if (selected && !options.some(option => option.value === selected)) {
-                options.push({ value: selected, label: selected.slice(optionValue("").length) || "미입력" });
+                options.push({ value: selected, label: selectedLabel(selected) });
               }
               return (
                 <label key={key} className="grid min-w-0 gap-1 text-xs font-medium text-slate-700">
                   {label}
                   <select
+                    ref={element => { filterInputs.current[key] = element; }}
                     className="input min-h-11 w-full min-w-0 text-sm"
                     value={selected}
                     onChange={event => setFilters(previous => ({ ...previous, [key]: event.target.value }))}
@@ -64,6 +70,29 @@ export default function StaffView({ staff }: { retreatId: string; staff: IguardS
             <button type="button" className="btn-secondary min-h-11" onClick={() => setFilters({})}>전체 보기</button>
             <span role="status" className="text-sm text-slate-600">표시 {visibleStaff.length}명 / 전체 {staff.length}명</span>
           </div>
+          {activeFilters.length > 0 && (
+            <div role="group" aria-label="적용한 필터" className="mt-3 flex flex-wrap gap-2">
+              {activeFilters.map(({ key, label }) => {
+                const value = selectedLabel(filters[key] ?? "");
+                const chipLabel = key === "worship" ? value : `${label} · ${value}`;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className="inline-flex min-h-11 min-w-11 max-w-full items-center gap-2 rounded-full bg-[var(--tone-accent-soft)] px-3 py-1 text-left text-[length:var(--role-meta)] font-semibold text-[color:var(--tone-accent-ink)] hover:underline"
+                    aria-label={`${chipLabel} 해제`}
+                    onClick={() => {
+                      setFilters(previous => ({ ...previous, [key]: "" }));
+                      filterInputs.current[key]?.focus();
+                    }}
+                  >
+                    <span className="min-w-0 wrap-anywhere">{chipLabel}</span>
+                    <X size={14} className="shrink-0" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
       {staff.length === 0 ? (
