@@ -175,10 +175,10 @@ it("연락처의 하이픈을 입력 즉시 채우고 제출 화면에서는 기
     new Response(JSON.stringify({ receipt: "TESTCODE" }), { status: 201 }),
   );
   render(<RetreatApplicationForm intake={{ retreatId: "sample", formId: "sample" }} paymentAccount="가상 납부 계좌"
-    classChoices={{ "1-1": { "1": "1반-예시교사, 공동담임T" }, "2-1": { "2": "2반-다른교사T" } }} />);
+    classChoices={{ "1-1": { "1": "1반-예시교사T, 공동담임T" }, "2-1": { "2": "2반-다른교사T" } }} />);
   fireEvent.click(screen.getByRole("button", { name: "신청서 작성하기" }));
   fillStudentInformation();
-  expect(screen.getByRole("option", { name: "1반-예시교사, 공동담임T" })).toHaveValue("1");
+  expect(screen.getByRole("option", { name: "1반-예시교사T, 공동담임T" })).toHaveValue("1");
   expect(screen.queryByRole("option", { name: "2반-다른교사T" })).not.toBeInTheDocument();
 
   const student = screen.getByRole("textbox", { name: "학생 연락처" });

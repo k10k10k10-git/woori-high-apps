@@ -28,11 +28,13 @@ export async function getPublishedForm(retreatId: string, formId: string) {
   return { ...form, insuranceRetainedUntil: end ? new Date(`${end}T23:59:59.999+09:00`).toISOString() : null };
 }
 
-function classTeacherNames(value: unknown) {
+function classTeacherLabels(value: unknown) {
   const parts = Array.isArray(value) ? value : typeof value === "string" ? value.split(/[,/·]/u) : [];
   const names = parts.filter((part): part is string => typeof part === "string")
-    .map(part => part.trim().replace(/\s*선생님$/u, "")).filter(Boolean).join(", ");
-  return /^[\p{L}\p{M} .·,'’\/-]{1,60}$/u.test(names) && /\p{L}/u.test(names) ? names : "";
+    .map(part => part.trim().replace(/\s*선생님$/u, "")).filter(Boolean);
+  const joined = names.join(", ");
+  if (!/^[\p{L}\p{M} .·,'’\/-]{1,60}$/u.test(joined) || !/\p{L}/u.test(joined)) return "";
+  return names.map(name => `${name}T`).join(", ");
 }
 
 export async function getApplicationClassChoices(retreatId: string, dates: string): Promise<ApplicationClassChoices> {
@@ -56,8 +58,8 @@ export async function getApplicationClassChoices(retreatId: string, dates: strin
     const group = `${buNum}-${grade}`;
     if (key !== `${group}-${classNum}` || !PARTS.some(part => Number(part) === buNum)
       || !GRADES.some(value => Number(value) === grade) || classNum < 1 || classNum > 99) continue;
-    const names = classTeacherNames(homerooms[key]) || classTeacherNames((room as { teacher?: unknown }).teacher);
-    (choices[group] ??= {})[classNum] = names ? `${classNum}반-${names}T` : `${classNum}반`;
+    const labels = classTeacherLabels(homerooms[key]) || classTeacherLabels((room as { teacher?: unknown }).teacher);
+    (choices[group] ??= {})[classNum] = labels ? `${classNum}반-${labels}` : `${classNum}반`;
   }
   return choices;
 }
