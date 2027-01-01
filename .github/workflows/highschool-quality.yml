@@ -94,9 +94,19 @@ jobs:
         run: echo "통합 앱 실행 코드 변경 없음. 분류 회귀 검사와 diff 검사를 통과했습니다."
 
   # 합성 데이터로 UI를 확인하며 운영 인증 상태와 DB를 사용하지 않는다.
-  new-staff-ui:
+  # 화면 4종을 각각 다른 서버에서 동시에 돌린다. 한 줄로 돌리면 18분이 걸린다(2027-01-01 실측).
+  # 목록은 playwright.new-staff.config.ts의 projects와 같아야 하며 ci-scope.test.mjs가 지킨다.
+  new-staff-screens:
     needs: changes
     if: always()
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { screen: mobile390, browser: chromium }
+          - { screen: mobile-webkit390, browser: webkit }
+          - { screen: tablet768, browser: chromium }
+          - { screen: wide1280, browser: chromium }
     # ubuntu-latest의 OS 전환으로 브라우저 의존성과 설치 시간이 흔들리지 않게 고정한다.
     runs-on: ubuntu-24.04
     defaults:
@@ -115,16 +125,16 @@ jobs:
           cache-dependency-path: highschool-app/package-lock.json
       - run: npm ci
         if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true'
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
         if: needs.changes.outputs.staff == 'true' || needs.changes.outputs.finance == 'true'
-      - run: npm run test:e2e:new-staff
+      - run: npm run test:e2e:new-staff -- --project=${{ matrix.screen }}
         if: needs.changes.outputs.staff == 'true'
-      - run: npx playwright test --config=playwright.admin-finance.config.ts
+      - run: npx playwright test --config=playwright.admin-finance.config.ts --project=${{ matrix.screen }}
         if: needs.changes.outputs.finance == 'true'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: new-staff-ui-report
+          name: new-staff-ui-report-${{ matrix.screen }}
           path: |
             highschool-app/test-results/new-staff-local
             highschool-app/test-results/admin-finance-local
@@ -133,6 +143,17 @@ jobs:
       - name: No synthetic UI changes
         if: needs.changes.outputs.staff == 'false' && needs.changes.outputs.finance == 'false'
         run: echo "합성 UI 대상 변경 없음. 분류 회귀 검사를 통과했습니다."
+
+  # 기존 필수 검사 이름을 유지하는 최종 판정. 화면 하나라도 실패·취소·생략되면 실패한다.
+  new-staff-ui:
+    needs: [changes, new-staff-screens]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all screens
+        if: needs.changes.result != 'success' || needs.new-staff-screens.result != 'success'
+        run: exit 1
+      - run: echo "화면 4종 검사를 모두 통과했습니다."
 
   # 운영 인증 상태는 PR 코드에 제공하지 않는다. 수동 main 실행은 기존 인증 가드를 유지한다.
   authenticated-e2e:

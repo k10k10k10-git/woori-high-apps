@@ -33,7 +33,7 @@
 
 ## 필수 검사와 배포 안전
 
-통합 앱 워크플로는 PR마다 시작한다. 워크플로 수준 path 필터로 필수 검사가 누락되면 Pending으로 남을 수 있기 때문이다. `verify`·`new-staff-ui` 이름은 유지하며, 가벼운 변경도 실제 분류 회귀 검사를 거친 뒤 완료된다. 두 job은 `always()`로 분류 job의 실패·취소를 명시적인 실패로 전파한다. 테스트 실패를 무시하거나 성공으로 바꾸는 설정은 없다. [GitHub의 필수 검사 설명](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)을 따른다.
+통합 앱 워크플로는 PR마다 시작한다. 워크플로 수준 path 필터로 필수 검사가 누락되면 Pending으로 남을 수 있기 때문이다. `verify`·`new-staff-ui` 이름은 유지하며, 가벼운 변경도 실제 분류 회귀 검사를 거친 뒤 완료된다. 두 job은 `always()`로 분류 job의 실패·취소를 명시적인 실패로 전파한다. 화면 검사는 2027-01-01부터 `new-staff-screens`가 화면 4종을 서로 다른 서버에서 동시에 돌리고, `new-staff-ui`는 네 화면이 모두 성공했을 때만 통과하는 최종 판정이다. 화면을 늘리거나 바꾸면 `playwright.new-staff.config.ts`와 워크플로 목록을 함께 고친다(`ci-scope.test.mjs`가 어긋남을 막는다). 대기 시간을 줄이는 변경이며 서버 준비가 네 번이라 runner 사용 시간의 합은 조금 늘어난다. 테스트 실패를 무시하거나 성공으로 바꾸는 설정은 없다. [GitHub의 필수 검사 설명](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)을 따른다.
 
 main의 `production-version`은 품질·합성 UI 성공 후 배포 SHA를 확인한다. 마지막 한 커밋만 비교하던 로직 대신 push 전체 범위를 사용한다. 앱 내 문서만 바뀌어도 기존 Vercel 변경 감지상 새 배포가 생기므로 SHA 확인은 유지한다. 앱 밖만 바뀌면 새 배포를 기다리지 않는다.
 
