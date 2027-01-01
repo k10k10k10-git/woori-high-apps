@@ -15,7 +15,9 @@ import { praisePaths } from "../paths";
 import { applyPraiseCommand, createPraiseState } from "./commands";
 import { getPraiseAdmin, praiseUnavailable } from "./supabaseAdmin";
 import {
+  listStageVersionIds,
   listWorkspaceIds,
+  readMeetingStages,
   readWorkspace,
   readWorkspaceCore,
   readWorkspaceMeeting,
@@ -24,6 +26,7 @@ import {
 } from "./repository";
 import { praiseAccounts, praiseReferences, validateSemesterLink } from "./references";
 import { validatePraiseRosterLink, validatePraiseRosterLinks } from "./roster";
+import { recallStageIndex, rememberStageIndex } from "./stageIndex";
 import { fingerprint } from "./stageModel";
 import { projectPraiseAudit } from "./projection";
 import { requireValue } from "./validation";
@@ -37,23 +40,34 @@ export async function createPraiseReferences(actor: PraiseActor) {
 }
 export async function readPraiseView(actor: PraiseActor, workspaceId: string, attendanceMeeting?: string) {
   const state = await requireWorkspace(actor, workspaceId);
-  return resolvedPraiseView(state, actor, attendanceMeeting);
+  const [view] = await Promise.all([resolvedPraiseView(state, actor, attendanceMeeting), rememberStageIndex(workspaceId, Object.values(state.stageVersions))]);
+  return view;
 }
 
 /**
  * 첫 화면용 조회. 원장 전체를 조립하지 않고 명단·회차·조와 한 회차의 출결만 읽는다.
  * 권한 판정과 응답 범위는 readPraiseView 와 같다. 읽지 않은 항목은 partial 로 알린다.
+ * 등단표는 목차가 있을 때만 이 회차 것을 함께 읽는다(stagesReady). 없거나 실패하면 전체 조회가 채운다.
  */
 export async function readPraiseFirstView(actor: PraiseActor, workspaceId: string, attendanceMeeting: string): Promise<PraiseView> {
   requirePraiseAccess(actor);
-  const core = requireReadable(actor, await readWorkspaceCore(workspaceId));
+  const [found, index] = await Promise.all([
+    readWorkspaceCore(workspaceId),
+    listStageVersionIds(workspaceId).then((ids) => recallStageIndex(workspaceId, ids)).catch(() => null),
+  ]);
+  const core = requireReadable(actor, found);
   const meeting = selectedMeeting(core, attendanceMeeting);
-  const [state, shared] = meeting
-    ? await Promise.all([readWorkspaceMeeting(core, meeting.id), loadSharedAttendance(core, { meetingId: meeting.id })])
-    : [core, undefined];
+  const [rows, shared, stageVersions] = meeting
+    ? await Promise.all([
+      readWorkspaceMeeting(core, meeting.id),
+      loadSharedAttendance(core, { meetingId: meeting.id }),
+      index ? readMeetingStages(core, index, meeting.id).catch(() => null) : null,
+    ])
+    : [core, undefined, index ? {} : null];
+  const state = stageVersions ? { ...rows, stageVersions } : rows;
   const view = praiseView(shared ? overlaySharedAttendance(state, shared) : state, actor, shared?.sources, undefined, meeting?.id ?? "");
-  // 정책·등단 이력 없이 계산한 기준값은 실제와 다르다. 보내지 않는다.
-  return { ...view, inputRevisions: {}, partial: true };
+  // 등단 이력 없이 계산한 기준값은 실제와 다르다. 보내지 않는다.
+  return stageVersions ? { ...view, partial: true, stagesReady: true } : { ...view, inputRevisions: {}, partial: true };
 }
 
 function selectedMeeting(state: PraiseState, attendanceMeeting: string) {

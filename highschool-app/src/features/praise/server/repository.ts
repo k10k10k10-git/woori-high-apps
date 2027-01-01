@@ -2,6 +2,7 @@ import "server-only";
 import { paths as semesterPaths } from "@/features/semester/paths";
 import { assertPraiseId, praisePaths } from "../paths";
 import type { PraiseState } from "../types";
+import type { PraiseStageIndexEntry } from "./stageIndex";
 import { PraiseDomainError } from "./validation";
 import { getPraiseAdmin, praiseUnavailable, type AdminTransactionResult } from "./supabaseAdmin";
 
@@ -106,13 +107,13 @@ async function readSections<K extends string>(sections: Record<K, string>): Prom
   } catch { throw praiseUnavailable("workspace_read_unavailable"); }
 }
 /**
- * 첫 화면용 조회. 지난 등단표·감사·작업 영수증까지 든 원장 전체 대신 명단·회차·조·권한만 읽는다.
- * 나머지 항목과 정책은 비어 있으므로 화면 조회에만 쓰고, 저장·등단 계산의 기준으로 쓰지 않는다.
+ * 첫 화면용 조회. 지난 등단표·감사·작업 영수증까지 든 원장 전체 대신 명단·회차·조·권한·정책만 읽는다.
+ * 나머지 항목은 비어 있으므로 화면 조회에만 쓰고, 저장·등단 계산의 기준으로 쓰지 않는다.
  */
 export async function readWorkspaceCore(id: string): Promise<PraiseState | null> {
   const path = (name: Parameters<typeof praisePaths.section>[1]) => praisePaths.section(id, name);
-  const raw = await readSections({ schemaVersion: path("schemaVersion"), meta: path("meta"), people: path("people"), meetings: path("meetings"), groupVersions: path("groupVersions"), access: path("access") });
-  return raw.meta === null || raw.meta === undefined ? null : workspace({ ...raw, policy: {} }, id);
+  const raw = await readSections({ schemaVersion: path("schemaVersion"), meta: path("meta"), people: path("people"), meetings: path("meetings"), groupVersions: path("groupVersions"), access: path("access"), policy: path("policy") });
+  return raw.meta === null || raw.meta === undefined ? null : workspace({ ...raw, policy: raw.policy ?? {} }, id);
 }
 /** 첫 화면에 보일 한 회차의 출결·참석·안내만 더한다. */
 export async function readWorkspaceMeeting(state: PraiseState, meetingId: string): Promise<PraiseState> {
@@ -121,6 +122,19 @@ export async function readWorkspaceMeeting(state: PraiseState, meetingId: string
   const rows = Object.fromEntries(Object.entries(raw).filter(([, value]) => value !== null && value !== undefined).map(([name, value]) => [name, { [meetingId]: value }]));
   const { attendance, availability, guides } = workspace({ schemaVersion: 1, meta: state.meta, policy: {}, ...rows }, id)!;
   return { ...state, attendance, availability, guides };
+}
+
+/** 등단 기록의 번호만 읽는다. */
+export async function listStageVersionIds(id: string): Promise<string[]> {
+  const value = await getPraiseAdmin().database.shallow(praisePaths.section(id, "stageVersions"));
+  return value === null || value === undefined ? [] : Object.keys(object(value));
+}
+/** 목차로 이력 기준을 채우고, 본문은 지정한 회차의 등단 기록만 읽는다. 다른 회차의 배정·후보는 비어 있다. */
+export async function readMeetingStages(state: PraiseState, index: readonly PraiseStageIndexEntry[], meetingId: string): Promise<PraiseState["stageVersions"]> {
+  const id = state.meta.id, own = index.filter((entry) => entry.meetingId === meetingId);
+  const raw = await readSections(Object.fromEntries(own.map((entry) => [entry.id, praisePaths.stageVersion(id, entry.id)])));
+  if (own.some((entry) => raw[entry.id] === null || raw[entry.id] === undefined)) throw praiseUnavailable("workspace_read_unavailable");
+  return workspace({ schemaVersion: 1, meta: state.meta, policy: {}, stageVersions: { ...Object.fromEntries(index.map((entry) => [entry.id, entry])), ...raw } }, id)!.stageVersions;
 }
 
 /** 업무·감사·operationId를 한 workspace 트랜잭션으로 저장한다. updater는 재시도 가능 순수 함수다. */

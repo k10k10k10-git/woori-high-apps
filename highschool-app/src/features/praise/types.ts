@@ -273,6 +273,8 @@ export interface PraiseView {
   inputRevisions: Record<string, string>;
   /** 첫 화면용 응답: 등단표·활동 기록·입력 기준값(stages·audit·inputRevisions)을 아직 읽지 않았다. 빈 값을 "없음"으로 보여 주지 않는다. */
   partial?: true;
+  /** partial 이어도 이 회차의 등단표와 입력 기준값은 이미 들어 있다. 활동 기록만 아직이다. */
+  stagesReady?: true;
 }
 export type PraisePersonInput = Omit<PraisePerson, keyof PraiseStamp>;
 export type PraiseMeetingInput = Omit<PraiseMeeting, keyof PraiseStamp>;
