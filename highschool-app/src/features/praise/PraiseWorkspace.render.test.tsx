@@ -50,6 +50,14 @@ describe("지난번 운영 기간 먼저 열기", () => {
   });
 });
 describe("찬양팀 작업공간", () => {
+  it("첫 응답에 등단표가 이미 들어 있으면 기다리지 않고 보여 주고 활동 기록만 기다린다", async () => {
+    const view = { ...praiseFixture(), stages: [], audit: [], partial: true as const, stagesReady: true as const };
+    mocks.data.mockReturnValue({ view, fullView: null, scopeReady: true, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" });
+    render(<PraiseWorkspace />);
+    expect(await screen.findByText("확정본을 기다리고 있습니다")).toBeInTheDocument();
+    expect(screen.queryByText("등단표를 불러오는 중입니다…")).not.toBeInTheDocument();
+    expect(screen.getByText("활동 기록을 불러오는 중입니다…")).toBeInTheDocument();
+  });
   it("등단표·활동 기록을 아직 받지 않았으면 없다고 하지 않고 불러오는 중으로 보인다", async () => {
     const view = { ...praiseFixture(), stages: [], audit: [], inputRevisions: {}, partial: true as const };
     mocks.data.mockReturnValue({ view, fullView: null, scopeReady: true, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" });
