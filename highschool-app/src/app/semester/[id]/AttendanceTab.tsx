@@ -122,7 +122,11 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
   const saveFeedback = useSaveFeedback(`${sid}/${scope}/${view === "session" ? activeSessId : "all"}`);
   const activeAttendanceKey = `${sid}/${scope}/${activeSessId}`;
   const att = sessionAttendance.key === activeAttendanceKey ? sessionAttendance.values : {};
-  const selectionScope = `${sid}/${scope}/${activeSessId}/${view}/${retry}`;
+  // 표는 두 출석 원장과 수료를 함께 읽으므로 사역팀↔훈련 전환은 같은 구독을 그대로 쓴다.
+  // 주차 보기는 구분·주차마다 원장이 달라, 바꿀 때마다 새 응답이 올 때까지 저장을 잠근다.
+  const selectionScope = view === "grid"
+    ? `${sid}/grid/${teamOverviewOnly}/${retry}`
+    : `${sid}/${scope}/${activeSessId}/session/${retry}`;
   const [readVersion, setReadVersion] = useState({ scope: selectionScope, value: 0 });
   if (readVersion.scope !== selectionScope) setReadVersion({ scope: selectionScope, value: readVersion.value + 1 });
   // 같은 주차로 돌아와도 해제 전의 준비 상태를 새 구독에 재사용하지 않는다.
