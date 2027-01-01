@@ -53,6 +53,23 @@ it("식사와 집회를 같은 명찰 인쇄 페이지에 두고 열 조와 두 
   expect(print.querySelector("회의실, 동편, 스탭, 수련회")).toBeNull();
 });
 
+it("일차 일정 인쇄에서 시간을 두 줄로 두고 현재 일차를 반복하는 제목만 줄인다", () => {
+  const timeline = [
+    { day: 2, time: "09:00~12:00", label: "둘째날 오전 프로그램", assignments: [] },
+    { day: 2, time: "16:00~18:00", label: "2일차 · 오후 프로그램", assignments: [] },
+    { day: 2, time: "24:30~27:00", label: "둘째 날 간식 및 취침", assignments: [] },
+    { day: 2, time: "27:00~", label: "첫날 프로그램 정리", assignments: [] },
+    { day: 3, time: "10:00", label: "셋째날 폐회예배", assignments: [] },
+  ];
+  const print = parsePrint([{ ...card, timeline }]);
+  expect([...print.querySelectorAll(".badge-timeline tbody th")].map(cell => cell.textContent)).toEqual([
+    "오전 프로그램", "오후 프로그램", "간식 및 취침", "첫날 프로그램 정리", "폐회예배",
+  ]);
+  expect([...print.querySelectorAll(".badge-time")].map(cell => cell.innerHTML)).toEqual([
+    "09:00<br>~12:00", "16:00<br>~18:00", "24:30<br>~27:00", "27:00~", "10:00",
+  ]);
+});
+
 it("전체 인쇄에서는 스탭별 순서를 유지하고 일정이 빈 일차와 추가 일차도 인쇄한다", () => {
   const second = {
     ...card, staffId: "staff-b", staffName: "합성 스탭 B", buses: [], gbs: [], meals: [], seating: [],
