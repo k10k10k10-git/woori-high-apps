@@ -5,7 +5,7 @@ import { escapeHtml } from "@/lib/exportUtils";
  *  alert로 직접 알리고 void를 반환하고, lib판은 false를 반환해 호출부가 토스트로
  *  처리한다. 현장 화면은 토스트 컨텍스트 없이 쓰이는 곳이 있어 분리해 둔다.
  *  xlsx에 의존하지 않는 것도 이 파일이 따로 있는 이유다. */
-export function printAsPDF(htmlContent: string, title: string, landscape = false) {
+export function printAsPDF(htmlContent: string, title: string, landscape = false, prepare?: (doc: Document) => void) {
   const win = window.open("", "_blank");
   if (!win) { alert("팝업을 허용해주세요."); return; }
   const orientation = landscape ? "landscape" : "portrait";
@@ -25,6 +25,9 @@ export function printAsPDF(htmlContent: string, title: string, landscape = false
       @media print { @page { margin: 1cm; size: A4 ${orientation}; } }
     </style>
   </head><body>${htmlContent}</body></html>`);
+  win.addEventListener("load", () => {
+    prepare?.(win.document);
+    win.print();
+  }, { once: true });
   win.document.close();
-  win.addEventListener("load", () => win.print(), { once: true });
 }

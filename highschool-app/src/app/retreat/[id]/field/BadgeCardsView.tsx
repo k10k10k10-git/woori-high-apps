@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { badgeCardsHtml, buildBadgeCard, type BadgeCardInput } from "@/features/iguard/lib/badgeCard";
+import { badgeCardsHtml, buildBadgeCard, fitBadgeRoutePages, type BadgeCardInput } from "@/features/iguard/lib/badgeCard";
 import { printAsPDF } from "@/features/iguard/lib/exportUtils";
 import { useUI } from "@/context/UIContext";
 
@@ -36,7 +36,7 @@ export default function BadgeCardsView(props: Props) {
       toast("인쇄할 스탭 카드가 없습니다.", "warning");
       return;
     }
-    printAsPDF(badgeCardsHtml(cards, props.retreatName, props.year), "이가드-명찰카드", false);
+    printAsPDF(badgeCardsHtml(cards, props.retreatName, props.year), "이가드-명찰카드", false, fitBadgeRoutePages);
   }
 
   if (sortedStaff.length === 0) {
@@ -46,7 +46,7 @@ export default function BadgeCardsView(props: Props) {
   return (
     <div className="space-y-4">
       <div className="text-sm leading-relaxed text-slate-600">
-        버스·식사·GBS·집회 자리·담당 구역을 한 장에 모아 명찰용 카드를 만듭니다. 담당 구역은 큐싯의 괄호 상세와 방배정을 연결합니다.
+        인쇄는 호차·GBS, 식사·집회 이동, 일차별 일정 순으로 나뉩니다.
       </div>
       <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
         <label className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ export default function BadgeCardsView(props: Props) {
         <section className="card p-4" aria-labelledby="badge-preview-title">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 id="badge-preview-title" className="font-semibold text-slate-800">{card.staffName} 카드 미리보기</h2>
-            <span className="text-xs text-slate-400">스탭 1명당 A4 1장</span>
+            <span className="text-xs text-slate-500">스탭별 A4 기본 5쪽</span>
           </div>
           <div className="grid gap-3 text-sm sm:grid-cols-2">
             <Preview label="호차·동승" values={card.buses.map(bus => `${bus.day}일차 ${bus.busNo}호차 · ${bus.groups.join(", ") || "조 미지정"}${bus.companions.length ? ` · ${bus.companions.join(", ")}` : ""}`)} />
