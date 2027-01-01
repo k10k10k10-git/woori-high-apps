@@ -46,6 +46,7 @@ const ClassRosterTab = dynamic(() => import("./ClassRosterTab"), { ssr: false, l
 const TeachersTab = dynamic(() => import("./TeachersTab"), { ssr: false, loading: tabFallback });
 const NotesTab = dynamic(() => import("./NotesTab"), { ssr: false, loading: tabFallback });
 const CarpoolTab = dynamic(() => import("./CarpoolTab"), { ssr: false, loading: tabFallback });
+const TeacherResponseLink = dynamic(() => import("./TeacherResponseLink"), { ssr: false, loading: tabFallback });
 const PartialAttendanceTab = dynamic(() => import("./PartialAttendanceTab"), { ssr: false, loading: tabFallback });
 const InsuranceTab = dynamic(() => import("./InsuranceTab"), { ssr: false, loading: tabFallback });
 const CancellationTab = dynamic(() => import("./CancellationTab"), { ssr: false, loading: tabFallback });
@@ -507,6 +508,11 @@ function RetreatPageContent() {
             </div>
           )}
           {mountedTabs.has(TAB_IDX.NOTES) && <div style={{ display: effectiveTab === TAB_IDX.NOTES ? "block" : "none" }}><NotesTab retreat={retreat} /></div>}
+          {!showApplication && canEditAdmin && canSeeSensitive && (effectiveTab === TAB_IDX.TEACHERS || effectiveTab === TAB_IDX.CARPOOL) && (
+            <TeacherResponseLink key={`${id}:${retreat.year}`} retreatId={id} year={retreat.year} carpool={effectiveTab === TAB_IDX.CARPOOL}
+              sheets={applicationSheets} sheetListError={sheetLoadError && applicationSheets === undefined}
+              onRetrySheets={() => { setSheetLoadError(false); setSheetRetry(value => value + 1); }} />
+          )}
           {mountedTabs.has(TAB_IDX.TEACHERS) && <div style={{ display: effectiveTab === TAB_IDX.TEACHERS ? "block" : "none" }}><TeachersTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.CARPOOL) && <div style={{ display: effectiveTab === TAB_IDX.CARPOOL ? "block" : "none" }}><CarpoolTab retreat={retreat} /></div>}
           {mountedTabs.has(TAB_IDX.PARTIAL) && <div style={{ display: effectiveTab === TAB_IDX.PARTIAL ? "block" : "none" }}><PartialAttendanceTab key={retreat.year} retreat={retreat} /></div>}
