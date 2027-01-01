@@ -93,14 +93,15 @@ describe("교사 참석확인 응답", () => {
     vi.unstubAllEnvs();
   });
 
-  it("기존 신청서에서 새 양식의 응답을 별도로 저장하고 동일한 제출의 재시도는 성공한다", async () => {
-    expect((await submitTeacher()).status).toBe(201);
+  it.each(["자차 이용", "카풀 필요"])("기존 양식에서 %s 출발지를 저장하고 동일한 제출의 재시도는 성공한다", async travel => {
+    const answers = { ...teacherAnswers, travel };
+    expect((await submitTeacher(answers)).status).toBe(201);
     const saved = storage.get(teacherPath);
     expect(saved).toEqual({
-      ...teacherAnswers, name: "예시교사", departureTime: "토요일 오전", childrenCount: "2", submittedAt: expect.any(Number),
+      ...answers, name: "예시교사", departureTime: "토요일 오전", childrenCount: "2", submittedAt: expect.any(Number),
     });
-    expect((await submitTeacher()).status).toBe(200);
-    expect((await submitTeacher({ ...teacherAnswers, name: "다른교사" })).status).toBe(409);
+    expect((await submitTeacher(answers)).status).toBe(200);
+    expect((await submitTeacher({ ...answers, name: "다른교사" })).status).toBe(409);
     expect(storage.get(teacherPath)).toBe(saved);
     expect(storage.has(responsePath)).toBe(false);
   });
@@ -133,7 +134,7 @@ describe("교사 참석확인 응답", () => {
   it("신청서에 없는 날짜, 번호 필드와 외부 출처를 거절한다", async () => {
     expect((await submitTeacher({ ...teacherAnswers, partialDate: "2027-01-31" })).status).toBe(400);
     expect((await submitTeacher({ ...teacherAnswers, insuranceNumber: "000000-0000000" })).status).toBe(400);
-    expect((await submitTeacher({ ...teacherAnswers, travel: "카풀 필요" })).status).toBe(400);
+    expect((await submitTeacher({ ...teacherAnswers, travel: "" })).status).toBe(400);
     expect((await submitTeacher(teacherAnswers, "https://other.example")).status).toBe(403);
     expect([...storage.keys()]).toEqual([formPath]);
   });

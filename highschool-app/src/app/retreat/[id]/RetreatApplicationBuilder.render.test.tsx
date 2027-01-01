@@ -143,9 +143,15 @@ it("일정과 함께 신청서를 저장하면 교사 참석확인서 링크와 
   expect(teacherListener).toBeDefined();
   act(() => teacherListener({ val: () => ({
     [formId]: { name: "예시교사", bu: "1부", status: "부분참", partialSchedule: "토요일 오전", submittedAt: Date.now() },
+    "1da65b73-de74-470d-8122-be84e854ad70": {
+      name: "카풀교사", status: "부분참", partialDate: "", departureTime: "", travel: "카풀 필요",
+      departurePlace: "예시역", childrenCount: "", insuranceConsent: false, submittedAt: Date.now(),
+    },
   }) }));
   const teacherPanel = within(screen.getByRole("tabpanel", { name: "교사 응답" }));
   expect(teacherPanel.getByText("예시교사")).toBeVisible();
+  expect(teacherPanel.getByRole("columnheader", { name: "출발지" })).toBeVisible();
+  expect(teacherPanel.getByRole("cell", { name: "예시역" })).toBeVisible();
   expect(teacherPanel.getByRole("region", { name: "교사 참석 응답 표" })).toHaveClass("overflow-auto", "overscroll-contain");
   fireEvent.click(studentTab);
   expect(screen.queryByText("예시교사")).not.toBeInTheDocument();

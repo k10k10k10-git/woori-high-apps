@@ -38,7 +38,7 @@ export default function RetreatTeacherAttendanceResponses({ retreatId, formId }:
   const sealedCount = rows.filter(row => row.insuranceSealed).length;
   const labels = [
     "제출 시각", "성함", ...(includeDepartment ? ["소속"] : []), "참석 여부", "부분 참석 일정", "출발 시간",
-    "이동 수단", "자차 출발지", "자녀 참석", "여행자보험 개인정보 동의",
+    "이동 수단", "출발지", "자녀 참석", "여행자보험 개인정보 동의",
   ];
   function renderTable(renderNumber?: (id: string) => ReactNode) {
     return <div className="max-h-[min(60dvh,28rem)] overflow-auto overscroll-contain" tabIndex={0} role="region" aria-label="교사 참석 응답 표">
