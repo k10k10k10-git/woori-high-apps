@@ -4,7 +4,6 @@ import {
   type FocusEvent,
   type KeyboardEvent,
   type TextareaHTMLAttributes,
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -30,7 +29,6 @@ import { readScheduleDetail, scheduleDetailError, type ScheduleDetailDraft } fro
 import { useUI } from "@/context/UIContext";
 import ScheduleDetailEditor from "./ScheduleDetailEditor";
 import ScheduleSegmentEditor from "./ScheduleSegmentEditor";
-import ScheduleBlockEditor from "./ScheduleBlockEditor";
 
 type SaveState = "idle" | "dirty" | "saving" | "saved" | "error";
 
@@ -42,6 +40,7 @@ interface SheetDraft {
   detail: ScheduleDetailDraft;
   owner: string;
   notice: string;
+  note: string;
   meal: boolean;
   noMovement: boolean;
 }
@@ -55,6 +54,7 @@ function draftOf(block: IguardScheduleBlock): SheetDraft {
     detail: readScheduleDetail(block.detail ?? ""),
     owner: block.owner || "",
     notice: block.notice || "",
+    note: block.note || "",
     meal: !!block.meal,
     noMovement: !!block.noMovement,
   };
@@ -65,7 +65,7 @@ function sameDraft(a: SheetDraft, b: SheetDraft): boolean {
 }
 
 function SheetFieldLabel({ children }: { children: string }) {
-  return <div className="mb-1 text-[length:var(--role-meta)] font-semibold text-slate-400 lg:hidden">{children}</div>;
+  return <div className="mb-1 text-[length:var(--role-meta)] font-semibold text-slate-600">{children}</div>;
 }
 
 type AutoGrowTextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value"> & {
@@ -100,7 +100,7 @@ function AutoGrowTextarea({
       ref={textareaRef}
       rows={1}
       value={value}
-      className={`input min-h-[240px] w-full resize-none overflow-hidden px-3 py-3 !text-[length:var(--role-meta)] !leading-[1.55] lg:min-h-[300px] ${className}`}
+      className={`input min-h-16 w-full resize-none overflow-hidden px-3 py-2 !text-sm !leading-[1.55] ${className}`}
     />
   );
 }
@@ -134,7 +134,6 @@ function ScheduleSheetRow({
   movements,
   staff,
   posts,
-  onOpenAdvanced,
   onDelete,
 }: {
   retreatId: string;
@@ -144,7 +143,6 @@ function ScheduleSheetRow({
   movements: IguardMovement[];
   staff: IguardStaff[];
   posts: IguardPost[];
-  onOpenAdvanced: () => void;
   onDelete: () => void;
 }) {
   const { toast } = useUI();
@@ -155,9 +153,11 @@ function ScheduleSheetRow({
   const draftRef = useRef(draft);
   const saveRunRef = useRef(0);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [open, setOpen] = useState(false);
+  const [visited, setVisited] = useState(false);
 
   useEffect(() => {
-    if (editingRef.current) return;
+    if (editingRef.current || !sameDraft(draftRef.current, committedRef.current)) return;
     const next = draftOf(block);
     committedRef.current = next;
     draftRef.current = next;
@@ -173,6 +173,8 @@ function ScheduleSheetRow({
     [block.id, segments, movements, staff, posts],
   );
   const movementCount = movements.filter(movement => movement.blockId === block.id).length;
+  const segmentIds = new Set(segments.filter(segment => segment.blockId === block.id).map(segment => segment.id));
+  const olderAssignments = assignmentLines.filter(line => !segmentIds.has(line.segmentId));
 
   function change<K extends keyof SheetDraft>(key: K, value: SheetDraft[K]) {
     const next = { ...draftRef.current, [key]: value };
@@ -209,24 +211,27 @@ function ScheduleSheetRow({
       label: snapshot.label.trim(),
       owner: snapshot.owner.trim(),
       notice: snapshot.notice.trim(),
+      note: snapshot.note.trim(),
     };
     // 블록 저장 직후 실시간 구독이 committedRef를 먼저 갱신할 수 있으므로,
     // 담당 변경 여부는 await 전에 고정해야 구조화 동선 동기화를 놓치지 않는다.
-    const ownerChanged = normalized.owner !== (committedRef.current.owner || "").trim();
+    const committed = committedRef.current;
+    const ownerChanged = normalized.owner !== committed.owner.trim();
     const run = ++saveRunRef.current;
     setSaveState("saving");
     try {
       if (draftChanged) {
         await updateIguardScheduleBlock(retreatId, block.id, {
-          day: normalized.day,
-          start: normalized.start,
-          end: normalized.end || null,
-          label: normalized.label,
-          detail: normalized.detail.text || null,
-          owner: normalized.owner || null,
-          notice: normalized.notice || null,
-          meal: normalized.meal || null,
-          noMovement: normalized.noMovement || null,
+          ...(snapshot.day !== committed.day ? { day: normalized.day } : {}),
+          ...(snapshot.start !== committed.start ? { start: normalized.start } : {}),
+          ...(snapshot.end !== committed.end ? { end: normalized.end || null } : {}),
+          ...(snapshot.label !== committed.label ? { label: normalized.label } : {}),
+          ...(snapshot.detail.text !== committed.detail.text ? { detail: normalized.detail.text || null } : {}),
+          ...(ownerChanged ? { owner: normalized.owner || null } : {}),
+          ...(snapshot.notice !== committed.notice ? { notice: normalized.notice || null } : {}),
+          ...(snapshot.note !== committed.note ? { note: normalized.note || null } : {}),
+          ...(snapshot.meal !== committed.meal ? { meal: normalized.meal || null } : {}),
+          ...(snapshot.noMovement !== committed.noMovement ? { noMovement: normalized.noMovement || null } : {}),
         });
       }
       if (ownerChanged || forceOwnerSync) {
@@ -261,8 +266,13 @@ function ScheduleSheetRow({
     }
   }
 
-  async function openAdvanced() {
-    if (await save()) onOpenAdvanced();
+  async function toggleCard() {
+    if (!open) {
+      setVisited(true);
+      setOpen(true);
+    } else if (await save()) {
+      setOpen(false);
+    }
   }
 
   function handleBlur(event: FocusEvent<HTMLElement>) {
@@ -287,189 +297,101 @@ function ScheduleSheetRow({
       onFocusCapture={() => { editingRef.current = true; }}
       onBlurCapture={handleBlur}
       onKeyDownCapture={handleKeyDown}
-      className="grid gap-3 border-b border-slate-200 bg-white px-3 py-4 last:border-b-0 lg:grid-cols-[150px_150px_minmax(240px,1.35fr)_minmax(240px,1.2fr)_minmax(200px,0.95fr)_112px] lg:gap-3 lg:px-4 lg:py-5"
+      className="card min-w-0 border-slate-200"
     >
-      <div>
-        <SheetFieldLabel>시간</SheetFieldLabel>
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
-          <input
-            aria-label={`${block.label} 시작 시간`}
-            className="input min-h-12 min-w-0 px-3 py-2 font-mono text-sm"
-            value={draft.start}
-            onChange={event => change("start", event.target.value)}
-          />
-          <span className="text-xs text-slate-300">~</span>
-          <input
-            aria-label={`${block.label} 종료 시간`}
-            className="input min-h-12 min-w-0 px-3 py-2 font-mono text-sm"
-            value={draft.end}
-            onChange={event => change("end", event.target.value)}
-            placeholder="종료"
-          />
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-1 sm:px-4">
+        <button type="button" onClick={() => { void toggleCard(); }} aria-expanded={open}
+          className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center gap-x-3 py-2 text-left">
+          <span className="font-mono text-sm text-slate-600">{timeRangeLabel(draft.start, draft.end)}</span>
+          <strong className="wrap-anywhere text-sm text-slate-900">{draft.label}</strong>
+          <span className="text-xs text-slate-500">{draft.noMovement ? "동선 없음" : `동선 ${movementCount}개`}</span>
+          <span className="caret" data-open={open} aria-hidden="true" />
+        </button>
+        <SaveBadge state={saveState} />
       </div>
-
-      <div>
-        <SheetFieldLabel>구분</SheetFieldLabel>
-        <input
-          aria-label={`${block.label} 구분`}
-          className="input min-h-12 w-full px-3 py-2 text-sm font-semibold"
-          value={draft.label}
-          onChange={event => change("label", event.target.value)}
-        />
-        <div className="mt-1.5 flex flex-wrap gap-2 text-[length:var(--role-meta)] text-slate-500">
-          <label className="flex items-center gap-1">
-            <input type="checkbox" checked={draft.meal} onChange={event => change("meal", event.target.checked)} />
-            식사
-          </label>
-          <label className="flex items-center gap-1">
-            <input type="checkbox" checked={draft.noMovement} onChange={event => change("noMovement", event.target.checked)} />
-            동선 없음
-          </label>
-        </div>
-      </div>
-
-      <div className="min-w-0">
-        <SheetFieldLabel>내용</SheetFieldLabel>
-        <ScheduleDetailEditor label={`${block.label} 내용`} draft={draft.detail} onChange={value => change("detail", value)} />
-      </div>
-
-      <div>
-        <SheetFieldLabel>담당·동선</SheetFieldLabel>
-        <AutoGrowTextarea
-          aria-label={`${block.label} 담당`}
-          data-schedule-owner="true"
-          value={draft.owner}
-          onChange={event => change("owner", event.target.value)}
-          placeholder={"장소: 담당자 형식으로 적으면 포스트·동선에 자동 반영됩니다.\n예) 강당 입구: 김민수, 이영희"}
-        />
-        <div className="mt-1.5 space-y-1">
-          {assignmentLines.map(line => (
-            <div key={`${line.segmentId}-${line.postId}`} className="whitespace-pre-wrap break-words text-[length:var(--role-meta)] leading-relaxed text-slate-500">
-              <span className="font-semibold text-emerald-600">{line.segmentLabel}</span>
-              {" · "}{line.postLabel}: {line.assignees.join(", ")}
+      {visited && (
+        <div hidden={!open}>
+          <div className="grid min-w-0 gap-4 border-t border-slate-200 p-3 sm:p-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-[6rem_11rem_minmax(0,1fr)] xl:col-span-2">
+              <div>
+                <SheetFieldLabel>일차</SheetFieldLabel>
+                <select aria-label={`${block.label} 일차`} className="input min-h-11" value={draft.day} onChange={event => change("day", Number(event.target.value))}>
+                  {[...new Set([1, 2, 3, draft.day])].map(day => <option key={day} value={day}>{day}일차</option>)}
+                </select>
+              </div>
+              <div>
+                <SheetFieldLabel>시간</SheetFieldLabel>
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+                  <input aria-label={`${block.label} 시작 시간`} className="input min-h-11 min-w-0 !px-2 font-mono text-sm"
+                    value={draft.start} onChange={event => change("start", event.target.value)} />
+                  <span className="text-xs text-slate-500">~</span>
+                  <input aria-label={`${block.label} 종료 시간`} className="input min-h-11 min-w-0 !px-2 font-mono text-sm"
+                    value={draft.end} onChange={event => change("end", event.target.value)} placeholder="종료" />
+                </div>
+              </div>
+              <div>
+                <SheetFieldLabel>일정 이름</SheetFieldLabel>
+                <input aria-label={`${block.label} 일정 이름`} className="input min-h-11 w-full text-sm font-semibold"
+                  value={draft.label} onChange={event => change("label", event.target.value)} />
+                <div className="mt-1 flex flex-wrap gap-3 text-xs text-slate-600">
+                  <label className="flex min-h-11 items-center gap-1.5">
+                    <input type="checkbox" checked={draft.meal} onChange={event => change("meal", event.target.checked)} />
+                    식사
+                  </label>
+                  <label className="flex min-h-11 items-center gap-1.5">
+                    <input type="checkbox" checked={draft.noMovement} onChange={event => change("noMovement", event.target.checked)} />
+                    동선 없음
+                  </label>
+                </div>
+              </div>
             </div>
-          ))}
-          {assignmentLines.length === 0 && !draft.noMovement && (
-            <div className="text-[length:var(--role-meta)] text-amber-600">구조화된 동선 배정 없음</div>
-          )}
-        </div>
-      </div>
 
-      <div>
-        <SheetFieldLabel>특이사항</SheetFieldLabel>
-        <AutoGrowTextarea
-          aria-label={`${block.label} 특이사항`}
-          value={draft.notice}
-          onChange={event => change("notice", event.target.value)}
-          placeholder="주의사항·준비물·예외"
-        />
-      </div>
+            <div className="min-w-0">
+              <SheetFieldLabel>내용</SheetFieldLabel>
+              <ScheduleDetailEditor label={`${block.label} 내용`} draft={draft.detail} onChange={value => change("detail", value)} />
+            </div>
 
-      <div className="flex items-center justify-between gap-2 lg:flex-col lg:items-stretch lg:justify-start">
-        <div className="flex min-h-5 items-center justify-end lg:justify-start">
-          <SaveBadge state={saveState} />
-        </div>
-        <button type="button" onClick={() => { void openAdvanced(); }} className="btn-secondary min-h-10 text-xs">
-          상세 설정 · {movementCount}
-        </button>
-        <button type="button" onClick={onDelete} className="min-h-10 rounded-md px-2 text-xs text-slate-400 hover:bg-red-50 hover:text-red-600">
-          삭제
-        </button>
-      </div>
-    </article>
-  );
-}
+            <div className="min-w-0">
+              <SheetFieldLabel>담당·동선</SheetFieldLabel>
+              <ScheduleSegmentEditor retreatId={retreatId} block={block} allSegments={segments} movements={movements} staff={staff} posts={posts} />
+              {olderAssignments.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  {olderAssignments.map(line => (
+                    <div key={`${line.segmentId}-${line.postId}`} className="whitespace-pre-wrap break-words text-[length:var(--role-meta)] leading-relaxed text-slate-500">
+                      <span className="font-semibold text-emerald-600">{line.segmentLabel}</span>
+                      {" · "}{line.postLabel}: {line.assignees.join(", ")}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {(block.owner || draft.owner) && (
+                <details className="mt-2 text-sm text-slate-600">
+                  <summary className="min-h-11 cursor-pointer py-2">기존 담당 메모</summary>
+                  <AutoGrowTextarea aria-label={`${block.label} 담당`} data-schedule-owner="true"
+                    value={draft.owner} onChange={event => change("owner", event.target.value)} />
+                </details>
+              )}
+            </div>
 
-function AdvancedDrawer({
-  retreatId,
-  block,
-  segments,
-  movements,
-  staff,
-  posts,
-  onClose,
-}: {
-  retreatId: string;
-  block: IguardScheduleBlock;
-  segments: IguardSegment[];
-  movements: IguardMovement[];
-  staff: IguardStaff[];
-  posts: IguardPost[];
-  onClose: () => void;
-}) {
-  const panelRef = useRef<HTMLElement | null>(null);
-  const closeRef = useRef<HTMLButtonElement | null>(null);
+            <div className="min-w-0 xl:col-span-2">
+              <SheetFieldLabel>특이사항</SheetFieldLabel>
+              <AutoGrowTextarea aria-label={`${block.label} 특이사항`} value={draft.notice}
+                onChange={event => change("notice", event.target.value)} placeholder="주의사항·준비물·예외" />
+            </div>
 
-  useEffect(() => {
-    closeRef.current?.focus();
-    function onKeyDown(event: globalThis.KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-        return;
-      }
-      if (event.key !== "Tab" || !panelRef.current) return;
-      const focusable = [...panelRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )];
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-[80]">
-      <button
-        type="button"
-        aria-label="상세 설정 닫기"
-        className="absolute inset-0 h-full w-full bg-slate-950/30"
-        onClick={onClose}
-      />
-      <aside
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="schedule-advanced-title"
-        className="absolute inset-y-0 right-0 flex w-full max-w-3xl flex-col bg-white shadow-2xl"
-      >
-        <header className="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-4">
-          <div>
-            <div className="text-xs font-semibold text-emerald-600">{block.day}일차 · {timeRangeLabel(block.start, block.end)}</div>
-            <h2 id="schedule-advanced-title" className="mt-1 text-lg font-bold text-slate-900">{block.label} 상세 설정</h2>
-            <p className="mt-1 text-xs text-slate-500">구간·포스트·담당자의 세부 구조가 필요할 때만 사용합니다.</p>
+            <div className="flex flex-wrap items-start justify-between gap-2 xl:col-span-2">
+              <details className="min-w-0 flex-1 text-sm text-slate-600">
+                <summary className="min-h-11 cursor-pointer py-2">제작 메모</summary>
+                <AutoGrowTextarea aria-label={`${block.label} 제작 메모`} value={draft.note} onChange={event => change("note", event.target.value)} />
+              </details>
+              <button type="button" onClick={onDelete} className="min-h-11 rounded-md px-2 text-xs text-slate-600 hover:bg-red-50 hover:text-red-600">
+                일정 삭제
+              </button>
+            </div>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} className="btn-secondary min-h-10 px-3" aria-label="상세 설정 닫기">
-            닫기
-          </button>
-        </header>
-        <div className="flex-1 overflow-y-auto p-4">
-          <section className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <h3 className="mb-2 text-sm font-bold text-slate-700">시간 블록 고급 설정</h3>
-            <ScheduleBlockEditor key={block.id} retreatId={retreatId} block={block} />
-          </section>
-          <h3 className="mb-2 text-sm font-bold text-slate-700">구간·포스트·담당자</h3>
-          <ScheduleSegmentEditor
-            retreatId={retreatId}
-            block={block}
-            allSegments={segments}
-            movements={movements}
-            staff={staff}
-            posts={posts}
-          />
         </div>
-      </aside>
-    </div>
+      )}
+    </article>
   );
 }
 
@@ -480,6 +402,8 @@ export default function ScheduleSheetEditor({
   movements,
   staff,
   posts,
+  selectedDay,
+  onSelectDay,
   onDelete,
 }: {
   retreatId: string;
@@ -488,30 +412,12 @@ export default function ScheduleSheetEditor({
   movements: IguardMovement[];
   staff: IguardStaff[];
   posts: IguardPost[];
+  selectedDay: number | "all";
+  onSelectDay: (day: number | "all") => void;
   onDelete: (block: IguardScheduleBlock) => void;
 }) {
-  const days = useMemo(() => [...new Set(schedule.map(block => block.day))].sort((a, b) => a - b), [schedule]);
-  const [selectedDay, setSelectedDay] = useState<number | "all">("all");
-  const [advancedBlockId, setAdvancedBlockId] = useState<string | null>(null);
-  const advancedTriggerRef = useRef<HTMLElement | null>(null);
-  const advancedBlock = schedule.find(block => block.id === advancedBlockId) || null;
-  // 고른 일차가 사라지면(큐싯 재가져오기 등) 렌더 중 파생으로 "전체"로 되돌린다 —
-  // effect에서 setState하면 cascading render가 되고, 시계 tick류 effect와 겹치면
-  // 사용자 선택을 덮는 사고로 이어진다(루트 CLAUDE.md 실수 13).
-  const activeDay = selectedDay !== "all" && !days.includes(selectedDay) ? "all" : selectedDay;
-  const visibleDays = activeDay === "all" ? days : days.filter(day => day === activeDay);
-
-  const openAdvanced = useCallback((blockId: string) => {
-    advancedTriggerRef.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
-    setAdvancedBlockId(blockId);
-  }, []);
-
-  const closeAdvanced = useCallback(() => {
-    setAdvancedBlockId(null);
-    requestAnimationFrame(() => advancedTriggerRef.current?.focus());
-  }, []);
+  const days = [...new Set([1, 2, 3, ...schedule.map(block => block.day)])].sort((a, b) => a - b);
+  const visibleDays = selectedDay === "all" ? days.filter(day => schedule.some(block => block.day === day)) : [selectedDay];
 
   return (
     <>
@@ -519,8 +425,8 @@ export default function ScheduleSheetEditor({
         <div className="segment segment-fit" role="group" aria-label="큐싯 일자 필터">
           <button
             type="button"
-            onClick={() => setSelectedDay("all")}
-            aria-pressed={activeDay === "all"}
+            onClick={() => onSelectDay("all")}
+            aria-pressed={selectedDay === "all"}
           >
             전체 {schedule.length}
           </button>
@@ -528,37 +434,24 @@ export default function ScheduleSheetEditor({
             <button
               key={day}
               type="button"
-              onClick={() => setSelectedDay(day)}
-              aria-pressed={activeDay === day}
+              onClick={() => onSelectDay(day)}
+              aria-pressed={selectedDay === day}
             >
               {day}일차 {schedule.filter(block => block.day === day).length}
             </button>
           ))}
         </div>
-        <p className="text-xs text-slate-400">행을 벗어나면 자동 저장 · ⌘/Ctrl + Enter 즉시 저장</p>
+        {schedule.length > 0 && <p className="text-xs text-slate-500">일정 카드를 벗어나면 자동 저장 · ⌘/Ctrl + Enter 즉시 저장</p>}
       </div>
 
-      <div className="card overflow-x-auto border-slate-200">
-        {/* 강제 min-width를 두면 컨테이너보다 넓어져 특이사항 열이 잘린다.
-            컬럼 minmax 최소값(합계 약 1190px)이 자연 최소폭을 정하게 둔다. */}
-        <div>
-          <div
-            className="table-header hidden grid-cols-[150px_150px_minmax(240px,1.35fr)_minmax(240px,1.2fr)_minmax(200px,0.95fr)_112px] gap-3 border-b border-slate-200 px-4 py-2 lg:grid"
-          >
-            <div>시간</div>
-            <div>구분</div>
-            <div>내용</div>
-            <div>담당·동선</div>
-            <div>특이사항</div>
-            <div>상태</div>
-          </div>
-          {visibleDays.map(day => (
-            <section key={day}>
-              <div
-                className="border-b border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-800"
-              >
-                {day}일차
-              </div>
+      {!schedule.some(block => visibleDays.includes(block.day)) && (
+        <div className="card empty-note"><p>등록된 일정이 없어요. 위의 ‘일정 추가’에서 시작하세요.</p></div>
+      )}
+      {schedule.length > 0 && (
+        <div className="space-y-4">
+          {days.filter(day => schedule.some(block => block.day === day)).map(day => (
+            <section key={day} hidden={!visibleDays.includes(day)} className="min-w-0 space-y-2">
+              <h3 className="text-sm font-semibold text-slate-800">{day}일차</h3>
               {schedule.filter(block => block.day === day).map(block => (
                 <ScheduleSheetRow
                   key={block.id}
@@ -569,25 +462,12 @@ export default function ScheduleSheetEditor({
                   movements={movements}
                   staff={staff}
                   posts={posts}
-                  onOpenAdvanced={() => openAdvanced(block.id)}
                   onDelete={() => onDelete(block)}
                 />
               ))}
             </section>
           ))}
         </div>
-      </div>
-
-      {advancedBlock && (
-        <AdvancedDrawer
-          retreatId={retreatId}
-          block={advancedBlock}
-          segments={segments}
-          movements={movements}
-          staff={staff}
-          posts={posts}
-          onClose={closeAdvanced}
-        />
       )}
     </>
   );
