@@ -32,11 +32,22 @@ it.each([
   expect(screen.queryByRole("group", { name: /부분 참석 날짜/ })).not.toBeInTheDocument();
   fireEvent.change(screen.getByRole("textbox", { name: "성함" }), { target: { value: "예시교사" } });
   fireEvent.click(screen.getByRole("radio", { name: "부분 참석" }));
-  fireEvent.click(screen.getByRole("radio", { name: "1월 30일(토) 오전 이후" }));
-  fireEvent.change(screen.getByRole("textbox", { name: /출발 시간/ }), { target: { value: "토요일 오후" } });
+  const date = screen.getByRole("radio", { name: "1월 30일(토) 오전 이후" });
+  const time = screen.getByRole("textbox", { name: /출발 시간/ });
+  expect(date).toBeRequired();
+  expect(time).toBeRequired();
+  fireEvent.click(date);
+  fireEvent.change(time, { target: { value: "토요일 오후" } });
   expect(screen.queryByRole("textbox", { name: /출발지/ })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("radio", { name: travel }));
-  fireEvent.change(screen.getByRole("textbox", { name: new RegExp(departureLabel) }), { target: { value: "예시역" } });
+  const travelChoice = screen.getByRole("radio", { name: travel });
+  expect(travelChoice).toBeRequired();
+  fireEvent.click(travelChoice);
+  const place = screen.getByRole("textbox", { name: new RegExp(departureLabel) });
+  expect(place).toBeRequired();
+  fireEvent.change(place, { target: { value: "  " } });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("출발지를 모두 입력해 주세요.");
+  fireEvent.change(place, { target: { value: "예시역" } });
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
 
   fireEvent.change(screen.getByRole("textbox", { name: /자녀 참석 여부/ }), { target: { value: "2명" } });

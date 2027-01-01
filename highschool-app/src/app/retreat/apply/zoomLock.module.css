@@ -1,0 +1,9 @@
+/* 두 손가락·두 번 누르기 확대를 막고 밀어서 넘기기만 허용한다.
+   안에서 스크롤되는 칸은 바깥의 touch-action을 이어받지 않고, globals.css의 button은
+   manipulation(확대 허용)이라 모든 요소에 준다. 마우스를 쓰는 PC의 확대는 그대로다. */
+.zoomLock { display: contents; }
+
+@media (pointer: coarse) {
+  html:has(.zoomLock),
+  html:has(.zoomLock) * { touch-action: pan-x pan-y; }
+}
