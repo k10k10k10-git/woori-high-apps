@@ -251,10 +251,12 @@ function seatingTable(seating: BadgeCardData["seating"]) {
   }), "등록된 이동 순서 없음");
 }
 
-function timelineTable(items: BadgeCardData["timeline"]) {
+function timelineTable(items: BadgeCardData["timeline"], day: number) {
+  const dayNames = ["첫\\s*날", "둘째\\s*날", "셋째\\s*날"];
+  const dayPrefix = new RegExp(`^\\s*(?:${[`${day}\\s*일\\s*차`, dayNames[day - 1]].filter(Boolean).join("|")})[\\s:·–-]+`);
   return printTable("", "badge-timeline", ["시간", "일정", "담당"], items.map(item => `<tr>
-    <td class="badge-time">${escapeHtml(item.time)}</td>
-    <th scope="row">${escapeHtml(item.label)}</th>
+    <td class="badge-time">${escapeHtml(item.time).replace(/~\s*(?=\S)/, "<br>~")}</td>
+    <th scope="row">${escapeHtml(item.label.replace(dayPrefix, "") || item.label)}</th>
     <td>${item.assignments.length
       ? item.assignments.map(assignment => `<div class="badge-assignment">${escapeHtml(assignment)}</div>`).join("")
       : "-"}</td>
@@ -353,7 +355,7 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     const sections = [
       { title: "호차·동승 / GBS 장소", body: busTable(card.buses) + gbsTable(card.gbs) },
       { title: "식사·집회 이동", body: mealTable(card.meals) + seatingTable(card.seating) },
-      ...days.map(day => ({ title: `${day}일차 일정`, body: timelineTable(card.timeline.filter(row => row.day === day)) })),
+      ...days.map(day => ({ title: `${day}일차 일정`, body: timelineTable(card.timeline.filter(row => row.day === day), day) })),
     ];
     return sections.map(({ title, body }, index) => `<section class="badge-page">
       <header>
@@ -397,10 +399,11 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     .badge-meal-group > :first-child { min-width:0; }
     .badge-arrow { font-size:6.5pt; color:#40534b; flex:none; }
     .badge-page .badge-seating th { width:18%; padding:.35mm .8mm; }
-    .badge-timeline th:first-child { width:25%; }
-    .badge-timeline th:nth-child(2) { width:31%; }
+    .badge-page .badge-timeline th, .badge-page .badge-timeline td { padding:.4mm .85mm; line-height:1.16; word-break:keep-all; }
+    .badge-timeline thead th:first-child { width:15%; }
+    .badge-timeline thead th:nth-child(2) { width:29%; }
     .badge-time { font-size:9pt; font-variant-numeric:tabular-nums; }
-    .badge-assignment + .badge-assignment { margin-top:.5mm; }
+    .badge-assignment + .badge-assignment { margin-top:.25mm; }
     .badge-empty { margin:0 0 2mm; color:#475569; }
     .badge-empty p { margin:.5mm 0 0; }
     @media screen {
