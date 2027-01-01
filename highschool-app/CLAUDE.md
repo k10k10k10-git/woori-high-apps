@@ -377,6 +377,12 @@
 - **재사용 규칙**: 화면 갱신 억제와 전송량 감소는 다른 문제다. 루트의 큰 자식 목록은 shallow ID 탐색과 필요한 하위 경로 구독으로 분리하고, 기간 추정·오류 복구·계정 변경·동적 추가/삭제를 함께 검증한다. 유지 계약은 `semesterSubscription.test.ts`와 `semesterReturn.render.test.tsx`가 지킨다. 돌아온 직후의 목록은 최대 5분 전 ID일 수 있으므로 저장 허용 같은 최종 판정은 `getSemesterIds()`로 새로 묻는다.
 
 
+### 수련회 목록도 뿌리 대신 ID·요약 칸만 구독하기 (2027-01-01)
+- **접근법**: `subscribeToRetreats`(`lib/db/retreatList.ts`)는 `/api/retreat-ids`로 ID만 얻고 `RETREAT_SUMMARY_FIELDS` 8칸만 구독한다. 같은 로그인의 화면이 구독 하나를 나눠 쓰고, 마지막 화면이 떠나도 첫 값을 받은 구독은 5분 유지해 돌아오면 추가 요청 없이 전달한다. 첫 값 전에 떠났거나 오류 상태면 바로 정리하고, 로그아웃·계정 교체·신원 확인 실패는 `onAuthStateChanged`로 기다리지 않고 버린다.
+- **판단 질문**: `retreats` 뿌리에는 모든 수련회의 참가자·조·현장 자료가 있으므로 `get`·`onValue`·`onChildAdded`를 걸지 않는다. ID만 필요하면 `getRetreatIds()`를 쓴다. API 허용 대상은 `database.rules.json`의 `retreats/.read`와 같아야 하므로 해석한 역할이 아니라 기록 유무를 보는 `canRequestReadRetreats`로 판정한다(규칙이 바뀌면 `api/retreat-ids/route.test.ts`가 실패한다). 빈 목록은 서버가 답한 뒤에만 알린다.
+- **재사용 규칙**: 생성·삭제 뒤에는 `refreshRetreatList()`를 부른다. 다른 사람의 생성은 1분 주기·화면 복귀·온라인 복구 때 반영된다. 이미 받은 목록은 ID 갱신이 연결 문제로 실패해도 유지하고 401·403일 때만 오류로 바꾼다. rtdb 구독은 연결이 끊기면 오류 없이 기다리므로 첫 값이 20초 안에 없으면 `onError`로 로딩을 끝낸다.
+
+
 ### 메뉴 표시와 데이터 접근을 분리하고 재시도 이전 응답을 차단하기 (2026-10-06)
 - **접근법**: `GlobalPortalHeader`, `TeamsHome`, `OperationsHome`, `RetreatAreaNav`와 상세 탭을 정적 메뉴로 표시한다 → 같은 capability로 ‘권한 필요’와 허용 대상 prefetch를 판정한다 → `WorkspaceAccessGate` 안에서만 보호된 컴포넌트를 마운트하고 데이터 구독에는 로그인·역할 확인·권한 조건을 둔다 → 재시도는 attempt/generation으로 실제 구독을 교체하며 cleanup의 active/alive fence로 이전 성공·실패 콜백을 차단한다.
 - **판단 질문**: 메뉴를 보이게 하기 위해 `accessPolicy.ts`, `teamModel.ts`, Firebase Rules 또는 API 권한을 넓히지 않는다. `useLoadErrors.ok()`의 과거 scope 콜백이 현재 오류를 지울 수 있으므로 화면에서 이전 리스너의 결과를 먼저 차단한다. 프로그램 입력기 전체를 재시도마다 초기화하면 초안이 사라지므로 연결 generation과 계정·권한·수련회 scope를 분리한다.

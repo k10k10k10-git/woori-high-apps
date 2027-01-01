@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Database } from "@phosphor-icons/react";
 import { Retreat, TeacherAttendance } from "@/lib/types";
-import { getTeachers, subscribeToTeachers, saveTeacher, updateTeacher, deleteTeacher, loadTeachersFromDB, getRetreats } from "@/lib/db";
+import { getTeachers, subscribeToTeachers, saveTeacher, updateTeacher, deleteTeacher, loadTeachersFromDB, getRetreatIds } from "@/lib/db";
 import { prepareTeacherUpdate } from "@/lib/teacherWrite";
 import { resolveTeacherGender } from "@/lib/teacherGender";
 import {
@@ -209,11 +209,10 @@ async function handleSave() {
       }
 
       // 이전 수련회에서 수동 등록된 비반담임 교사(부장·회계·전도사 등)를 가져오기
-      const allRetreats = await getRetreats();
-      const otherRetreats = allRetreats.filter(r => r.id !== retreat.id);
+      const otherRetreatIds = (await getRetreatIds()).filter(id => id !== retreat.id);
       const seenNames = new Set(dbTeachers.map(t => `${t.bu}-${t.name}`));
-      for (const r of otherRetreats) {
-        const prevTeachers = await getTeachers(r.id);
+      for (const id of otherRetreatIds) {
+        const prevTeachers = await getTeachers(id);
         prevTeachers.forEach(t => {
           if (t.bu === "스탭") return;
           if (/\d학년\s*\d+반/.test(t.classKey)) return;

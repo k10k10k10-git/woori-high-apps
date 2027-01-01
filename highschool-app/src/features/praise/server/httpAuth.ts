@@ -31,8 +31,8 @@ export async function verifyPraiseRequest(request: Request): Promise<VerifiedAcc
   return account;
 }
 
-/** 2단계: 확인된 계정의 현재 역할 원장을 읽는다. 결과를 캐시하지 않는다. */
-export async function readPraiseActor(account: VerifiedAccount): Promise<PraiseActor> {
+/** 확인된 계정의 현재 역할 원장을 읽는다. 결과를 캐시하지 않는다. */
+async function readAccountLedger(account: VerifiedAccount) {
   const { uid } = account;
   const { database } = getPraiseAdmin();
   let values: unknown[];
@@ -43,6 +43,22 @@ export async function readPraiseActor(account: VerifiedAccount): Promise<PraiseA
     throw praiseUnavailable("roles_unavailable");
   }
   const [admin, retreatAdmin, iguardMember, iguardRole] = values;
+  return { admin, retreatAdmin, iguardMember, iguardRole };
+}
+
+/**
+ * database.rules.json `retreats/.read` 와 같은 판정: admins 가 true 이거나 retreatAdmins·iguardMembers 에 기록이 있다.
+ * 규칙은 역할 값을 보지 않으므로 해석한 역할(hasAnyMinistryRole)로 바꾸면 "권한 없음" 기록 계정이 달라진다.
+ */
+export async function canRequestReadRetreats(request: Request): Promise<boolean> {
+  const { admin, retreatAdmin, iguardMember } = await readAccountLedger(await verifyPraiseRequest(request));
+  return admin === true || (retreatAdmin ?? null) !== null || (iguardMember ?? null) !== null;
+}
+
+/** 2단계: 확인된 계정의 현재 역할을 판정한다. */
+export async function readPraiseActor(account: VerifiedAccount): Promise<PraiseActor> {
+  const { uid } = account;
+  const { admin, retreatAdmin, iguardMember, iguardRole } = await readAccountLedger(account);
   const roleSource = record(retreatAdmin) ?? record(iguardMember);
   const roles = resolveMinistryRoles({
     isMainAdmin: admin === true,
