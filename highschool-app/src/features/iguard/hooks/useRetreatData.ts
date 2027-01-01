@@ -37,6 +37,7 @@ import {
 import { useLoadErrors } from "@/lib/useLoadErrors";
 import { movementsForDefaultSegments } from "@/features/iguard/lib/defaultSegment";
 import { createSubscriptionReadinessGate } from "@/lib/subscriptionReadiness";
+import { accountWindowCache } from "@/lib/accountWindowCache";
 import { mergeRetreatWorkspaceSnapshot } from "@/lib/retreatWorkspaceCache";
 
 export interface RetreatData {
@@ -82,18 +83,7 @@ type CachedRetreatData = Omit<RetreatData, "retreatLoading" | "dataLoading" | "l
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const CACHE_KEY = "__wooriIguardRetreatDataCache";
 
-type CacheWindow = Window & {
-  [CACHE_KEY]?: Map<string, CachedRetreatData>;
-};
-
-function browserRetreatDataCache(): Map<string, CachedRetreatData> | null {
-  if (typeof window === "undefined") return null;
-  // PC 고정 보기 iframe이 문서를 교체해도 같은 브라우저 탭의 최상위 window는
-  // 유지된다. 같은 출처 안에서만 쓰며 서버 전역이나 영구 저장소에는 남기지 않는다.
-  const cacheWindow = (window.top ?? window) as CacheWindow;
-  cacheWindow[CACHE_KEY] ??= new Map<string, CachedRetreatData>();
-  return cacheWindow[CACHE_KEY];
-}
+const browserRetreatDataCache = () => accountWindowCache<CachedRetreatData>(CACHE_KEY);
 
 function getCachedRetreatData(id: string): CachedRetreatData | null {
   const retreatDataCache = browserRetreatDataCache();
@@ -114,6 +104,8 @@ function getCachedRetreatData(id: string): CachedRetreatData | null {
 export function useRetreatData(id: string): RetreatData {
   const [attempt, setAttempt] = useState(0);
   const retryData = useCallback(() => setAttempt(value => value + 1), []);
+  // 화면을 연 계정의 보관함에만 저장한다. 계정이 바뀐 뒤 늦게 저장돼도 다음 사람에게 가지 않는다.
+  const [retreatDataCache] = useState(browserRetreatDataCache);
   const [initialCache] = useState(() => getCachedRetreatData(id));
   const [retreat, setRetreat] = useState<Retreat | null>(initialCache?.retreat ?? null);
   const [retreatLoading, setRetreatLoading] = useState(!initialCache);
@@ -254,7 +246,6 @@ export function useRetreatData(id: string): RetreatData {
   // 복원한다. 현재 구독은 계속 다시 연결되어 캐시 뒤에서 최신 값을 덮어쓴다.
   useEffect(() => {
     if (!retreat || retreatLoading || dataLoading || !loadedScope) return;
-    const retreatDataCache = browserRetreatDataCache();
     if (!retreatDataCache) return;
     retreatDataCache.set(id, {
       retreat,
@@ -289,7 +280,7 @@ export function useRetreatData(id: string): RetreatData {
   }, [
     adminTeachers, attendanceInfo, attendanceKeys, buses, cellColors, connected, dataLoading,
     gbs, groupStaff, groups, guide, id, loadedScope, lodgingMaps, meals, movementRecords,
-    movements, participants, partial, periods, posts, programs, retreat, retreatLoading,
+    movements, participants, partial, periods, posts, programs, retreat, retreatDataCache, retreatLoading,
     rooms, schedule, seating, segments, students, todos,
   ]);
 

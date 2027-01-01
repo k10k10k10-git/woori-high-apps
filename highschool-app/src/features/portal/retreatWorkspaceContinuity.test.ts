@@ -25,8 +25,10 @@ describe("수련회 업무 화면 연속성 계약", () => {
     expect(admin).toContain("getRetreatWorkspaceSnapshot(id)");
     expect(programs).toContain("getRetreatWorkspaceSnapshot(retreatId)");
     expect(field).toContain("getCachedRetreatData(id)");
-    expect(field).toContain('if (typeof window === "undefined") return null');
-    expect(field).toContain("window.top ?? window");
+    const cache = source("src/lib/accountWindowCache.ts");
+    expect(field).toContain("accountWindowCache<CachedRetreatData>(CACHE_KEY)");
+    expect(cache).toContain('if (typeof window === "undefined") return null');
+    expect(cache).toContain("window.top ?? window");
     expect(field).toContain("retreatDataCache.set(id");
   });
 });
