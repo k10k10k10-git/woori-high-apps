@@ -552,10 +552,15 @@ export function iguardMovementKey(data: Pick<IguardMovement, "segmentId" | "post
   return `${data.segmentId}__${data.postId}__${assignee}`;
 }
 
+type MovementWrite = Omit<IguardMovement, "id" | "round" | "note"> & {
+  round?: IguardMovement["round"] | null;
+  note?: string | null;
+};
+
 /** 구간 단위 동선을 자연키로 저장한다. 동일 자연키만 갱신하며 다른 수동 배정은 건드리지 않는다. */
 export async function setIguardSegmentMovement(
   retreatId: string,
-  data: Omit<IguardMovement, "id">,
+  data: MovementWrite,
 ): Promise<string> {
   const key = iguardMovementKey(data);
   await update(ref(db, paths.iguardMovement(retreatId, key)), stripUndefined(data));
@@ -569,7 +574,7 @@ export async function deleteIguardMovementById(retreatId: string, id: string): P
 export async function updateIguardMovementById(
   retreatId: string,
   id: string,
-  data: Partial<Omit<IguardMovement, "id">>,
+  data: Partial<MovementWrite>,
 ): Promise<void> {
   await update(ref(db, paths.iguardMovement(retreatId, id)), stripUndefined(data));
 }
@@ -578,7 +583,7 @@ export async function updateIguardMovementById(
 export async function replaceIguardSegmentMovement(
   retreatId: string,
   oldId: string,
-  data: Omit<IguardMovement, "id">,
+  data: MovementWrite,
 ): Promise<string> {
   const nextId = iguardMovementKey(data);
   if (nextId === oldId) {

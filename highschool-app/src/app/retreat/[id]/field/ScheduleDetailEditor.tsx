@@ -75,7 +75,7 @@ export default function ScheduleDetailEditor({ label, draft, onChange }: {
         </div>
       ))}
       <button ref={addButton} type="button" onClick={add} className="btn-secondary min-h-10 text-xs">
-        ＋ 시간 추가
+        ＋ 할 일 추가
       </button>
     </fieldset>
   );
