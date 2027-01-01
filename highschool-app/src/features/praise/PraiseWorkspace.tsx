@@ -39,9 +39,12 @@ export default function PraiseWorkspace({ workspaceId, initialTab, embedded = fa
   const [selected, setSelected] = useState(() => requestedSemester ? "" : requestedWorkspace || (readKnownIds("praise", auth.currentUser?.uid)[0] ?? ""));
   // 첫 목록이 오기 전의 선택은 사용자가 고른 것이 아니다(고르기 칸도 그때까지 잠겨 있다).
   const listed = useRef(false);
+  // 열 기간을 이미 알면 목록은 첫 화면 뒤에 확인한다. 함께 보내면 첫 화면이 늦어진다.
+  const [openingFirst, setOpeningFirst] = useState(Boolean(selected));
+  const opened = useCallback(() => setOpeningFirst(false), []);
   const requestedSource = `${requestedWorkspace}:${requestedSemester}`;
   const [workspaceSource, setWorkspaceSource] = useState(requestedSource);
-  if (workspaceSource !== requestedSource) { setWorkspaceSource(requestedSource); setSelected(selectPraiseWorkspace(workspaces, requestedWorkspace, requestedSemester)); }
+  if (workspaceSource !== requestedSource) { setWorkspaceSource(requestedSource); setOpeningFirst(false); setSelected(selectPraiseWorkspace(workspaces, requestedWorkspace, requestedSemester)); }
   const selectWorkspace = (id: string) => { if (!confirmPraiseNavigation()) return; setSelected(id); updatePraiseLocation({ workspace: id, tab: praiseTab(requestedTab), meeting: null, semester: null }); };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -56,10 +59,11 @@ export default function PraiseWorkspace({ workspaceId, initialTab, embedded = fa
   }, [setWorkspaceMeta]);
   const reloadList = () => { setLoading(true); setError(""); setErrorCode(""); setRetry((value) => value + 1); };
   useEffect(() => {
+    if (openingFirst) return;
     const controller = new AbortController();
     void listPraiseWorkspaces(controller.signal).then((result) => { if (controller.signal.aborted) return; setWorkspaces(result.workspaces); setCanCreate(result.canCreate); const keep = listed.current; listed.current = true; const preferred = selectPraiseWorkspace(result.workspaces, requestedWorkspace, requestedSemester); const uid = auth.currentUser?.uid; if (uid && !requestedWorkspace && !requestedSemester) writeKnownIds("praise", uid, preferred ? [preferred] : []); setSelected((current) => current && (keep || requestedWorkspace) && result.workspaces.some((item) => item.id === current && (!requestedSemester || item.semesterId === requestedSemester)) ? current : preferred); }).catch((failure) => { if (!controller.signal.aborted) { setError(failure instanceof Error ? failure.message : "운영 공간을 불러오지 못했습니다."); setErrorCode(failure instanceof Error && "code" in failure && typeof failure.code === "string" ? failure.code : ""); } }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [retry, requestedWorkspace, requestedSemester]);
+  }, [retry, requestedWorkspace, requestedSemester, openingFirst]);
   return <main className={`praise-workspace${embedded ? " praise-workspace--embedded" : ""}`}>
     <header className="praise-header praise-header--compact"><div className="praise-header-copy">{!embedded && <Link className="praise-back" href="/"><CaretLeft size={14} aria-hidden="true" />통합 사이트</Link>}{embedded ? <h2 className="praise-page-title">찬양팀</h2> : <h1 className="praise-page-title">찬양팀</h1>}{!selectedWorkspace && <p>모임 출결부터 주일 등단까지</p>}</div>{errorCode !== "server_not_configured" && <button type="button" className="praise-mobile-context-toggle" aria-label={`운영 기간 ${selectedWorkspace?.name ?? "선택"} ${showPeriodControls ? "접기" : "변경"}`} aria-expanded={showPeriodControls} aria-controls="praise-period-controls" onClick={() => setShowPeriodControls((value) => !value)}>운영 기간 <strong>{selectedWorkspace?.name ?? "선택"}</strong><span aria-hidden="true">{showPeriodControls ? "접기" : "변경"}</span></button>}<div id="praise-period-controls" className={`praise-header-actions${showPeriodControls ? " is-mobile-open" : ""}`} hidden={errorCode === "server_not_configured"}><label className="praise-field praise-period-field"><span>{selectedWorkspace?.semesterId ? "학기" : "운영 기간"}</span><select aria-label="찬양팀 운영 기간" value={selected} onChange={(event) => { selectWorkspace(event.target.value); setShowPeriodControls(false); }} disabled={loading || creating}><option value="">운영 기간 선택</option>{workspaces.map((workspace) => { const current = workspaceMeta[workspace.id] ?? workspace; return <option value={current.id} key={current.id}>{current.name}{current.status === "archived" ? " · 보관됨" : ""}</option>; })}</select></label>{canCreate && <button className="praise-text-button" type="button" disabled={creating} onClick={() => setShowCreate((value) => !value)}>{showCreate ? "개설 닫기" : "새 운영 기간"}</button>}</div></header>
     {error && errorCode !== "server_not_configured" && <div className="praise-error" role="alert">{error}<button className="praise-text-button" onClick={reloadList}>다시 불러오기</button></div>}
@@ -67,11 +71,11 @@ export default function PraiseWorkspace({ workspaceId, initialTab, embedded = fa
     {showCreate && canCreate && errorCode !== "server_not_configured" && <CreateWorkspace creating={creating} onCreating={setCreating} onCreated={(id) => { selectWorkspace(id); setShowCreate(false); reloadList(); }} onError={(message) => setError(message)} /> }
     {loading && !selected && <p className="praise-loading" role="status">찬양팀 운영 공간을 불러오고 있습니다…</p>}
     {!loading && !selected && !error && <section className="praise-section praise-welcome"><h2>{requestedSemester ? "이 학기에 연결된 찬양팀 운영이 없습니다" : "찬양팀 운영을 시작해 주세요"}</h2><p>{requestedSemester ? "다른 학기 기록으로 이동하지 않았습니다. 운영 기간을 선택하거나 담당자에게 학기 연결을 확인해 주세요." : canCreate ? "공통 학기와 사역팀을 연결하면 팀원 명단, 출결, 조편성, 주일 등단표를 함께 관리할 수 있습니다." : "아직 접근할 수 있는 운영 기간이 없습니다. 담당자에게 운영 공간과 권한을 확인해 주세요."}</p>{canCreate && <button className="praise-button praise-button--primary" onClick={() => setShowCreate(true)}>팀 운영 개설하기</button>}</section>}
-    {selected && errorCode !== "server_not_configured" && <WorkspaceBody key={selected} workspaceId={selected} initialTab={requestedTab} initialMeetingId={requestedMeeting} initialPersonId={requestedPerson} initialSection={requestedSection} onWorkspaceMeta={syncWorkspaceMeta} />}
+    {selected && errorCode !== "server_not_configured" && <WorkspaceBody key={selected} workspaceId={selected} initialTab={requestedTab} initialMeetingId={requestedMeeting} initialPersonId={requestedPerson} initialSection={requestedSection} onWorkspaceMeta={syncWorkspaceMeta} onSettled={opened} />}
   </main>;
 }
 
-function WorkspaceBody({ workspaceId, initialTab, initialMeetingId, initialPersonId, initialSection, onWorkspaceMeta }: { workspaceId: string; initialTab?: string; initialMeetingId: string; initialPersonId: string; initialSection: string; onWorkspaceMeta: (meta: PraiseMeta) => void }) {
+function WorkspaceBody({ workspaceId, initialTab, initialMeetingId, initialPersonId, initialSection, onWorkspaceMeta, onSettled }: { workspaceId: string; initialTab?: string; initialMeetingId: string; initialPersonId: string; initialSection: string; onWorkspaceMeta: (meta: PraiseMeta) => void; onSettled: () => void }) {
   const [tab, setTab] = useState(() => praiseTab(initialTab));
   const [visited, setVisited] = useState(() => new Set(["week", praiseTab(initialTab)]));
   const [attendanceDisplay, setAttendanceDisplay] = useState<PraiseAttendanceDisplay>("meeting");
@@ -90,6 +94,8 @@ function WorkspaceBody({ workspaceId, initialTab, initialMeetingId, initialPerso
   const scopedAttendance = tab === "week" || (tab === "attendance" && attendanceDisplay === "meeting");
   const { view, fullView, scopeReady, busy, error, errorCode, notice, execute, refresh } = usePraiseData(workspaceId, scopedAttendance ? meetingId : undefined);
   useEffect(() => { if (view) onWorkspaceMeta(view.meta); }, [onWorkspaceMeta, view]);
+  const settled = Boolean(view || error);
+  useEffect(() => { if (settled) onSettled(); }, [onSettled, settled]);
   const selectTab = (target: string) => { const value = target === "groups" ? "people" : target; if (tab === "attendance" && value !== tab && !confirmPraiseNavigation("attendance")) return; const section = target === "groups" ? "groups" : peopleSection; setPeopleSection(section); const nextPerson = value === "people" ? personId : ""; setPersonId(nextPerson); setTab(value); setVisited((current) => new Set([...current, value])); updatePraiseLocation({ workspace: workspaceId, tab: value, meeting: meetingId || null, person: nextPerson || null, section: value === "people" ? section : null }); };
   const selectMeeting = (id: string) => { if (!confirmPraiseNavigation("stage") || activeTab === "attendance" && !confirmPraiseNavigation("attendance")) return; setMeetingId(id); setShowMeetingControls(false); updatePraiseLocation({ workspace: workspaceId, tab: activeTab, meeting: id, person: activeTab === "people" ? personId || null : null }); };
   const tabsRef = useRef<HTMLDivElement>(null);

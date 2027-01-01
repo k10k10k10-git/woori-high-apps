@@ -64,39 +64,41 @@ describe("찬양 API 인증과 조회 수명", () => {
       return calls;
     }
     beforeEach(() => { vi.useFakeTimers(); });
-    it("가벼운 첫 응답을 먼저 그리고 전체 응답으로 바꾸며, 다시 읽을 때는 전체만 받는다", async () => {
+    const WHOLE = "/api/praise/workspace-a?attendance=m1", LIGHT = `${WHOLE}&first=1`;
+    it("가벼운 첫 응답을 그린 뒤에 전체를 읽고, 다시 읽을 때는 전체만 받는다", async () => {
       const calls = server(), onData = vi.fn();
-      const subscription = subscribePraiseWorkspace("workspace-a", onData, vi.fn(), "");
+      const subscription = subscribePraiseWorkspace("workspace-a", onData, vi.fn(), "m1");
       await vi.advanceTimersByTimeAsync(0);
-      expect(calls.map((call) => call.path).sort()).toEqual(["/api/praise/workspace-a?attendance=", "/api/praise/workspace-a?attendance=&first=1"]);
-      const light = calls.find((call) => call.path.includes("first=1"))!, whole = calls.find((call) => !call.path.includes("first=1"))!;
-      await light.answer(first); await whole.answer(full);
+      expect(calls.map((call) => call.path)).toEqual([LIGHT]);
+      await calls[0].answer(first);
+      expect(onData.mock.calls).toEqual([[first]]);
+      expect(calls.map((call) => call.path)).toEqual([LIGHT, WHOLE]);
+      await calls[1].answer(full);
       expect(onData.mock.calls).toEqual([[first], [full]]);
       await vi.advanceTimersByTimeAsync(15_000);
-      expect(calls.slice(2).map((call) => call.path)).toEqual(["/api/praise/workspace-a?attendance="]);
+      expect(calls.slice(2).map((call) => call.path)).toEqual([WHOLE]);
       subscription.dispose();
     });
-    it("전체 응답이 먼저 왔거나 실패했으면 늦은 첫 응답을 쓰지 않는다", async () => {
+    it("첫 응답의 실패는 전체 조회의 결과로만 알린다", async () => {
       for (const status of [200, 403]) {
         const calls = server(), onData = vi.fn(), onError = vi.fn();
         const subscription = subscribePraiseWorkspace("workspace-a", onData, onError, "m1");
         await vi.advanceTimersByTimeAsync(0);
-        await calls.find((call) => !call.path.includes("first=1"))!.answer(full, status);
-        await calls.find((call) => call.path.includes("first=1"))!.answer(first);
+        await calls[0].answer({ error: "실패" }, 503);
+        expect(onError).not.toHaveBeenCalled();
+        await calls[1].answer(full, status);
         expect(onData.mock.calls).toEqual(status === 200 ? [[full]] : []);
         expect(onError).toHaveBeenCalledTimes(status === 200 ? 0 : 1);
         subscription.dispose();
       }
     });
-    it("첫 응답의 실패는 알리지 않고 전체 응답을 기다린다", async () => {
-      const calls = server(), onData = vi.fn(), onError = vi.fn();
-      const subscription = subscribePraiseWorkspace("workspace-a", onData, onError, "m1");
+    it("첫 응답을 기다리다 화면을 떠나면 전체를 읽지 않는다", async () => {
+      const calls = server(), onData = vi.fn();
+      const subscription = subscribePraiseWorkspace("workspace-a", onData, vi.fn(), "m1");
       await vi.advanceTimersByTimeAsync(0);
-      await calls.find((call) => call.path.includes("first=1"))!.answer({ error: "실패" }, 503);
-      expect(onError).not.toHaveBeenCalled();
-      await calls.find((call) => !call.path.includes("first=1"))!.answer(full);
-      expect(onData.mock.calls).toEqual([[full]]);
-      subscription.dispose();
+      subscription.dispose(); await vi.advanceTimersByTimeAsync(30_000);
+      expect(calls.map((call) => call.path)).toEqual([LIGHT]);
+      expect(onData).not.toHaveBeenCalled();
     });
     it("저장하느라 전체 조회를 멈췄으면 저장이 끝난 뒤 바로 다시 받는다", async () => {
       const calls = server(), onData = vi.fn();
