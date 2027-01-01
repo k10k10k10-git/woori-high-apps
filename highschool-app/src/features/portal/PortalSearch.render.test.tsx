@@ -122,7 +122,7 @@ describe("인물 통합검색 기록 표시", () => {
     render(<PortalSearch />);
     fireEvent.click(screen.getByRole("button", { name: "인물 통합검색 열기" }));
     fireEvent.change(screen.getByRole("textbox", { name: "인물 이름" }), { target: { value: "가상학생" } });
-    expect(screen.getByText(/2026년 2학년 6반/)).toBeInTheDocument();
+    expect(screen.getByText(/2026년 1부 2학년 6반/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /가상학생 학생/ }));
 
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["2026년1건", "2025년1건"]);
@@ -174,7 +174,7 @@ it("학생 명단 결과를 먼저 표시하고 선택한 학생의 전체 기�
     attendance: {}, semesters: {}, semestersPrivate: {}, retreats: {}, retreatsPrivate: {},
   };
   act(() => roster?.(initial));
-  const result = screen.getByRole("button", { name: /가상학생 학생.*2026년 2학년 6반/ });
+  const result = screen.getByRole("button", { name: /가상학생 학생.*2026년 1부 2학년 6반/ });
   expect(result).not.toHaveTextContent("관련 기록");
   expect(screen.getByRole("status")).toHaveTextContent("전체 기록을 불러오는 중");
   fireEvent.click(result);
