@@ -236,11 +236,12 @@ function printTableHeading(header: string, columns: number): string {
   return `<tr><td colspan="${columns}" class="badge-table-heading">${header}</td></tr>`;
 }
 
-function routeTable(rows: Array<{ label: string; lines: string[] }>, heading: string, order: string, header: string): string {
-  if (!rows.length) return `${header}<p class="badge-empty">등록된 이동 순서 없음</p>`;
-  return `<table class="badge-route">
+function routeTable(rows: Array<{ label: string; lines: string[] }>, title: string, heading: string, order: string): string {
+  const sectionTitle = `<h2>${escapeHtml(title)}</h2>`;
+  if (!rows.length) return `${sectionTitle}<p class="badge-empty">등록된 이동 순서 없음</p>`;
+  return `${sectionTitle}<table class="badge-route">
     <colgroup><col><col></colgroup>
-    <thead>${printTableHeading(header, 2)}<tr><th scope="col">${escapeHtml(heading)}</th><th scope="col">${escapeHtml(order)}</th></tr></thead>
+    <thead><tr><th scope="col">${escapeHtml(heading)}</th><th scope="col">${escapeHtml(order)}</th></tr></thead>
     <tbody>${rows.map(({ label, lines }) => `<tr>
       <th scope="row">${escapeHtml(label)}</th>
       <td>${lines.length ? lines.map(line => `<div class="badge-route-line">${escapeHtml(line)}</div>`).join("") : "미배정"}</td>
@@ -263,6 +264,24 @@ function timelineTable(items: BadgeCardData["timeline"], header: string): string
   </table>`;
 }
 
+export function fitBadgeRoutePages(doc: Document) {
+  for (const page of doc.querySelectorAll<HTMLElement>(".badge-route-page")) {
+    page.classList.add("badge-measure-page");
+    let scale = 1;
+    // 축소할 때 글자·테두리의 반올림이 달라져서 적용한 크기로 다시 잰다.
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      page.style.setProperty("--badge-route-scale", String(scale));
+      const { width, height } = page.getBoundingClientRect();
+      // 인쇄할 수 있는 277mm에서 머리글과 페이지 경계의 여유를 남긴다.
+      const availableHeight = (width * 270) / 190;
+      if (!availableHeight || height <= availableHeight) break;
+      scale *= availableHeight / height;
+    }
+    page.classList.remove("badge-measure-page");
+    page.style.setProperty("--badge-route-scale", String(scale));
+  }
+}
+
 /** 사용자·운영 데이터는 이 함수에서 모두 escapeHtml을 거쳐 인쇄 HTML로 변환한다. */
 export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year: number): string {
   const retreatLabel = escapeHtml(`${retreatName} · ${year}년`);
@@ -271,20 +290,20 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     const header = (title: string) => `<header><div><small>${retreatLabel}</small><h1>${escapeHtml(title)}</h1></div><strong>${staffName}</strong></header>`;
     const meals = card.meals.map(({ label, groups }) => ({
       label,
-      lines: chunk(groups, 5).map((line, index) => `${index ? "→ " : ""}${line.join(" → ")}`),
+      lines: chunk(groups, 10).map((line, index) => `${index ? "→ " : ""}${line.join(" → ")}`),
     }));
     const seating = card.seating.map(({ label, zoneGroups }) => {
       const lines = chunk(zoneGroups.map(groups => groups.join(" · ") || "미배정"), 2);
       return { label, lines: lines.map((line, index) => `${line.join(" / ")}${index < lines.length - 1 ? " /" : ""}`) };
     });
     const days = [...new Set([1, 2, 3, ...card.timeline.map(item => item.day)])];
-    const pages = [
-      header("호차·동승 / GBS 장소") + busTable(card.buses) + gbsGrid(card.gbs),
-      routeTable(meals, "식사", "이동 순서", header("식사 이동")),
-      routeTable(seating, "프로그램", "구역별 조 순서", header("집회 이동")),
-      ...days.map(day => timelineTable(card.timeline.filter(item => item.day === day), header(`${day}일차 일정`))),
-    ];
-    return pages.map(body => `<section class="badge-page">${body}</section>`).join("");
+    const dailyPages = days.map(day => `<section class="badge-page">${timelineTable(card.timeline.filter(item => item.day === day), header(`${day}일차 일정`))}</section>`);
+    return `<section class="badge-page">${header("호차·동승 / GBS 장소")}${busTable(card.buses)}${gbsGrid(card.gbs)}</section>
+      <section class="badge-page badge-route-page">
+        ${header("식사·집회 이동")}
+        ${routeTable(meals, "식사 이동", "식사", "이동 순서")}
+        ${routeTable(seating, "집회 이동", "프로그램", "구역별 조 순서")}
+      </section>${dailyPages.join("")}`;
   }).join("");
 
   return `<style>
@@ -301,8 +320,15 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     .badge-page tbody th { background:#fff; }
     .badge-page tbody tr:nth-child(even) > * { background:#f7f9f8; }
     .badge-page tr, .badge-gbs-item { break-inside:avoid; }
-    .badge-bus col:nth-child(-n+2), .badge-route col:first-child { width:25%; }
-    .badge-route-line + .badge-route-line { margin-top:.4mm; }
+    .badge-bus col:nth-child(-n+2) { width:25%; }
+    .badge-route-page { display:flow-root; }
+    .badge-route-page header { margin-bottom:2.5mm; padding-bottom:2mm; }
+    .badge-route-page h1 { font-size:17pt; }
+    .badge-route-page h2 { margin:3mm 0 1.2mm; font-size:11pt; }
+    .badge-route-page table { margin-bottom:2mm; }
+    .badge-route th, .badge-route td { line-height:1.35; padding:1mm 2mm; }
+    .badge-route thead th { font-size:10pt; }
+    .badge-route col:first-child { width:21%; }
     .badge-gbs-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(65mm, 100%), 1fr)); gap:4mm; }
     .badge-gbs-item { display:grid; grid-template-columns:13mm minmax(0, 1fr); gap:2mm; padding:1.6mm 2mm; border-bottom:1px solid #d3ddd7; }
     .badge-gbs-item strong, .badge-assignment { color:#065f46; }
@@ -315,10 +341,12 @@ export function badgeCardsHtml(cards: BadgeCardData[], retreatName: string, year
     @media screen {
       html { background:#edf0f3; }
       .badge-page { max-width:210mm; margin:0 auto 6mm; padding:clamp(12px, 4vw, 10mm); background:#fff; }
+      .badge-route-page.badge-measure-page { width:calc(190mm / var(--badge-route-scale, 1)); zoom:var(--badge-route-scale, 1); max-width:none; margin:0; padding:0; }
     }
     @media print {
       body { padding:0; }
       .badge-page + .badge-page { page-break-before:always; break-before:page; }
+      .badge-route-page { width:calc(190mm / var(--badge-route-scale, 1)); zoom:var(--badge-route-scale, 1); break-inside:avoid; }
     }
   </style>${cardHtml}`;
 }
