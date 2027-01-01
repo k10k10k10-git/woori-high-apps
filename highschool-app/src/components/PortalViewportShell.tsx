@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useViewMode } from "@/context/ViewModeContext";
+import TabWarmer from "@/features/portal/TabWarmer";
 import ConnectivityBanner from "@/app/ConnectivityBanner";
 import SuggestionResolutionNotifier from "@/features/suggestions/SuggestionResolutionNotifier";
 import GlobalPortalHeader from "@/features/portal/GlobalPortalHeader";
@@ -161,6 +162,7 @@ function PortalViewport({ children, pathname }: { children: React.ReactNode; pat
       <>
         <ConnectivityBanner />
         <SuggestionResolutionNotifier />
+        <TabWarmer />
         <GlobalPortalHeader />
         <div className="portal-content-frame">{children}</div>
       </>
@@ -205,6 +207,7 @@ function PortalViewport({ children, pathname }: { children: React.ReactNode; pat
     <>
       <ConnectivityBanner />
       <SuggestionResolutionNotifier />
+      <TabWarmer />
       <GlobalPortalHeader />
       <div className="portal-content-frame">{children}</div>
     </>

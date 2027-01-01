@@ -50,6 +50,7 @@ vi.mock("./ProgramEditor", () => ({ default: function EditorFixture({ program, s
 } }));
 
 import ProgramPreparationClient from "./ProgramPreparationClient";
+import ProgramsLoading from "@/app/events/[id]/programs/loading";
 
 const programs: RetreatProgram[] = [
   { id: "first", title: "첫 프로그램", order: 1, kind: "main", status: "draft", createdAt: 1, updatedAt: 1 },
@@ -354,4 +355,13 @@ it("다른 프로그램 선택은 작성 중인 본문을 버리기 전에 확�
   fireEvent.click(screen.getByRole("button", { name: "계속 작성" }));
   expect(screen.getByRole("combobox", { name: "준비할 프로그램" })).toHaveValue("second");
   expect(screen.getByRole("textbox", { name: "작성 중인 초안" })).toHaveValue("두 번째 프로그램 초안");
+});
+
+it("주소를 여는 동안의 로딩은 잠금 확인 전 첫 화면과 같은 틀이고 내용을 읽지 않는다", () => {
+  const { container, unmount } = render(<ProgramsLoading />);
+  const loading = container.innerHTML;
+  expect(mocks.retreat).not.toHaveBeenCalled();
+  unmount();
+  mocks.pin.lock = undefined;
+  expect(render(<ProgramPreparationClient />).container.innerHTML).toBe(loading);
 });
