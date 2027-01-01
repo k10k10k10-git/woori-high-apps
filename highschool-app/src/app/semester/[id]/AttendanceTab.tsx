@@ -19,6 +19,7 @@ import {
   updateCompletionEntry,
 } from "@/features/semester/db";
 import AttendanceGrid from "./AttendanceGrid";
+import { defaultAttendanceView, type AttendanceView } from "./attendanceView";
 import { applicantSortKey } from "@/features/semester/applicant";
 import {
   EDITABLE_ATTENDANCE_STATUSES,
@@ -103,11 +104,11 @@ export default function AttendanceTab({ sid, teams, trainingClasses, sessions, a
   });
   const [attAllByScope, setAttAllByScope] = useState<AttendanceByScope>(EMPTY_ATTENDANCE_BY_SCOPE);
   const [completion, setCompletion] = useState<Record<string, CompletionEntry>>({});
-  const [pickedView, setPickedView] = useState<"grid" | "session" | null>(null);
+  const [pickedView, setPickedView] = useState<AttendanceView | null>(null);
   const [retry, setRetry] = useState(0);
   const [readySession, setReadySession] = useState("");
   const [readyGrid, setReadyGrid] = useState("");
-  const view = pickedView ?? (isMobileView && !teamOverviewOnly ? "session" : "grid");
+  const view = pickedView ?? defaultAttendanceView(isMobileView, teamOverviewOnly);
   const seniorMinimum = scope === "team" ? seniorTeamCompletionMinimum(sid) : undefined;
   const defaultSessId = useMemo(() => {
     if (sessions.length === 0) return "";

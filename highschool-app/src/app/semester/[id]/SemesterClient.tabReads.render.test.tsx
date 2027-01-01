@@ -31,6 +31,7 @@ vi.mock("@/features/semester/db", async () => {
     classes: (year) => [{ classKey: "1-1-1", students: { s1: { name: `${year} 명단 학생`, phone: "명단 연락처" } } }],
     staff: () => [],
     private: (sid) => ({ "1_s1": { phone: `${sid} 신청 연락처` } }),
+    archive: () => [],
   };
   const subscribe = (name: string) => (key: string, receive: (value: unknown) => void, fail: (error: Error) => void) => {
     const sub = { name, key, receive, fail, live: true };
@@ -43,6 +44,7 @@ vi.mock("@/features/semester/db", async () => {
     subscribeSemesterMeta: subscribe("meta"), subscribeTeams: subscribe("teams"), subscribeSessions: subscribe("sessions"),
     subscribeTrainingClasses: subscribe("trainingClasses"), subscribeApplications: subscribe("applications"),
     subscribeClassesByYear: subscribe("classes"), subscribeStaffByYear: subscribe("staff"), subscribeApplicationsPrivate: subscribe("private"),
+    subscribeAllAttendance: vi.fn(() => () => {}), subscribeCompletion: vi.fn(() => () => {}), subscribeArchiveLinks: subscribe("archive"),
   };
 });
 vi.mock("./AttendanceTab", () => ({ default: () => <output>출석 화면</output> }));

@@ -35,6 +35,7 @@ import CurriculumTab from "./CurriculumTab";
 import ArchiveTab from "./ArchiveTab";
 import SettingsTab from "./SettingsTab";
 import { useApplicantSources } from "./useApplicantSources";
+import { useTabPreload } from "./useTabPreload";
 
 type TabName = (typeof SEMESTER_TRAINING_TABS)[number];
 type MobileSection = "출석" | "신청·배치" | "커리큘럼" | "운영";
@@ -158,6 +159,7 @@ function SemesterClientContent({ semesterId, initialTab }: { semesterId: string;
   const tabReadScope = authLoading || roleError ? null : dataScope;
   const tabShown = !dataLoading && !loadError;
   const applicantSources = useApplicantSources({ scope: tabReadScope, sid: semesterId, tab: activeTab, shown: tabShown, canEdit });
+  useTabPreload({ scope: tabReadScope, sid: semesterId, tab: activeTab, isMobileView, teamOverviewOnly });
 
   function selectTab(tab: TabName) {
     setTabSelection({ source: tabSource, tab });
