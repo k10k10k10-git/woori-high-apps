@@ -44,14 +44,16 @@ export function subscribePraiseWorkspace(workspaceId: string, onData: (view: Pra
     const current = new AbortController();
     controller = current;
     const requestSequence = ++sequence;
-    if (!firstAsked) {
-      firstAsked = true;
-      // 전체 조회와 함께 보내고, 전체 조회가 아직 오지 않았을 때만 쓴다. 실패는 전체 조회가 알린다.
-      void loadPraiseFirstView(workspaceId, attendanceMeeting!, current.signal).then((view) => { if (!disposed && controller === current) onData(view); }).catch(() => {});
-    }
     try {
+      if (!firstAsked) {
+        firstAsked = true;
+        // 전체 조회와 동시에 보내면 DB에서 서로 느려진다(운영 실측). 먼저 받아 그린 뒤 전체를 읽고, 실패는 전체 조회가 알린다.
+        const first = await loadPraiseFirstView(workspaceId, attendanceMeeting!, current.signal).catch(() => null);
+        if (disposed || paused || requestSequence !== sequence) return;
+        if (first) onData(first);
+      }
       const view = await loadPraiseWorkspace(workspaceId, current.signal, attendanceMeeting);
-      if (!disposed && !paused && requestSequence === sequence) { complete = true; controller = null; onData(view); }
+      if (!disposed && !paused && requestSequence === sequence) { complete = true; onData(view); }
     } catch (error) {
       if (!disposed && !paused && requestSequence === sequence && !(error instanceof Error && error.name === "AbortError")) {
         if (error instanceof PraiseApiError && error.code === "server_not_configured") paused = true;

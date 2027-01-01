@@ -23,6 +23,24 @@ describe("지난번 운영 기간 먼저 열기", () => {
     await waitFor(() => expect(mocks.data.mock.calls.at(-1)?.[0]).toBe(current));
     expect(remembered()).toEqual([current]);
   });
+  it("열 기간을 알면 첫 화면이 오거나 실패한 뒤에 목록을 확인하고, 모르면 바로 확인한다", async () => {
+    localStorage.setItem("woori-high-known:praise", JSON.stringify({ uid: "praise-user", ids: ["synthetic-workspace"] }));
+    const ready = mocks.data();
+    for (const answer of [ready, { ...ready, view: null, fullView: null, scopeReady: false, error: "연결 실패" }]) {
+      mocks.list.mockClear();
+      mocks.data.mockReturnValue({ ...ready, view: null, fullView: null, scopeReady: false });
+      const { rerender } = render(<PraiseWorkspace />);
+      expect(screen.getByText("모임 기록을 불러오고 있습니다…")).toBeInTheDocument();
+      expect(mocks.list).not.toHaveBeenCalled();
+      mocks.data.mockReturnValue(answer);
+      rerender(<PraiseWorkspace embedded />);
+      await waitFor(() => expect(mocks.list).toHaveBeenCalledOnce());
+      cleanup();
+    }
+    localStorage.clear(); mocks.list.mockClear();
+    render(<PraiseWorkspace />);
+    expect(mocks.list).toHaveBeenCalledOnce();
+  });
   it("주소로 지정한 기간이 있으면 지난번 기간을 쓰지 않고 기억도 바꾸지 않는다", async () => {
     localStorage.setItem("woori-high-known:praise", JSON.stringify({ uid: "praise-user", ids: ["old-workspace"] }));
     render(<PraiseWorkspace workspaceId="synthetic-workspace" />);
