@@ -5,7 +5,8 @@ import type { Student } from "@/lib/types";
 export type RetreatRosterSnapshot = {
   year: number;
   students: Record<string, Student>;
-  classes: Record<string, { teacher?: string; students?: Record<string, Student> }>;
+  /** teachers는 공동 담임이 있는 반에만 온다. teacher는 지금처럼 대표 담임 한 명이다. */
+  classes: Record<string, { teacher?: string; teachers?: string[]; students?: Record<string, Student> }>;
 };
 
 /** 수련회 화면은 서버에서 현재 역할을 재검증하고 해당 행사에 필요한 명단만 받는다. */
