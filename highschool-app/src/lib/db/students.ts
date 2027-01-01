@@ -3,7 +3,7 @@ import { db } from "../firebase";
 import { Student, ClassData } from "../types";
 import { paths } from "../paths";
 import { parseClassKey } from "../classKey";
-import { getRetreatRoster, subscribeRetreatRoster } from "./retreatRoster";
+import { getRetreatRoster, getSharedRetreatRoster, subscribeRetreatRoster } from "./retreatRoster";
 
 // ── Firebase Students ──────────────────────────────────────
 
@@ -86,9 +86,12 @@ export function subscribeToClassesByYear(
   return onValue(ref(db, paths.classes(year)), (snap) => callback(snap.exists() ? snap.val() : {}), onError);
 }
 
-/** 수련회 조회 역할은 연결된 학생만, 중앙 운영 역할은 전체 명단을 받는다. */
-export async function getRetreatStudentsByYear(retreatId: string, year: number): Promise<Record<string, Student>> {
-  return (await getRetreatRoster(retreatId, year)).students;
+/**
+ * 수련회 조회 역할은 연결된 학생만, 중앙 운영 역할은 전체 명단을 받는다.
+ * 기본은 새로 읽기다. shared는 구독이 가진 명단을 함께 쓰므로 화면에 보이기만 할 때 쓰고 저장의 바탕으로 쓰지 않는다.
+ */
+export async function getRetreatStudentsByYear(retreatId: string, year: number, options?: { shared?: boolean }): Promise<Record<string, Student>> {
+  return (await (options?.shared ? getSharedRetreatRoster : getRetreatRoster)(retreatId, year)).students;
 }
 
 export function subscribeToRetreatStudentsByYear(
