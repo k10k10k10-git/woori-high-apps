@@ -5,7 +5,7 @@ import { paths } from "./paths";
 import { semesterSummaryMeta } from "./termPhase";
 import type { Semester, SemesterMeta, Session } from "./types";
 
-type Listener = { cb: (items: Semester[]) => void; onError?: (error: Error) => void };
+type Listener = { cb: (items: Semester[]) => void; onError?: (error: Error) => void; onIds?: (ids: string[]) => void };
 type Entry = {
   meta?: SemesterMeta | null;
   sessions?: Record<string, Session>;
@@ -20,7 +20,7 @@ type Store = {
   resume: () => void;
   /** 돌아온 화면의 확인 요청. 이미 묻는 중이면 겹쳐 묻지 않는다. */
   revalidate: () => void;
-  current: () => { value?: Semester[]; error?: Error };
+  current: () => { value?: Semester[]; error?: Error; pendingIds?: string[] };
   /** 기기가 잠들어 정리 타이머가 늦었으면 오래된 값을 쓰지 않는다. */
   expired: () => boolean;
   /** 마지막 화면이 떠났을 때: 받은 목록이 있으면 구독만 유지하고, 없거나 실패했으면 바로 취소한다. */
@@ -59,6 +59,7 @@ function createStore(uid: string): Store {
   const entries = new Map<string, Entry>();
   let disposed = false, discovered = false, refreshing = false, refreshAgain = false;
   let value: Semester[] | undefined;
+  let pendingIds: string[] | undefined;
   let error: Error | undefined;
   let controller: AbortController | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -69,6 +70,7 @@ function createStore(uid: string): Store {
     if (!active()) return;
     error = reason;
     value = undefined;
+    pendingIds = undefined;
     listeners.forEach((listener) => listener.onError?.(reason));
     // 보는 화면 없이 유지하던 중의 실패는 남기지 않는다. 다음 화면이 새로 시도한다.
     if (!listeners.size) discard(uid, store);
@@ -83,6 +85,7 @@ function createStore(uid: string): Store {
     if (JSON.stringify(next) === JSON.stringify(value)) return;
     value = next;
     error = undefined;
+    pendingIds = undefined;
     listeners.forEach((listener) => listener.cb(next));
   };
   const stopEntry = (entry: Entry) => { entry.offMeta(); entry.offSessions?.(); };
@@ -133,6 +136,11 @@ function createStore(uid: string): Store {
       for (const [id, entry] of entries) {
         if (!ids.includes(id) || entry.failed) { entries.delete(id); stopEntry(entry); }
       }
+      if (value === undefined) {
+        // 같은 차례에 붙은 구독은 한 번의 왕복으로 함께 읽힌다.
+        pendingIds = ids;
+        listeners.forEach((listener) => listener.onIds?.(ids));
+      }
       ids.forEach((id) => { if (!entries.has(id)) attach(id); });
       discovered = true;
       emit();
@@ -168,7 +176,7 @@ function createStore(uid: string): Store {
     refresh,
     resume,
     revalidate: () => { if (!refreshing) void refresh(); },
-    current: () => ({ value, error }),
+    current: () => ({ value, error, pendingIds }),
     expired: () => !listeners.size && Date.now() >= keepUntil,
     release() {
       if (!active() || value === undefined) { discard(uid, store); return; }
@@ -192,8 +200,12 @@ function createStore(uid: string): Store {
   return store;
 }
 
-/** 같은 로그인 화면들이 ID 탐색과 meta 구독을 공유한다. 출석·신청 원장은 구독하지 않는다. */
-export function subscribeSemesters(cb: Listener["cb"], onError?: Listener["onError"]): () => void {
+/**
+ * 같은 로그인 화면들이 ID 탐색과 meta 구독을 공유한다. 출석·신청 원장은 구독하지 않는다.
+ * onIds 는 첫 목록이 완성되기 전에 서버가 허용한 ID를 먼저 알려, 학기별 읽기를 meta 와 함께 시작하게 한다.
+ * meta 없는 저장 공간도 섞여 있으므로 화면에 표시하지 않고, 받는 쪽이 자기 권한으로 걸러 쓴다.
+ */
+export function subscribeSemesters(cb: Listener["cb"], onError?: Listener["onError"], onIds?: Listener["onIds"]): () => void {
   const uid = auth.currentUser?.uid;
   // 계정 변경 알림보다 화면이 먼저 붙어도 이전 사람의 목록이 남지 않게 한다.
   for (const [owner, kept] of stores) if (owner !== uid || kept.expired()) discard(owner, kept);
@@ -201,13 +213,14 @@ export function subscribeSemesters(cb: Listener["cb"], onError?: Listener["onErr
   let store = stores.get(uid);
   if (!store) { store = createStore(uid); stores.set(uid, store); }
   const shared = store;
-  const listener = { cb, onError };
+  const listener = { cb, onError, onIds };
   const first = shared.listeners.size === 0;
   shared.listeners.add(listener);
   shared.resume();
   const current = shared.current();
   if (current.error) onError?.(current.error);
   else if (current.value) cb(current.value);
+  else if (current.pendingIds) onIds?.(current.pendingIds);
   if (current.error) void shared.refresh();
   else if (first) shared.revalidate();
   let stopped = false;

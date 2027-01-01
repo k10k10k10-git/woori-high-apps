@@ -290,3 +290,18 @@ it("학기 없는 팀도 네 학기 업무를 표시하며 잘못된 목적지 �
   expect(actions.queryAllByRole("link")).toHaveLength(0);
   expect(actions.getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["명단·연락처", "출석", "커리큘럼", "자료·기록"]);
 });
+
+it("학기 이름을 기다리는 동안 담당 학기의 팀 연결만 먼저 읽고, 목록이 오기 전에는 학기를 표시하지 않는다", () => {
+  mocks.auth.teamMemberships = { praise: { role: "staff", active: true, semesters: { current: true } } };
+  render(<TeamWorkspace teamKey="praise" />);
+  const [onList, , onIds] = mocks.semesters.mock.calls[0];
+  act(() => onIds(["current", "old"]));
+  expect(mocks.teams.mock.calls.map(([id]) => id)).toEqual(["current"]);
+  act(() => mocks.teams.mock.calls[0][1]([team]));
+  expect(screen.getByRole("option")).toHaveTextContent("학기를 확인하는 중…");
+  expect(mocks.applications).not.toHaveBeenCalled();
+  act(() => onList([term, oldTerm]));
+  expect(mocks.teams).toHaveBeenCalledOnce();
+  expect(screen.getByRole("combobox", { name: "운영 학기" })).toHaveValue("current");
+  expect(mocks.applications.mock.calls.map(([id]) => id)).toEqual(["current"]);
+});

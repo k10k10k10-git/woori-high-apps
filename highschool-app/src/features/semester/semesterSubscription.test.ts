@@ -13,6 +13,7 @@ vi.mock("@/lib/supabaseAuth", () => ({
   onAuthStateChanged: (_auth: unknown, next: () => void) => { mocks.authObservers.add(next); return () => { mocks.authObservers.delete(next); }; },
 }));
 import { getSemesters, refreshSemesterList, subscribeSemesters } from "./semesterList";
+import { termSubscriptions } from "./termSubscriptions";
 
 const meta = { title: "2학기", createdAt: "2026-08-01", completionRule: { minRate: 0.7 } };
 const dated = { ...meta, startDate: "2026-08-29", endDate: "2026-11-07" };
@@ -267,4 +268,46 @@ describe("메뉴를 옮겨도 학기 목록을 처음부터 다시 읽지 않는
     expect(back.cb).toHaveBeenCalledExactlyOnceWith([{ id: "2026-2", meta: dated }]);
     expect(back.error).not.toHaveBeenCalled();
   });
+});
+
+describe("학기별 읽기를 meta 와 함께 시작하기", () => {
+  it("첫 목록이 완성되기 전에만 허용된 ID를 meta 구독보다 먼저 알린다", async () => {
+    const order: string[] = [];
+    mocks.onValue.mockImplementation((path: string, callback: (snap: DataSnapshot) => void, fail: (error: Error) => void) => {
+      order.push(path); const off = vi.fn(); paths.set(path, { deliver: callback, fail, off }); return off;
+    });
+    const onIds = vi.fn((ids: string[]) => { order.push(`ids:${ids}`); });
+    const cb = vi.fn();
+    stops.push(subscribeSemesters(cb, vi.fn(), onIds)); await flush();
+    expect(order).toEqual(["ids:2026-2", "semesters/2026-2/meta"]);
+    const late = vi.fn(); stops.push(subscribeSemesters(vi.fn(), vi.fn(), late));
+    expect(late).toHaveBeenCalledExactlyOnceWith(["2026-2"]);
+    deliver("semesters/2026-2/meta", dated); expect(cb).toHaveBeenCalledOnce();
+    window.dispatchEvent(new Event("focus")); await flush();
+    const ready = vi.fn(); stops.push(subscribeSemesters(vi.fn(), vi.fn(), ready));
+    expect(onIds).toHaveBeenCalledOnce(); expect(ready).not.toHaveBeenCalled();
+  });
+
+  it("ID 조회가 거절되거나 그 사이 계정이 바뀌면 ID를 알리지 않는다", async () => {
+    mocks.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ code: "forbidden" }) });
+    const onIds = vi.fn();
+    stops.push(subscribeSemesters(vi.fn(), vi.fn(), onIds)); await flush();
+    signIn(null); signIn("approved");
+    let resolve!: (value: unknown) => void;
+    mocks.fetch.mockReturnValueOnce(new Promise((done) => { resolve = done; }));
+    stops.push(subscribeSemesters(vi.fn(), vi.fn(), onIds)); await flush();
+    signIn("other"); resolve({ ok: true, json: async () => ({ ids: ["2026-2"] }) }); await flush();
+    expect(onIds).not.toHaveBeenCalled();
+  });
+});
+
+it("학기별 구독은 대상이 바뀌어도 남은 학기를 다시 읽지 않는다", () => {
+  const offs: Record<string, ReturnType<typeof vi.fn<() => void>>> = {};
+  const open = vi.fn((id: string) => (offs[id] = vi.fn<() => void>()));
+  const terms = termSubscriptions(open);
+  terms.sync(["a", "b"]); terms.sync(["b", "c"]);
+  expect(open.mock.calls.map(([id]) => id)).toEqual(["a", "b", "c"]);
+  expect(offs.a).toHaveBeenCalledOnce(); expect(offs.b).not.toHaveBeenCalled();
+  terms.stop(); terms.stop();
+  expect(offs.a).toHaveBeenCalledOnce(); expect(offs.b).toHaveBeenCalledOnce(); expect(offs.c).toHaveBeenCalledOnce();
 });
