@@ -258,6 +258,7 @@
 ### 품질 관문과 대형 화면 경계 (2026-08-27)
 
 - Firebase 실시간 화면의 첫 응답 준비 상태는 `src/lib/subscriptionReadiness.ts`로 합칩니다. 성공과 오류 모두 해당 구독을 ready 처리해 스켈레톤이 무한히 남지 않게 하고, 구독 해제 계약은 그대로 유지합니다.
+- 학기 화면(`TrainingTermWorkspace`·`TeamTermWorkspace`)의 본문은 `REQUIRED_WORKSPACE_SOURCES` 5종만 오면 엽니다. 신청 개인정보·연도 원장·`/api/team-contacts`는 **명단 구역의 `*RosterWithContacts`만** 읽고, 이 컴포넌트는 본문이 열린 뒤 마운트합니다 — 같은 순간에 연 구독은 한 요청(`rtdb_get_many`)으로 묶여 함께 늦어지므로 기다리는 조건만 풀면 빨라지지 않습니다. 연락처 칸은 `rosterContactView`의 세 상태(불러오는 중·없음·확인 못 함)로만 표시하고, 명단 전용 자료를 상위 화면의 구독으로 되돌리지 않습니다.
 - 수련회 모바일 참가자 명단은 한 페이지 40명만 DOM에 만들고 `content-visibility:auto`를 함께 사용합니다. 검색·필터·정렬이 바뀌면 `ParticipantsTab`의 key로 1페이지로 돌아갑니다.
 - XLSX 런타임은 `loadXlsx()` 동적 import만 사용합니다. 화면 컴포넌트에 정적 XLSX import를 다시 추가하지 않습니다.
 - 대형 화면의 현재 분리 경계는 `AutoAssignNamePickers`, `classRosterModel`, `RoomComponents`, `GroupComponents`입니다. `componentBoundaries.test.ts`가 오케스트레이터 1,000줄 미만과 경계 import를 고정합니다.

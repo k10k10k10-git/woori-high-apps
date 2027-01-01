@@ -7,9 +7,10 @@ import LoadFailureNotice from "@/components/LoadFailureNotice";
 import WorkspaceSkeleton from "@/components/WorkspaceSkeleton";
 import ReadOnlyBanner from "@/components/ReadOnlyBanner";
 import { useAuth } from "@/context/AuthContext";
+import type { User } from "@/lib/supabaseAuth";
 import { getSemesterIds, refreshSemesterList, subscribeApplications, subscribeApplicationsPrivate, subscribeSemesterMeta, subscribeSemesters, subscribeSessions, subscribeTeams, subscribeTrainingClasses } from "@/features/semester/db";
 import type { Application, ApplicationPrivate, SemesterMeta, Session, Team, TrainingClass } from "@/features/semester/types";
-import { resolvedContact, type RosterContact } from "@/features/semester/rosterContact";
+import { rosterContactView, type RosterContact, type RosterContactStatus } from "@/features/semester/rosterContact";
 import { sundayTeamOf, type SundayTeamKey } from "@/features/portal/featureCatalog";
 import { canAccessOperationsCenter, canAccessTeam, canBrowseTeam, canEditTeam, canReadSemesterPrivate, canReadTeamContacts, semesterTeamForKey } from "./teamModel";
 import { canEditArea } from "@/features/portal/accessPolicy";
@@ -58,8 +59,6 @@ function TeamTermWorkspaceForUser({ teamKey, semesterId, section, onRetry }: { t
   const [trainingClasses, setTrainingClasses] = useState<TrainingClass[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
-  const [applicationPrivates, setApplicationPrivates] = useState<Record<string, ApplicationPrivate>>({});
-  const [rosterContacts, setRosterContacts] = useState<Record<string, RosterContact>>({});
   const [ready, setReady] = useState(new Set<string>());
   const [attendanceWindow, setAttendanceWindow] = useState<"checking" | "open" | "closed" | "error">("checking");
   const attendanceCheck = useRef<{ pending?: Promise<boolean> } | null>(null);
@@ -69,44 +68,15 @@ function TeamTermWorkspaceForUser({ teamKey, semesterId, section, onRetry }: { t
     if (!user || loading || roleError || !allowed) return;
     const mark = (key: string, success = true) => { setReady((current) => new Set(current).add(key)); if (success) ok(WORKSPACE_SOURCE_LABELS[key]); };
     const fail = (key: string) => (reason: Error) => { recordFailure(WORKSPACE_SOURCE_LABELS[key])(reason); mark(key, false); };
-    if (!privateAllowed) mark("private");
-    if (!contactAllowed) mark("contacts");
-    const controller = new AbortController();
-    return (() => {
-      const unsubs = [
-        subscribeSemesterMeta(semesterId, (value) => { setMeta(value); mark("meta"); }, fail("meta")),
-        subscribeTeams(semesterId, (value) => { setTeams(value); mark("teams"); }, fail("teams")),
-        subscribeTrainingClasses(semesterId, (value) => { setTrainingClasses(value); mark("training"); }, fail("training")),
-        subscribeSessions(semesterId, (value) => { setSessions(value); mark("sessions"); }, fail("sessions")),
-        subscribeApplications(semesterId, (value) => { setApplications(value); mark("applications"); }, fail("applications")),
-      ];
-      if (contactAllowed) {
-        let pending = false;
-        const refresh = () => {
-          if (pending) return;
-          pending = true;
-          void fetchTeamRosterContacts(user, semesterId, teamKey, controller.signal)
-            .then((value) => { if (!controller.signal.aborted) { setRosterContacts(value); mark("contacts"); } })
-            .catch((reason) => { if (!controller.signal.aborted) fail("contacts")(reason); })
-            .finally(() => { pending = false; });
-        };
-        const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
-        refresh();
-        window.addEventListener("focus", refresh);
-        document.addEventListener("visibilitychange", onVisible);
-        unsubs.push(() => {
-          window.removeEventListener("focus", refresh);
-          document.removeEventListener("visibilitychange", onVisible);
-        });
-      }
-      if (privateAllowed) {
-        unsubs.push(
-          subscribeApplicationsPrivate(semesterId, (value) => { setApplicationPrivates(value); mark("private"); }, fail("private")),
-        );
-      }
-      return () => { controller.abort(); unsubs.forEach((unsubscribe) => unsubscribe()); };
-    })();
-  }, [loading, roleError, allowed, contactAllowed, privateAllowed, roles, semesterId, teamKey, teamMemberships, user, ok, recordFailure]);
+    const unsubs = [
+      subscribeSemesterMeta(semesterId, (value) => { setMeta(value); mark("meta"); }, fail("meta")),
+      subscribeTeams(semesterId, (value) => { setTeams(value); mark("teams"); }, fail("teams")),
+      subscribeTrainingClasses(semesterId, (value) => { setTrainingClasses(value); mark("training"); }, fail("training")),
+      subscribeSessions(semesterId, (value) => { setSessions(value); mark("sessions"); }, fail("sessions")),
+      subscribeApplications(semesterId, (value) => { setApplications(value); mark("applications"); }, fail("applications")),
+    ];
+    return () => unsubs.forEach((unsubscribe) => unsubscribe());
+  }, [loading, roleError, allowed, semesterId, user, ok, recordFailure]);
 
   const team = semesterTeamForKey(teams, teamKey);
   const teamById = useMemo(() => new Map(teams.map((item) => [item.id, item])), [teams]);
@@ -155,7 +125,7 @@ function TeamTermWorkspaceForUser({ teamKey, semesterId, section, onRetry }: { t
   }
   const operationsBaseHref = canAccessOperationsCenter(roles, teamMemberships) && canEditArea("semester", roles)
     ? `/operations/semesters/${encodeURIComponent(semesterId)}` : undefined;
-  const loaded = ready.size === 7;
+  const loaded = REQUIRED_WORKSPACE_SOURCES.every((key) => ready.has(key));
   const blocked = REQUIRED_WORKSPACE_SOURCES.some((key) => errors[WORKSPACE_SOURCE_LABELS[key]]);
   const teamMeta = sundayTeamOf(teamKey)!;
 
@@ -176,7 +146,9 @@ function TeamTermWorkspaceForUser({ teamKey, semesterId, section, onRetry }: { t
           <ReadOnlyBanner what={`${teamMeta.label} ${semesterId} 기록`} why={closingAttendance ? "다음 학기가 개설됐습니다. 지난 학기 출석을 조회할 수 있습니다." : past ? "지난 학기는 기본적으로 조회 전용입니다." : "조회 역할은 이 팀 기록을 수정할 수 없습니다."} />}
         <SemesterEditProvider canEdit={editable}>
           {section === "overview" && <TeamTermOverview team={team} roster={roster} sessions={sessions} />}
-          {section === "roster" && <TeamRoster team={team} roster={roster} applicationPrivates={privateAllowed ? applicationPrivates : {}} rosterContacts={rosterContacts} showContacts={contactAllowed} />}
+          {section === "roster" && (contactAllowed && user
+            ? <TeamRosterWithContacts user={user} teamKey={teamKey} semesterId={semesterId} privateAllowed={privateAllowed} team={team} roster={roster} onRetry={onRetry} />
+            : <TeamRoster team={team} roster={roster} applicationPrivates={{}} rosterContacts={{}} showContacts={false} contactStatus="ready" />)}
           {section === "attendance" && (teamKey === "praise" && weeklyAllowed ? <div className="team-first-empty"><h2>찬양팀 모임 출결</h2><Link className="btn-primary" href={praiseAttendanceHref}>이 학기 모임 출결 열기</Link></div> : <AttendanceTab sid={semesterId} meta={meta} teams={teams} trainingClasses={trainingClasses} sessions={sessions} applications={applications} teamById={teamById} lockedTeamId={team.id} operationsBaseHref={operationsBaseHref} canEditAttendance={attendanceEditable} beforeAttendanceChange={closingAttendance ? checkClosingAttendance : undefined} />)}
           {section === "curriculum" && <CurriculumTab sid={semesterId} teams={teams} trainingClasses={trainingClasses} sessions={sessions} lockedTeamId={team.id} operationsBaseHref={operationsBaseHref} />}
           {section === "records" && <div><div className="team-context-note"><strong>학기 공용 자료</strong><span>{broadEditor ? "교역자와 통합관리자는 이 화면에서 공용 자료를 추가·삭제할 수 있습니다." : "팀 화면에서는 공용 자료를 조회만 합니다. 추가와 삭제는 운영센터에서 진행합니다."}</span></div><SemesterEditProvider canEdit={broadEditor}><ArchiveTab sid={semesterId} operationsBaseHref={operationsBaseHref} /></SemesterEditProvider></div>}
@@ -191,12 +163,59 @@ function TeamTermOverview({ team, roster, sessions }: { team: Team; roster: Appl
   return <><div className="metric-strip"><section className="team-stat-card"><span>확정 명단</span><strong>{roster.length}명</strong><p>취소 신청을 제외한 현재 팀원</p></section><section className="team-stat-card"><span>학기 회차</span><strong>{sessions.length}회</strong><p>{upcoming ? `다음 모임 ${upcoming.date}` : "예정된 회차 없음"}</p></section></div><section className="panel team-goal-card"><span>이번 학기 목표</span><p>{team.goal?.trim() || "아직 입력된 목표가 없습니다."}</p></section></>;
 }
 
-function TeamRoster({ team, roster, applicationPrivates, rosterContacts, showContacts }: { team: Team; roster: Application[]; applicationPrivates: Record<string, ApplicationPrivate>; rosterContacts: Record<string, RosterContact>; showContacts: boolean }) {
+/**
+ * 팀 연락처와 신청 개인정보는 명단에서만 쓰므로 이 컴포넌트가 떠 있을 때만 읽는다.
+ * 필수 자료와 같은 순간에 구독하면 한 요청으로 묶여 함께 늦어진다 — 본문이 열린 뒤에 마운트해 이름이 먼저 보이게 한다.
+ * canReadTeamContacts를 통과한 사람에게만 마운트하고, 신청 개인정보는 canReadSemesterPrivate일 때만 구독한다.
+ */
+function TeamRosterWithContacts({ user, teamKey, semesterId, privateAllowed, team, roster, onRetry }: { user: User; teamKey: SundayTeamKey; semesterId: string; privateAllowed: boolean; team: Team; roster: Application[]; onRetry: () => void }) {
+  const [applicationPrivates, setApplicationPrivates] = useState<Record<string, ApplicationPrivate>>({});
+  const [rosterContacts, setRosterContacts] = useState<Record<string, RosterContact>>({});
+  const [settled, setSettled] = useState(new Set<string>());
+  const { fail: recordFailure, ok, errors, message: error } = useLoadErrors(`${teamKey}:${semesterId}`);
+
+  useEffect(() => {
+    const settle = (key: string) => setSettled((current) => new Set(current).add(key));
+    const done = (key: string) => { settle(key); ok(WORKSPACE_SOURCE_LABELS[key]); };
+    const fail = (key: string) => (reason: Error) => { recordFailure(WORKSPACE_SOURCE_LABELS[key])(reason); settle(key); };
+    const controller = new AbortController();
+    let pending = false;
+    const refresh = () => {
+      if (pending) return;
+      pending = true;
+      void fetchTeamRosterContacts(user, semesterId, teamKey, controller.signal)
+        .then((value) => { if (!controller.signal.aborted) { setRosterContacts(value); done("contacts"); } })
+        .catch((reason) => { if (!controller.signal.aborted) fail("contacts")(reason); })
+        .finally(() => { pending = false; });
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    refresh();
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", onVisible);
+    const stopPrivate = privateAllowed
+      ? subscribeApplicationsPrivate(semesterId, (value) => { setApplicationPrivates(value); done("private"); }, fail("private"))
+      : undefined;
+    return () => {
+      controller.abort();
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisible);
+      stopPrivate?.();
+    };
+  }, [user, teamKey, semesterId, privateAllowed, ok, recordFailure]);
+
+  const contactStatus: RosterContactStatus = !settled.has("contacts") || (privateAllowed && !settled.has("private")) ? "loading" : error ? "failed" : "ready";
+  return <>
+    {error && <LoadFailureNotice title="일부 학기 정보를 불러오지 못했습니다." sources={Object.keys(errors)} onRetry={onRetry} />}
+    <TeamRoster team={team} roster={roster} applicationPrivates={applicationPrivates} rosterContacts={rosterContacts} showContacts contactStatus={contactStatus} />
+  </>;
+}
+
+function TeamRoster({ team, roster, applicationPrivates, rosterContacts, showContacts, contactStatus }: { team: Team; roster: Application[]; applicationPrivates: Record<string, ApplicationPrivate>; rosterContacts: Record<string, RosterContact>; showContacts: boolean; contactStatus: RosterContactStatus }) {
   const [query, setQuery] = useState("");
   const normalized = query.normalize("NFC").replace(/\s/g, "").toLocaleLowerCase();
   const filtered = roster.filter((person) => person.name.normalize("NFC").replace(/\s/g, "").toLocaleLowerCase().includes(normalized));
   return <section className="team-roster-panel"><header><div><h2>{team.name} 명단</h2><p>{showContacts ? "확정된 팀 배치와 연락처를 함께 확인합니다." : "확정된 팀 배치 결과를 표시합니다."}</p></div><span role="status">{filtered.length} / {roster.length}명</span></header><div className="team-roster-filters"><label>이름 검색<input className="input" type="search" placeholder="이름으로 검색" value={query} onChange={(event) => setQuery(event.target.value)} /></label></div>{filtered.length === 0 ? <div className="team-first-empty is-compact"><p>{query ? "검색 결과가 없습니다. 이름을 다시 확인해 주세요." : "배치된 팀원이 없습니다."}</p></div> : <div className="team-roster-list">{filtered.map((person) => {
-    const contact = resolvedContact(applicationPrivates[person.id], rosterContacts[person.id]);
-    return <div key={person.id} className="team-roster-person"><span><strong>{person.name}</strong><small>{person.bu === "스탭" ? "스탭" : `${person.bu} ${person.grade}학년 ${person.class}반`}</small></span>{showContacts && <span className="team-contact-list">{contact?.phone ? <a href={`tel:${contact.phone}`}>{contact.phone}</a> : <em>연락처 없음</em>}{contact?.parentPhone && <small>보호자 <a href={`tel:${contact.parentPhone}`}>{contact.parentPhone}</a></small>}</span>}</div>;
+    const contact = rosterContactView(contactStatus, applicationPrivates[person.id], rosterContacts[person.id]);
+    return <div key={person.id} className="team-roster-person"><span><strong>{person.name}</strong><small>{person.bu === "스탭" ? "스탭" : `${person.bu} ${person.grade}학년 ${person.class}반`}</small></span>{showContacts && <span className="team-contact-list">{contact.phone ? <a href={`tel:${contact.phone}`}>{contact.phone}</a> : <em>{contact.emptyLabel}</em>}{contact.parentPhone && <small>보호자 <a href={`tel:${contact.parentPhone}`}>{contact.parentPhone}</a></small>}</span>}</div>;
   })}</div>}</section>;
 }
