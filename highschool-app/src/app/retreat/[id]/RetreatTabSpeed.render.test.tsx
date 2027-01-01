@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   /** 실제로 요청된 탭 파일 이름. */
@@ -53,7 +53,7 @@ async function participantsTab() {
 }
 
 let idleId = 0;
-const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+const settle = () => act(async () => { await vi.dynamicImportSettled(); await new Promise(resolve => setTimeout(resolve, 20)); });
 /** 대기 중인 한가할 때 일(next/link 것도 섞여 있다)을 바닥날 때까지 돌린다. */
 async function drainIdle() {
   while (mocks.idle.size) {
@@ -73,6 +73,8 @@ async function open() {
   return { go, rerender };
 }
 
+// 첫 불러오기는 변환까지 해서 느리다. 시험 제한 시간 밖에서 한 번 해 둔다.
+beforeAll(async () => { await import("./RetreatPageClient"); }, 60_000);
 beforeEach(() => {
   vi.resetModules();
   for (const name of TAB_FILES) vi.doMock(`./${name}`, () => { mocks.requested.push(name); return { default: () => null }; });

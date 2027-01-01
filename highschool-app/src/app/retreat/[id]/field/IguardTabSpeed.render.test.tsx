@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   /** 실제로 요청된 뷰 파일 이름. */
@@ -37,7 +37,7 @@ const VIEW_FILES = [
   "PostsView", "MovementsView", "BusesView", "SeatingView", "LeaderCueManageView", "GroupStaffView", "GbsPlacesView", "BadgeCardsView", "InfoViews",
 ];
 let idleId = 0;
-const settle = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+const settle = () => act(async () => { await vi.dynamicImportSettled(); await new Promise(resolve => setTimeout(resolve, 20)); });
 async function drainIdle() {
   while (mocks.idle.size) {
     const [id, run] = mocks.idle.entries().next().value!;
@@ -51,6 +51,8 @@ async function open() {
   return render(<IguardClient />);
 }
 
+// 첫 불러오기는 변환까지 해서 느리다. 시험 제한 시간 밖에서 한 번 해 둔다.
+beforeAll(async () => { await import("./IguardClient"); }, 60_000);
 beforeEach(() => {
   vi.resetModules();
   for (const name of VIEW_FILES) vi.doMock(`./${name}`, () => { mocks.requested.push(name); return { default: () => null, GuideView: () => null, TodosView: () => null }; });
