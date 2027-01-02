@@ -34,7 +34,7 @@
 - `/programs`, `/retreat/[id]/programs`: 수련회 프로그램 준비. 수련회당 기본 2개 초안을 선택 생성하고 필요하면 3개 이상으로 늘립니다.
 - `/retreat/[id]/field`: 이가드 현장 운영
 
-서비스 이름은 **분당우리교회 서현고등부**이고, 운영 주소는 `https://woorihigh-app.vercel.app` 입니다(구 `highschool-app-flame.vercel.app`도 같은 배포를 가리킵니다).
+서비스 이름은 **분당우리교회 서현고등부**이고, 운영 주소는 `https://woorihigh-app.vercel.app` 입니다(구 `highschool-app-flame.vercel.app`은 2027-01-02에 삭제했습니다).
 
 2026-09-27 사용자 결정: 이 사이트는 **우리 고등부 내부 운영 플랫폼**이다. 로그인 전후 안내는 교역자·행정팀·팀장·교사·스탭이 이번 주 맡은 일을 찾고 같은 기록을 확인하는 데 집중한다. 타부서·타교회 도입이나 구매를 권하는 문구를 다시 넣지 않는다.
 

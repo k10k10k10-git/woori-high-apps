@@ -71,7 +71,7 @@ cd /Users/sunghoon/Desktop/ai개발
 npx vercel --prod
 ```
 
-- 배포 URL: https://woorihigh-app.vercel.app (구 주소 `highschool-app-flame.vercel.app`도 같은 배포를 가리키게 남겨 둠 — 기존 링크·북마크 보호)
+- 배포 URL: https://woorihigh-app.vercel.app (구 주소 `highschool-app-flame.vercel.app`은 2027-01-02에 삭제해 404가 뜬다 — Supabase Redirect URLs에 없어 Google 로그인 뒤 우리틴즈로 넘어갔다. 되돌리기: Vercel `highschool-app` → Domains → Add Existing으로 Production에 다시 추가)
 - 주소 변경/이관: `npx vercel alias set <배포 URL> woorihigh-app.vercel.app`
 - **Ignored Build Step**: `highschool-app/scripts/ignore-build.mjs`(`vercel.json`의 `ignoreCommand`) — `highschool-app/` 밖만 바뀐 푸시(예: `attendance-app` 수정, 문서만 수정)는 빌드를 건너뛴다. 이때 `vercel ls`에 새 배포가 안 잡히는 것은 정상이며 실패가 아니다.
 - **요금 차단(2027-01-01)**: 같은 스크립트가 Pro 기본 제공 사용량을 넘긴 추가 사용액이 Spend Management 팀 한도에 닿으면 새 빌드를 막는다. 운영 사이트는 계속 열린다. 풀려면 Spend Management의 한도를 올리고 다시 배포한다. Production 환경변수 `VERCEL_BUDGET_TOKEN`이 없거나 조회가 실패하면 막지 않고 빌드한다. 사용액은 늦게 집계돼 한도를 조금 넘을 수 있다.
