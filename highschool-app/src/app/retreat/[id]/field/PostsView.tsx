@@ -9,7 +9,7 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
   const [name, setName] = useState("");
   const [area, setArea] = useState("");
   const [drafts, setDrafts] = useState<Record<string, { name: string; area: string }>>({});
-  const [editingAreaId, setEditingAreaId] = useState<string | null>(null);
+  const [areaEditor, setAreaEditor] = useState<{ postId: string; custom: boolean } | null>(null);
   const postsByArea = useMemo(() => {
     const groups = new Map<string, IguardPost[]>();
     for (const post of posts) {
@@ -24,6 +24,13 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
   // drafts에는 사용자가 실제로 고친 항목만 담고, 나머지는 렌더 중 서버 값에서 파생한다.
   // 예전처럼 effect로 posts 전체를 draft에 복사하면 실시간 갱신이 입력 중인 값을 덮었다.
   const draftFor = (post: IguardPost) => drafts[post.id] ?? { name: post.name, area: post.area || "" };
+
+  function changeArea(post: IguardPost, area: string) {
+    setDrafts(current => ({
+      ...current,
+      [post.id]: { name: current[post.id]?.name ?? post.name, area },
+    }));
+  }
 
   const changedCount = useMemo(() => posts.filter(post => {
     const draft = drafts[post.id];
@@ -52,7 +59,7 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
     }
     try {
       await updateIguardPostFields(retreatId, changes);
-      setEditingAreaId(null);
+      setAreaEditor(null);
       toast(`${Object.keys(changes).length}개 포스트를 저장했습니다.`, "success");
     } catch (error) { toast(`저장 오류: ${error instanceof Error ? error.message : String(error)}`, "error"); }
   }
@@ -72,7 +79,9 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
             <tbody key={groupArea} className="border-b border-slate-200">
               {groupPosts.map((post, index) => {
                 const draft = draftFor(post);
-                const editingArea = editingAreaId === post.id;
+                const editingArea = areaEditor?.postId === post.id;
+                const areaValue = draft.area.trim();
+                const customArea = areaEditor?.custom || (areaValue !== "" && !postsByArea.has(areaValue));
                 return (
                   <tr key={post.id} className="[box-shadow:none]! [&:not(:last-child)>td]:border-b [&>td]:border-slate-100">
                     {index === 0 && (
@@ -92,17 +101,37 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
                         placeholder="예: 강당 엘리베이터 앞"
                       />
                       {editingArea && (
-                        <input
-                          autoFocus
-                          aria-label={`${post.name} 구역`}
-                          className="input mt-2 min-h-10 w-full min-w-0 text-sm"
-                          value={draft.area}
-                          onChange={event => setDrafts(current => ({
-                            ...current,
-                            [post.id]: { ...draft, area: event.target.value },
-                          }))}
-                          placeholder="예: 4층, 식당"
-                        />
+                        <div className="mt-2 grid gap-2">
+                          <select
+                            autoFocus
+                            aria-label={`${post.name} 구역`}
+                            className="input min-h-10 w-full min-w-0 text-sm"
+                            value={customArea ? "custom" : `area:${areaValue}`}
+                            onChange={event => {
+                              const value = event.target.value;
+                              const custom = value === "custom";
+                              setAreaEditor({ postId: post.id, custom });
+                              if (!custom) changeArea(post, value.slice("area:".length));
+                            }}
+                          >
+                            <option value="area:">미지정</option>
+                            {[...postsByArea.keys()].filter(Boolean).map(option => (
+                              <option key={option} value={`area:${option}`}>{option}</option>
+                            ))}
+                            <option value="custom">새 구역 직접 입력</option>
+                          </select>
+                          {customArea && (
+                            <input
+                              autoFocus
+                              onFocus={event => event.currentTarget.select()}
+                              aria-label={`${post.name} 새 구역 이름`}
+                              className="input min-h-10 w-full min-w-0 text-sm"
+                              value={draft.area}
+                              onChange={event => changeArea(post, event.target.value)}
+                              placeholder="새 구역 이름"
+                            />
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="px-2 py-2 align-top">
@@ -111,7 +140,7 @@ export default function PostsView({ retreatId, posts }: { retreatId: string; pos
                           type="button"
                           aria-label={`${post.name} 구역 변경`}
                           aria-expanded={editingArea}
-                          onClick={() => setEditingAreaId(editingArea ? null : post.id)}
+                          onClick={() => setAreaEditor(editingArea ? null : { postId: post.id, custom: false })}
                           className="min-h-10 text-xs text-slate-600 hover:underline"
                         >
                           구역 변경
