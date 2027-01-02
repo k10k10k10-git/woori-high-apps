@@ -675,7 +675,7 @@ test("일반 스탭도 전체 상단 메뉴를 보고 모바일 메뉴를 키보
     expect(await dialog.evaluate((element) => element.scrollTop)).toBe(0);
     const nav = dialog.getByRole("navigation", { name: "모바일 통합 사역 메뉴" });
     await expect(nav.getByRole("link")).toHaveCount(9);
-    for (const [label, href] of [["사역팀", "/teams"], ["신앙훈련", "/training"], ["수련회", "/events"], ["회의록", "/meetings"], ["운영센터", "/operations"], ["자료", "/library"]]) {
+    for (const [label, href] of [["사역팀", "/teams"], ["신앙훈련", "/training"], ["수련회", "/events"], ["수련회 회의록", "/meetings"], ["운영센터", "/operations"], ["자료", "/library"]]) {
       await expect(nav.locator(`a[href="${href}"]`)).toContainText(label);
     }
     await expect(dialog.getByRole("navigation", { name: "모바일 팀 메뉴" }).getByRole("link")).toHaveCount(6);

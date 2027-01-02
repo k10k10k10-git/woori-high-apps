@@ -4,12 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MinistryRoles } from "./accessPolicy";
 import type { SharedCalendarItem } from "./SharedMinistryCalendar";
 
-const mocks = vi.hoisted(() => ({ saveMilestone: vi.fn(), uid: "home-user", loading: false, router: { replace: vi.fn() }, semesters: vi.fn(), sessions: vi.fn(), milestones: vi.fn(), retreats: vi.fn(), periods: vi.fn(), unsubscribe: vi.fn(), retryRoles: vi.fn(), roleError: false, roles: { semester: "superAdmin", retreat: "superAdmin" } as MinistryRoles }));
+const mocks = vi.hoisted(() => ({ saveMilestone: vi.fn(), updateMilestone: vi.fn(), deleteMilestone: vi.fn(), toast: vi.fn(), uiConfirm: vi.fn(), uid: "home-user", loading: false, router: { replace: vi.fn() }, semesters: vi.fn(), sessions: vi.fn(), milestones: vi.fn(), retreats: vi.fn(), periods: vi.fn(), unsubscribe: vi.fn(), retryRoles: vi.fn(), roleError: false, roles: { semester: "superAdmin", retreat: "superAdmin" } as MinistryRoles }));
 vi.mock("next/navigation", () => ({ useRouter: () => mocks.router }));
 vi.mock("@/context/AuthContext", () => {
   const user = { get uid() { return mocks.uid; } };
   return { useAuth: () => ({ user, roles: mocks.roles, loading: mocks.loading, roleError: mocks.roleError, retryRoles: mocks.retryRoles, memberName: "테스트" }) };
 });
+vi.mock("@/context/UIContext", () => ({ useUI: () => ({ toast: mocks.toast, uiConfirm: mocks.uiConfirm }) }));
 vi.mock("@/features/landing/LandingPage", () => ({ default: () => null }));
 vi.mock("@/features/semester/db", () => ({
   subscribeSemesters: mocks.semesters, subscribeSessions: mocks.sessions,
@@ -17,11 +18,11 @@ vi.mock("@/features/semester/db", () => ({
 vi.mock("@/lib/db", () => ({
   subscribeToRetreats: mocks.retreats, subscribeToAllRetreatPeriods: mocks.periods,
   subscribeToMilestones: mocks.milestones,
-  deleteMilestone: vi.fn(), saveMilestone: mocks.saveMilestone, updateMilestone: vi.fn(),
+  deleteMilestone: mocks.deleteMilestone, saveMilestone: mocks.saveMilestone, updateMilestone: mocks.updateMilestone,
 }));
 vi.mock("./SharedMinistryCalendar", async (importOriginal) => ({
   ...await importOriginal<typeof import("./SharedMinistryCalendar")>(),
-  default: ({ items, canEdit, onAdd }: { items: SharedCalendarItem[]; canEdit: boolean; onAdd: (date: string) => void }) => <><output data-testid="calendar-items">{JSON.stringify(items)}</output>{canEdit && <button type="button" onClick={() => onAdd("2026-10-06")}>합성 일정 추가</button>}</>,
+  default: ({ items, canEdit, onAdd, onDelete, onToggleDone }: { items: SharedCalendarItem[]; canEdit: boolean; onAdd: (date: string) => void; onDelete: (item: SharedCalendarItem) => void; onToggleDone: (item: SharedCalendarItem) => void }) => <><output data-testid="calendar-items">{JSON.stringify(items)}</output>{canEdit && <button type="button" onClick={() => onAdd("2026-10-06")}>합성 일정 추가</button>}{items.filter((item) => item.editable).map((item) => <span key={item.id}><button type="button" onClick={() => onDelete(item)}>{`삭제 ${item.title}`}</button><button type="button" onClick={() => onToggleDone(item)}>{`완료 전환 ${item.title}`}</button></span>)}</>,
 }));
 
 import PortalHome from "./PortalHome";
@@ -203,7 +204,7 @@ it("챙길 일정은 네 건만 먼저 보이고 더 보기로 모두 펼친다"
     mocks.milestones.mock.calls[0][0]([1, 2, 3, 4, 5].map((n) => ({ id: `m${n}`, title: `합성 준비 ${n}`, targetDate: today, sourceSite: "highschool-main", done: false })));
   });
   const shared = within(screen.getByRole("region", { name: "챙길 공유 일정" }));
-  expect(shared.getByText("5건")).toBeInTheDocument();
+  expect(shared.getByText("오늘 5건")).toBeInTheDocument();
   expect(shared.getAllByText(/^합성 준비 \d$/)).toHaveLength(4);
   const more = shared.getByRole("button", { name: "1건 더 보기" });
   expect(more).toHaveAttribute("aria-expanded", "false");
@@ -275,4 +276,62 @@ it("공유 일정 저장 연타는 한 번만 기록하고 실패하면 입력�
   await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "저장" })));
   expect(mocks.saveMilestone).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole("dialog", { name: "공유 일정 추가" })).not.toBeInTheDocument();
+});
+
+async function renderWithMilestones(build: (today: string) => object[]) {
+  const { seoulDateKey } = await import("./dailyMinistryMessage");
+  render(<PortalHome />);
+  act(() => {
+    mocks.retreats.mock.calls[0][0]([]);
+    mocks.periods.mock.calls[0][1]([]);
+    mocks.semesters.mock.calls[0][0]([]);
+    mocks.milestones.mock.calls[0][0](build(seoulDateKey()));
+  });
+  return within(screen.getByRole("region", { name: "챙길 공유 일정" }));
+}
+const late = (n: number) => ({ id: `late-${n}`, title: `지난 준비 ${n}`, targetDate: `2026-01-0${n}`, sourceSite: "portal-main", done: false });
+
+it("지난 일정이 많아도 오늘 일정이 먼저 보이고 지난 일정은 접혀 있다", async () => {
+  const shared = await renderWithMilestones((today) => [...[1, 2, 3, 4, 5, 6, 7].map(late), { id: "today", title: "오늘 준비", targetDate: today, sourceSite: "portal-main", done: false }]);
+  expect(shared.getByText("오늘 1건")).toBeInTheDocument();
+  expect(shared.getByText("오늘 준비")).toBeVisible();
+  const toggle = shared.getByRole("button", { name: "지난 일정 7건" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(shared.getByText("지난 준비 7")).not.toBeVisible();
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(shared.getAllByText(/^지난 준비 \d$/).map((node) => node.textContent)).toEqual([7, 6, 5, 4, 3, 2, 1].map((n) => `지난 준비 ${n}`));
+});
+
+it("홈에서 일정을 완료로 바꾸고 달력에서 되돌리며, 실패하면 알린다", async () => {
+  const shared = await renderWithMilestones((today) => [{ id: "a", title: "오늘 준비", targetDate: today, sourceSite: "portal-main", done: false }, { id: "b", title: "끝난 준비", targetDate: today, sourceSite: "portal-main", done: true }]);
+  mocks.updateMilestone.mockResolvedValue(undefined);
+  await act(async () => fireEvent.click(shared.getByRole("button", { name: "오늘 준비 (D-Day) 완료로 표시" })));
+  expect(mocks.updateMilestone).toHaveBeenLastCalledWith("a", { done: true });
+  expect(mocks.toast).toHaveBeenCalledOnce();
+  await act(async () => fireEvent.click(screen.getByText("완료 전환 끝난 준비")));
+  expect(mocks.updateMilestone).toHaveBeenLastCalledWith("b", { done: false });
+  mocks.updateMilestone.mockRejectedValueOnce(new Error("sensitive service error"));
+  await act(async () => fireEvent.click(shared.getByRole("button", { name: "오늘 준비 (D-Day) 완료로 표시" })));
+  expect(screen.getByRole("alert")).toHaveTextContent("변경 내용을 저장하지 못했습니다");
+});
+
+it("일정 수정 권한이 없으면 완료 단추를 보이지 않는다", async () => {
+  mocks.roles = { semester: "staff", retreat: "none" };
+  render(<PortalHome />);
+  const { seoulDateKey } = await import("./dailyMinistryMessage");
+  act(() => mocks.milestones.mock.calls[0][0]([{ id: "a", title: "오늘 준비", targetDate: seoulDateKey(), sourceSite: "portal-main", done: false }]));
+  expect(screen.getAllByText("오늘 준비").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: /완료로 표시/ })).not.toBeInTheDocument();
+});
+
+it("달력에서 일정을 지울 때 확인을 받고, 취소하면 지우지 않는다", async () => {
+  await renderWithMilestones(() => [late(1)]);
+  mocks.uiConfirm.mockResolvedValueOnce(false);
+  await act(async () => fireEvent.click(screen.getByText("삭제 지난 준비 1")));
+  expect(mocks.uiConfirm).toHaveBeenCalledWith(expect.stringContaining("되돌릴 수 없습니다"));
+  expect(mocks.deleteMilestone).not.toHaveBeenCalled();
+  mocks.uiConfirm.mockResolvedValueOnce(true);
+  await act(async () => fireEvent.click(screen.getByText("삭제 지난 준비 1")));
+  expect(mocks.deleteMilestone).toHaveBeenCalledExactlyOnceWith("late-1");
 });

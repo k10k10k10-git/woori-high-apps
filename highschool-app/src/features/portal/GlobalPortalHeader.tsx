@@ -126,7 +126,7 @@ const AREA_LABEL: Record<GlobalArea, string> = {
   teams: "사역팀",
   training: "신앙훈련",
   events: "수련회",
-  meetings: "회의록",
+  meetings: "수련회 회의록",
   operations: "운영센터",
   library: "자료",
   help: "도움말",
@@ -187,11 +187,11 @@ export default function GlobalPortalHeader() {
       allowed: teamKeys.includes(team.key),
     }));
 
-  const areaItems: { area: GlobalArea; href: string; label: string; icon: MinistryIconName; allowed: boolean }[] = [
+  const areaItems: { area: GlobalArea; href: string; label: string; shortLabel?: string; icon: MinistryIconName; allowed: boolean }[] = [
     { area: "teams", href: "/teams", label: "사역팀", icon: "teams", allowed: true },
     { area: "training", href: "/training", label: "신앙훈련", icon: "training", allowed: trainingAllowed },
     { area: "events", href: "/events", label: "수련회", icon: "retreats", allowed: eventsAllowed },
-    { area: "meetings", href: "/meetings", label: "회의록", icon: "meetings", allowed: canEditArea("retreat-admin", roles) },
+    { area: "meetings", href: "/meetings", label: "수련회 회의록", shortLabel: "회의록", icon: "meetings", allowed: canEditArea("retreat-admin", roles) },
     { area: "operations", href: "/operations", label: "운영센터", icon: "operations", allowed: operationsAllowed },
     { area: "library", href: "/library", label: "자료", icon: "library", allowed: true },
   ];
@@ -282,7 +282,7 @@ export default function GlobalPortalHeader() {
       </header>
       <nav className="portal-mobile-bottom-nav" aria-label="주요 메뉴">
         {areaItems.map((item) => <Link key={item.area} href={item.href} prefetch={item.allowed ? undefined : false} aria-current={currentArea === item.area ? "page" : undefined}>
-          <span className={styles.mobileNavIcon}><MinistryIcon name={item.icon} size={22} />{!item.allowed && <LockKey className={styles.mobileLock} size={13} weight="bold" aria-hidden="true" data-permission-indicator />}</span><span>{item.label}</span>{!item.allowed && <span className="sr-only">권한 필요</span>}
+          <span className={styles.mobileNavIcon}><MinistryIcon name={item.icon} size={22} />{!item.allowed && <LockKey className={styles.mobileLock} size={13} weight="bold" aria-hidden="true" data-permission-indicator />}</span><span>{item.shortLabel ? <><span className="sr-only">{item.label}</span><span aria-hidden="true">{item.shortLabel}</span></> : item.label}</span>{!item.allowed && <span className="sr-only">권한 필요</span>}
         </Link>)}
       </nav>
       {mobileMenuOpen && (

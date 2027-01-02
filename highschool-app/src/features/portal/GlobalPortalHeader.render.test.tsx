@@ -180,7 +180,7 @@ it("모바일 주요 메뉴와 펼친 메뉴에도 모든 영역과 여섯 팀�
   expect(teams).toHaveLength(6);
   for (const team of teams) expect(team).toHaveAttribute("data-prefetch", "false");
   const main = within(dialog.getByRole("navigation", { name: "모바일 통합 사역 메뉴" }));
-  for (const label of ["신앙훈련", "수련회", "회의록", "운영센터"]) {
+  for (const label of ["신앙훈련", "수련회", "수련회 회의록", "운영센터"]) {
     expect(main.getByRole("link", { name: `${label} 권한 필요` })).toHaveAttribute("data-prefetch", "false");
   }
   fireEvent.click(main.getByRole("link", { name: "수련회 권한 필요" }));

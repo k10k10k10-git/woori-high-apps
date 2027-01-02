@@ -979,7 +979,8 @@ html[data-view-preview="true"] body { overflow: hidden; background: var(--color-
 }
 [data-theme="dark"] .portal-mobile-preview-frame { box-shadow: 0 24px 80px rgba(0,0,0,.55); }
 
-/* PC버전을 고른 뒤 창을 줄여도 iframe의 레이아웃 뷰포트는 PC 폭을 유지한다. */
+/* PC버전을 고른 뒤 창을 줄이면 960px까지는 창에 맞추고, 그보다 좁으면 PC 배치를 지키려고 가로로 민다.
+   960은 모바일 기준(900px)보다 넓고 공통 메뉴가 겹치지 않는 가장 좁은 폭이다. */
 .portal-desktop-lock-stage {
   position: relative;
   width: 100%;
@@ -990,8 +991,8 @@ html[data-view-preview="true"] body { overflow: hidden; background: var(--color-
 }
 .portal-desktop-lock-frame {
   display: block;
-  width: max(100%, 1280px);
-  min-width: 1280px;
+  width: max(100%, 960px);
+  min-width: 960px;
   height: 100dvh;
   min-height: 760px;
   border: 0;

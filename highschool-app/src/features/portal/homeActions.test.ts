@@ -2,15 +2,22 @@ import { describe, expect, it } from "vitest";
 import { buildHomeActions, homeActionDayLabel } from "./homeActions";
 
 describe("공유 캘린더 기반 홈 할 일", () => {
-  it("완료 일정은 제외하고 지난 미완료 준비를 먼저 표시한다", () => {
+  it("완료 일정은 제외하고 지난 미완료 준비는 다가오는 일정 뒤에 둔다", () => {
     const actions = buildHomeActions([
       { id: "late", title: "늦은 준비", date: "2026-08-10", kind: "retreat", editable: true },
       { id: "done", title: "완료", date: "2026-08-09", kind: "retreat", editable: true, done: true },
       { id: "future", title: "다음 모임", date: "2026-08-12", kind: "semester" },
     ], "2026-08-11");
-    expect(actions.map((item) => item.title)).toEqual(["늦은 준비", "다음 모임"]);
-    expect(actions[0]).toMatchObject({ urgency: "overdue", meta: "공유 준비 · 수련회 행정 · 기한 지남" });
-    expect(actions.map((item) => item.dayLabel)).toEqual(["D+1", "D-1"]);
+    expect(actions.map((item) => item.title)).toEqual(["다음 모임", "늦은 준비"]);
+    expect(actions[1]).toMatchObject({ urgency: "overdue", meta: "공유 준비 · 수련회 행정 · 기한 지남" });
+    expect(actions.map((item) => item.dayLabel)).toEqual(["D-1", "D+1"]);
+  });
+
+  it("지난 일정이 개수 제한보다 많아도 오늘 일정을 가리지 않고, 지난 일정은 최근 것부터 둔다", () => {
+    const late = [1, 2, 3, 4, 5, 6, 7].map((day) => ({ id: `late-${day}`, title: `지난 준비 ${day}`, date: `2026-08-0${day}`, kind: "main" as const, editable: true }));
+    const actions = buildHomeActions([...late, { id: "today", title: "오늘 준비", date: "2026-08-11", kind: "main", editable: true }], "2026-08-11");
+    expect(actions).toHaveLength(6);
+    expect(actions.slice(0, 2).map((item) => item.title)).toEqual(["오늘 준비", "지난 준비 7"]);
   });
 
   it("1박 2일 일정의 둘째 날은 진행 중으로 표시한다", () => {

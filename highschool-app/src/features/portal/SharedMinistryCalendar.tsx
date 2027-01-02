@@ -71,12 +71,14 @@ export default function SharedMinistryCalendar({
   canEdit = false,
   onAdd,
   onEdit,
+  onToggleDone,
   onDelete,
 }: {
   items: SharedCalendarItem[];
   canEdit?: boolean;
   onAdd?: (date: string) => void;
   onEdit?: (item: SharedCalendarItem) => void;
+  onToggleDone?: (item: SharedCalendarItem) => void;
   onDelete?: (item: SharedCalendarItem) => void;
 }) {
   const today = new Date();
@@ -170,7 +172,8 @@ export default function SharedMinistryCalendar({
                   <div key={item.id} className="calendar-entry">
                     {body}
                     {canEdit && (
-                      <div className="mt-2 flex gap-2">
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {onToggleDone && <button onClick={() => onToggleDone(item)} className="btn-secondary btn-sm">{item.done ? "완료 취소" : "완료"}</button>}
                         <button onClick={() => onEdit?.(item)} className="btn-secondary btn-sm">수정</button>
                         <button onClick={() => onDelete?.(item)} className="btn-danger btn-sm">삭제</button>
                       </div>

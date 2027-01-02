@@ -81,7 +81,7 @@ describe("모바일 운영 화면 계약", () => {
     expect(css).not.toContain('html[data-view-preview="true"] .home-hero');
   });
 
-  it("PC버전은 처음부터 같은 1280px 프레임을 사용해 리사이즈 중 화면을 교체하지 않는다", () => {
+  it("PC버전은 처음부터 같은 프레임을 쓰고 960px까지 창에 맞추며 리사이즈 중 화면을 교체하지 않는다", () => {
     const shell = source("src/components/PortalViewportShell.tsx");
     const css = source("src/app/globals.css");
     expect(shell).toContain("shouldUseDesktopFrame(mode, isEmbeddedDesktopFrame)");
@@ -97,7 +97,7 @@ describe("모바일 운영 화면 계약", () => {
     expect(shell).toContain("setLoadedFrameKey(frameKey)");
     expect(shell).toContain('title="고등부 통합사이트 PC 화면"');
     expect(css).toContain(".portal-desktop-lock-frame");
-    expect(css).toContain("width: max(100%, 1280px);");
-    expect(css).toContain("min-width: 1280px;");
+    expect(css).toContain("width: max(100%, 960px);");
+    expect(css).toContain("  min-width: 960px;\n  height: 100dvh;");
   });
 });
