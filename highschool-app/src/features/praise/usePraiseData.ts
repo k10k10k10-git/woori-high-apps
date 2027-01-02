@@ -8,7 +8,8 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
   const [complete, setComplete] = useState<{ workspaceId: string; view: PraiseView } | null>(null);
   const view = snapshot?.workspaceId === workspaceId ? snapshot.view : null;
   const fullView = complete?.workspaceId === workspaceId ? complete.view : null;
-  const scopeReady = Boolean(view && snapshot?.attendanceMeeting === attendanceMeeting);
+  // 모든 회차가 든 기록은 어느 회차를 골라도 그대로 쓴다.
+  const scopeReady = Boolean(view && (snapshot?.attendanceMeeting === undefined || snapshot.attendanceMeeting === attendanceMeeting));
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
   const [notice, setNotice] = useState("");
@@ -20,22 +21,25 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
   }
   const writing = useRef(false);
   const retry = useRef<{ workspaceId: string; signature: string; operationId: string } | null>(null);
+  const shown = useRef<{ workspaceId: string; attendanceMeeting?: string } | null>(null);
   const selected = useRef({ workspaceId, attendanceMeeting });
   const subscription = useRef<ReturnType<typeof subscribePraiseWorkspace> | null>(null);
   useEffect(() => {
     const scope = { workspaceId, attendanceMeeting };
     selected.current = scope;
     if (!workspaceId) return;
+    const hasData = shown.current?.workspaceId === workspaceId && shown.current.attendanceMeeting === undefined;
     const current = subscribePraiseWorkspace(workspaceId, (next) => {
       if (selected.current !== scope) return;
+      shown.current = scope;
       setSnapshot({ ...scope, view: next });
       if (attendanceMeeting === undefined) setComplete({ workspaceId, view: next });
       setError(""); setErrorCode("");
     }, (failure) => {
       if (selected.current !== scope) return;
-      if ("status" in failure && (failure.status === 401 || failure.status === 403)) { setSnapshot(null); setComplete(null); }
+      if ("status" in failure && (failure.status === 401 || failure.status === 403)) { shown.current = null; setSnapshot(null); setComplete(null); }
       setError(failure.message); setErrorCode("code" in failure && typeof failure.code === "string" ? failure.code : "");
-    }, attendanceMeeting);
+    }, attendanceMeeting, hasData);
     subscription.current = current;
     return () => { current.dispose(); if (subscription.current === current) subscription.current = null; };
   }, [workspaceId, attendanceMeeting]);
@@ -52,6 +56,7 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
       const result = await executePraiseCommand(workspaceId, command, operationId, attendanceMeeting);
       if (retry.current?.operationId === operationId) retry.current = null;
       if (selected.current === scope) {
+        shown.current = scope;
         setSnapshot({ ...scope, view: result.view });
         if (attendanceMeeting === undefined) setComplete({ workspaceId, view: result.view });
         setNotice(result.logPending ? "업무 기록은 저장되었습니다. 통합 활동 로그 반영은 지연 중입니다." : "저장했습니다.");
@@ -59,7 +64,7 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
       return true;
     } catch (failure) {
       if (selected.current === scope) {
-        if (failure instanceof Error && "status" in failure && (failure.status === 401 || failure.status === 403)) { setSnapshot(null); setComplete(null); }
+        if (failure instanceof Error && "status" in failure && (failure.status === 401 || failure.status === 403)) { shown.current = null; setSnapshot(null); setComplete(null); }
         setError(failure instanceof Error ? failure.message : "저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.");
         setErrorCode(failure instanceof Error && "code" in failure && typeof failure.code === "string" ? failure.code : "");
       }

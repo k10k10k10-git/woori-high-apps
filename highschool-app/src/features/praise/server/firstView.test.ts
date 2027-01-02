@@ -26,7 +26,7 @@ vi.mock("./supabaseAdmin", () => ({
   } }),
 }));
 import { createPraiseState } from "./commands";
-let readPraiseFirstView: typeof import("./service").readPraiseFirstView, readPraiseView: typeof import("./service").readPraiseView;
+let readPraiseStageHistory: typeof import("./service").readPraiseStageHistory, readPraiseFirstView: typeof import("./service").readPraiseFirstView, readPraiseView: typeof import("./service").readPraiseView;
 
 const manager: PraiseActor = { uid: "synthetic_manager", roles: { semester: "superAdmin", retreat: "none" }, teamMemberships: {} };
 const member = (uid: string): PraiseActor => ({ uid, roles: { semester: "praise", retreat: "none" }, teamMemberships: { praise: { role: "staff", active: true } } });
@@ -62,7 +62,7 @@ function seed(): PraiseState {
   return s;
 }
 const withoutLater = (view: PraiseView) => ({ ...view, stages: [], audit: [], inputRevisions: {}, partial: true });
-beforeEach(async () => { seed(); memory.reads = []; memory.fail = ""; memory.cache.clear(); vi.resetModules(); ({ readPraiseFirstView, readPraiseView } = await import("./service")); });
+beforeEach(async () => { seed(); memory.reads = []; memory.fail = ""; memory.cache.clear(); vi.resetModules(); ({ readPraiseFirstView, readPraiseStageHistory, readPraiseView } = await import("./service")); });
 
 describe("찬양팀 첫 화면용 조회", () => {
   it.each([["관리자", manager], ["조 담당", member("synthetic_staff")], ["편성 담당", member("synthetic_editor")], ["연결 없는 팀원", member("synthetic_observer")]])("목차가 없으면 %s에게 등단표만 빼고 전체 조회와 같은 범위·같은 값을 준다", async (_name, actor) => {
@@ -110,6 +110,29 @@ describe("찬양팀 첫 화면용 조회", () => {
     expect(stale.stagesReady).toBeUndefined(); expect(stale.stages).toEqual([]);
     await readPraiseView(manager, "synthetic", "m_20260912");
     expect((await readPraiseFirstView(manager, "synthetic", "m_20260912")).stages.map((version) => version.id)).toEqual(["v_new", "v_now_draft", "v_now"]);
+  });
+  it.each([["관리자", manager], ["조 담당", member("synthetic_staff")], ["편성 담당", member("synthetic_editor")], ["연결 없는 팀원", member("synthetic_observer")]])("한 회차 응답은 %s에게 담은 회차를 알리고 등단 기본값을 전체 조회와 같게 준다", async (_name, actor) => {
+    const whole = await readPraiseView(actor, "synthetic");
+    expect(whole.scopeMeetingId).toBeUndefined();
+    for (const [asked, meeting] of [["m_20260905", "m_20260905"], ["", "m_20260912"]]) {
+      const view = await readPraiseFirstView(actor, "synthetic", asked);
+      expect(view.scopeMeetingId).toBe(meeting); expect(view.policy).toEqual(whole.policy);
+      expect((await readPraiseView(actor, "synthetic", asked)).stages).toEqual(whole.stages.filter((stage) => stage.meetingId === meeting));
+    }
+  });
+  it.each([["관리자", manager], ["조 담당", member("synthetic_staff")], ["편성 담당", member("synthetic_editor")], ["연결 없는 팀원", member("synthetic_observer")]])("과거 이력은 %s에게 전체 조회의 확정본과 같은 값을 주고 출결·감사는 읽지 않는다", async (_name, actor) => {
+    const whole = await readPraiseView(actor, "synthetic"); memory.reads = [];
+    expect(await readPraiseStageHistory(actor, "synthetic")).toEqual({ stages: whole.stages.filter((stage) => stage.kind === "CONFIRMED") });
+    expect(memory.reads.some((path) => /attendance|availability|audit|operations|semesters|synthetic$/.test(path))).toBe(false);
+  });
+  it("과거 이력도 권한이 없으면 거절하고, 읽은 뒤에는 목차를 남긴다", async () => {
+    await expect(readPraiseStageHistory(outsider, "synthetic")).rejects.toMatchObject({ status: 403 });
+    expect(memory.reads).toEqual([]);
+    const otherSemester: PraiseActor = { ...member("synthetic_staff"), roles: { semester: "none", retreat: "none" }, teamMemberships: { praise: { role: "staff", active: true, semesters: { "2025-1": true } } } };
+    await expect(readPraiseStageHistory(otherSemester, "synthetic")).rejects.toMatchObject({ status: 403 });
+    await expect(readPraiseStageHistory(manager, "missing")).rejects.toMatchObject({ status: 404 });
+    await readPraiseStageHistory(manager, "synthetic");
+    expect((await readPraiseFirstView(manager, "synthetic", "")).stagesReady).toBe(true);
   });
   it("없는 운영 공간은 404, 읽기 실패는 연결 오류로 알린다", async () => {
     await expect(readPraiseFirstView(manager, "missing", "")).rejects.toMatchObject({ status: 404 });

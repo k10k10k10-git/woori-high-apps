@@ -1,15 +1,33 @@
 "use client";
-import { useMemo, useState } from "react";
-import type { PraiseView } from "../types";
+import { useEffect, useMemo, useState } from "react";
+import { loadPraiseStageHistory } from "../api";
+import type { PraiseStageVersion, PraiseView } from "../types";
 import { praiseStudentStageHistory } from "../stageHistoryModel";
 import styles from "./PraiseStageHistory.module.css";
 
 type Props = { view: Pick<PraiseView, "people" | "stages"> };
-export function PraiseStageHistory({ view }: Props) {
+/** 화면이 한 회차만 받았으면 지난 확정본은 펼칠 때 받는다. 다시 펼치면 새로 확인한다. */
+export function PraiseStageHistory({ view }: { view: Props["view"] & Pick<PraiseView, "meta" | "scopeMeetingId"> }) {
   const [visited, setVisited] = useState(false);
-  return <details className="praise-disclosure" onToggle={(event) => { if (event.currentTarget.open) setVisited(true); }}>
+  const [open, setOpen] = useState(false);
+  const [past, setPast] = useState<PraiseStageVersion[] | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const scoped = view.scopeMeetingId !== undefined, workspaceId = view.meta.id;
+  useEffect(() => {
+    if (!open || !scoped) return;
+    const controller = new AbortController();
+    void loadPraiseStageHistory(workspaceId, controller.signal).then(({ stages }) => { if (!controller.signal.aborted) { setPast(stages); setError(""); } })
+      .catch((failure) => { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "지난 등단 기록을 불러오지 못했습니다."); });
+    return () => controller.abort();
+  }, [open, scoped, workspaceId, attempt]);
+  // 펼친 뒤 이 회차에서 새로 확정한 등단표도 함께 보인다.
+  const stages = useMemo(() => !scoped ? view.stages : past && [...new Map([...past, ...view.stages].map((version) => [version.id, version])).values()], [scoped, past, view.stages]);
+  return <details className="praise-disclosure" onToggle={(event) => { setOpen(event.currentTarget.open); if (event.currentTarget.open) setVisited(true); }}>
     <summary>학생별 과거 등단 기록</summary>
-    {visited && <StudentHistoryTable view={view} />}
+    {visited && scoped && error && <p className="praise-error" role="alert">{error} <button type="button" className="praise-text-button" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>지난 기록 다시 불러오기</button></p>}
+    {visited && !stages && !error && <p className="praise-loading" role="status">지난 등단 기록을 불러오는 중입니다…</p>}
+    {visited && stages && <StudentHistoryTable view={{ people: view.people, stages }} />}
   </details>;
 }
 

@@ -271,6 +271,8 @@ export interface PraiseView {
   audit: PraiseAuditEvent[];
   imports: PraiseImportBatch[];
   inputRevisions: Record<string, string>;
+  /** 한 회차만 담은 응답이면 그 회차 번호(회차가 없으면 빈 글자). 없으면 모든 회차가 들어 있다. */
+  scopeMeetingId?: string;
   /** 첫 화면용 응답: 등단표·활동 기록·입력 기준값(stages·audit·inputRevisions)을 아직 읽지 않았다. 빈 값을 "없음"으로 보여 주지 않는다. */
   partial?: true;
   /** partial 이어도 이 회차의 등단표와 입력 기준값은 이미 들어 있다. 활동 기록만 아직이다. */

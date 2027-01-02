@@ -1,12 +1,14 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PraiseStageVersion } from "../types";
+const api = vi.hoisted(() => ({ loadPraiseStageHistory: vi.fn() }));
+vi.mock("../api", () => api);
 import { PraiseStageHistory } from "./PraiseStageHistory";
 import { PraiseStage } from "./PraiseStage";
 import { praiseFixture } from "./praiseTestFixtures";
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); api.loadPraiseStageHistory.mockReset(); });
 function sourceView() {
   const view = praiseFixture(); view.people[0].name = "현재학생"; view.people[0].active = false;
   const version: PraiseStageVersion = { id: "past-confirmed", meetingId: "meeting-1", number: 2, kind: "CONFIRMED", createdAt: 2000, createdBy: "actor", inputRevision: "revision-1", worshipDate: "2026-09-06", config: { ...view.policy!.stage, leaderType: "STUDENT", leaderId: "student-2", staffOnly: false }, leaderName: "당시인도자", services: [{ department: "FIRST", assignments: [{ personType: "STUDENT", personId: "student-1", name: "당시학생", gender: "FEMALE", role: "SINGER", side: "LEFT", positionOrder: 0, reason: "합성", isManual: false }, { personType: "STUDENT", personId: "removed-student", name: "과거학생", gender: "FEMALE", role: "CHOIR", side: "RIGHT", positionOrder: 0, reason: "합성", isManual: false }] }], candidates: [], overrides: [], warnings: [], acknowledgedWarnings: true };
@@ -20,6 +22,31 @@ function openHistory() {
 }
 function historyTable() { return screen.getByRole("table", { name: /학생별 최신 확정 등단 기록/ }); }
 
+describe("한 회차만 받은 화면의 과거 등단 기록", () => {
+  const scopedView = () => { const whole = sourceView(); return { whole, view: { ...whole, stages: [whole.stages[0]], scopeMeetingId: "meeting-1" } }; };
+  it("펼치기 전에는 읽지 않고, 펼치면 지난 확정본까지 전체 화면과 같은 표를 보인다", async () => {
+    const { whole, view } = scopedView(); api.loadPraiseStageHistory.mockResolvedValue({ stages: whole.stages });
+    render(<PraiseStageHistory view={view} />);
+    expect(api.loadPraiseStageHistory).not.toHaveBeenCalled();
+    openHistory();
+    expect(screen.getByText("지난 등단 기록을 불러오는 중입니다…")).toBeInTheDocument(); expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    await waitFor(() => expect(historyTable()).toBeInTheDocument());
+    expect(api.loadPraiseStageHistory).toHaveBeenCalledExactlyOnceWith(view.meta.id, expect.any(AbortSignal));
+    const scoped = historyTable().innerHTML; cleanup();
+    render(<PraiseStageHistory view={whole} />); openHistory();
+    expect(historyTable().innerHTML).toBe(scoped); expect(api.loadPraiseStageHistory).toHaveBeenCalledOnce();
+  });
+  it("실패하면 없다고 하지 않고 다시 불러올 수 있으며, 펼친 뒤 새로 확정한 등단표도 더한다", async () => {
+    const { whole, view } = scopedView(); api.loadPraiseStageHistory.mockRejectedValueOnce(new Error("연결 실패")).mockResolvedValue({ stages: [whole.stages[0]] });
+    const { rerender } = render(<PraiseStageHistory view={view} />); openHistory();
+    expect(await screen.findByRole("alert")).toHaveTextContent("연결 실패"); expect(screen.queryByText(/이력이 아직 없습니다/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "지난 기록 다시 불러오기" }));
+    await waitFor(() => expect(historyTable()).toBeInTheDocument());
+    expect(within(historyTable()).queryByText("2026-09-13")).not.toBeInTheDocument();
+    act(() => rerender(<PraiseStageHistory view={{ ...view, stages: whole.stages }} />));
+    expect(within(historyTable()).getByText("2026-09-13")).toBeInTheDocument();
+  });
+});
 describe("학생별 과거 등단 이력표", () => {
   it("이관 등단표는 생성 후 데이터가 바뀌었다고 추정하지 않고 원본 조건 대조 한계를 표시한다", () => {
     const view = sourceView(); const version = view.stages[0];
@@ -105,7 +132,7 @@ describe("학생별 과거 등단 이력표", () => {
     const view = sourceView(); const { rerender } = render(<PraiseStageHistory view={view} />); openHistory();
     fireEvent.change(screen.getByLabelText("등단 이력 시작일"), { target: { value: "2026-10-01" } });
     expect(screen.getByText("선택한 기간에 확정된 등단표가 없습니다.")).toBeInTheDocument();
-    rerender(<PraiseStageHistory view={{ people: view.people, stages: view.stages.map((version) => ({ ...version, kind: "AUTO_DRAFT" })) }} />);
+    rerender(<PraiseStageHistory view={{ ...view, stages: view.stages.map((version) => ({ ...version, kind: "AUTO_DRAFT" })) }} />);
     expect(screen.getByText("확정된 등단 이력이 아직 없습니다.")).toBeInTheDocument();
   });
   it("후보가 생략된 일반 스탭 조회에서는 기록 없음으로 남기고 출석을 추정하지 않는다", () => {

@@ -79,6 +79,12 @@ describe("찬양 API 인증과 조회 수명", () => {
       expect(calls.slice(2).map((call) => call.path)).toEqual([WHOLE]);
       subscription.dispose();
     });
+    it("이미 기록을 보이고 있으면 가벼운 조회 없이 전체만 받는다", async () => {
+      const calls = server(), subscription = subscribePraiseWorkspace("workspace-a", vi.fn(), vi.fn(), "m1", true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(calls.map((call) => call.path)).toEqual([WHOLE]);
+      subscription.dispose();
+    });
     it("첫 응답의 실패는 전체 조회의 결과로만 알린다", async () => {
       for (const status of [200, 403]) {
         const calls = server(), onData = vi.fn(), onError = vi.fn();

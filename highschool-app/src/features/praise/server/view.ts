@@ -4,11 +4,36 @@ import type {
   PraiseAttendanceSources,
   PraisePendingAttendanceReview,
   PraiseGroupVersion,
+  PraiseStageVersion,
   PraiseState,
   PraiseView,
 } from "../types";
 import { stageInputRevision } from "./stageModel";
 import { requireValue } from "./validation";
+
+/** 권한별로 볼 수 있는 등단표. 편성 권한이 없으면 확정본만, 후보·예외·사유 없이 준다. */
+export function visiblePraiseStages(versions: PraiseStageVersion[], stageEdit: boolean): PraiseStageVersion[] {
+  return versions
+    .filter((v) => stageEdit || v.kind === "CONFIRMED")
+    .map((v) =>
+      stageEdit
+        ? v
+        : {
+            ...v,
+            overrides: [],
+            candidates: [],
+            warnings: [],
+            services: v.services.map((s) => ({
+              ...s,
+              assignments: s.assignments.map((a) => ({ ...a, reason: "" })),
+            })),
+          },
+    )
+    .sort(
+      (a, b) =>
+        b.worshipDate.localeCompare(a.worshipDate) || b.number - a.number,
+    );
+}
 
 /** 조 담당자의 원본 출결 범위는 서버에서 제한한다. UI 필터는 보안 경계가 아니다. */
 export function praiseView(state: PraiseState, actor: PraiseActor, sources?: PraiseAttendanceSources, pendingAttendance?: PraisePendingAttendanceReview[], attendanceMeetingId?: string): PraiseView {
@@ -76,24 +101,12 @@ export function praiseView(state: PraiseState, actor: PraiseActor, sources?: Pra
     );
     if (rows.length) availability[meetingId] = Object.fromEntries(rows);
   }
-  const stages = Object.values(state.stageVersions)
-    .filter((v) => attendanceMeetingId === undefined || v.meetingId === attendanceMeetingId)
-    .filter((v) => permissions.stageEdit || v.kind === "CONFIRMED")
-    .map((v) =>
-      permissions.stageEdit
-        ? v
-        : {
-            ...v,
-            overrides: [],
-            candidates: [],
-            warnings: [],
-            services: v.services.map((s) => ({
-              ...s,
-              assignments: s.assignments.map((a) => ({ ...a, reason: "" })),
-            })),
-          },
-    );
+  const stages = visiblePraiseStages(
+    Object.values(state.stageVersions).filter((v) => attendanceMeetingId === undefined || v.meetingId === attendanceMeetingId),
+    permissions.stageEdit,
+  );
   return {
+    ...(attendanceMeetingId === undefined ? {} : { scopeMeetingId: attendanceMeetingId }),
     meta: state.meta,
     permissions,
     people,
@@ -113,15 +126,12 @@ export function praiseView(state: PraiseState, actor: PraiseActor, sources?: Pra
     ])) } : {}),
     ...(pendingAttendance && permissions.manage ? { pendingAttendance } : {}),
     availability,
-    stages: stages.sort(
-      (a, b) =>
-        b.worshipDate.localeCompare(a.worshipDate) || b.number - a.number,
-    ),
+    stages,
     access: permissions.manage ? Object.values(state.access) : [],
     guides: Object.values(state.guides).filter(
       (g) => (attendanceMeetingId === undefined || g.meetingId === attendanceMeetingId) && (permissions.manage || g.published),
     ),
-    policy: attendanceMeetingId !== undefined ? null : permissions.manage
+    policy: permissions.manage
       ? state.policy
       : permissions.stageEdit
         ? { ...state.policy, rules: [] }
