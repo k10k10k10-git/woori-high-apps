@@ -870,7 +870,7 @@ Firebase 환경변수가 없어 실패하는데 **변경 전 기준선에서도 
 - `design-taste-frontend`의 Preserve 모드로 통합사이트를 재정비했다. 기존 에메랄드 브랜드 색, 글꼴 체계, W 로고, URL 구조, 주요 내비게이션 이름, 폼 필드 이름과 법적 문구는 유지했다. 홈·공개 랜딩·학기 목록·수련회 명단·마이페이지·팀원 관리의 정보 위계와 여백을 정리한 기능 커밋은 `40cec1e`다.
 - 화면에 노출되는 em dash를 일반 구두점으로 정리한 커밋은 `f8f53c0`이다. URL·내비게이션·폼 필드·앵커 변경은 없었다.
 - 시스템 테마를 초기값으로 사용하고 사용자의 선택을 저장하는 다크모드를 `8e271a8`로 추가했다. 로그인 전 랜딩과 로그인 후 포털 모두 같은 테마 계약을 쓰며, 헤더의 테마 버튼으로 전환한다.
-- 프로덕션 URL은 계속 `https://woorihigh-app.vercel.app`이고, 옛 `highschool-app-flame.vercel.app` 별칭도 같은 프로젝트를 가리킨다.
+- 프로덕션 URL은 계속 `https://woorihigh-app.vercel.app`이고, 옛 `highschool-app-flame.vercel.app` 별칭도 같은 프로젝트를 가리켰다(2027-01-02 삭제).
 
 ## 2026-08-14 오전 최신 작업 — 모바일 운영 화면·오버레이·반별 명단 보완
 
@@ -944,7 +944,7 @@ Firebase 환경변수가 없어 실패하는데 **변경 전 기준선에서도 
 
 | 앱 | 배포 | 소유 DB |
 |---|---|---|
-| `highschool-app` | Vercel `woorihigh-app.vercel.app` (별칭 `highschool-app-flame`도 같은 배포) | `semesters/`·`semestersPrivate/`, `retreats/{id}` 행정, `retreatsPrivate/`, `retreatAdmins`, `iguard*`, `prepMilestones/` |
+| `highschool-app` | Vercel `woorihigh-app.vercel.app` (옛 별칭 `highschool-app-flame`은 2027-01-02 삭제) | `semesters/`·`semestersPrivate/`, `retreats/{id}` 행정, `retreatsPrivate/`, `retreatAdmins`, `iguard*`, `prepMilestones/` |
 | `attendance-app` | Firebase Hosting `woori-high.web.app` | `classes/`, `attendance/`, `events/`, `admins`, `teacher*`, `trash/`, **Rules 배포 원천** |
 
 제거된 앱 (복구 태그는 전부 원격 푸시됨):
