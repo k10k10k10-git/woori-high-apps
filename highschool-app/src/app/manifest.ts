@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 /**
  * 휴대폰 홈 화면에 추가할 때 쓰는 이름과 아이콘.
- * display는 "browser"로 둔다 — 주소창 없는 앱 창으로 바꾸면 로그인·인앱 브라우저 이동이 달라진다.
+ * display는 "standalone"으로 둔다 — "browser"면 안드로이드 크롬이 "이 앱을 설치할 수 없습니다"로 막는다.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "ko",
     id: "/",
     start_url: "/",
-    display: "browser",
+    display: "standalone",
     background_color: "#F4F8FA",
     theme_color: "#146C94",
     icons: [
