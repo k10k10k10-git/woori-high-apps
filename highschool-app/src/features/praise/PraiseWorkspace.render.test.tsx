@@ -96,9 +96,10 @@ describe("찬양팀 작업공간", () => {
       fireEvent.click(screen.getByText("등단 조건과 후보 예외"));
       fireEvent.click(screen.getByLabelText("스탭만 등단")); expect(screen.getByText("초안 저장 후 확정·내보내기 가능")).toBeInTheDocument();
       answer({ ...view }); rerender(open()); expect(screen.getByLabelText("스탭만 등단")).toBeChecked();
-      answer({ ...view }, false); fireEvent.click(screen.getByRole("tab", { name: "팀원·조" }));
+      answer({ ...view }, false); fireEvent.click(screen.getByRole("tab", { name: "운영 설정" }));
       expect(mocks.data).toHaveBeenLastCalledWith("synthetic-workspace", undefined);
-      answer({ ...view }); fireEvent.click(screen.getByRole("tab", { name: "등단" }));
+      answer({ ...view }); fireEvent.click(screen.getByRole("tab", { name: "팀원·조" }));
+      fireEvent.click(screen.getByRole("tab", { name: "등단" }));
       expect(screen.getByLabelText("스탭만 등단")).toBeChecked();
     });
     it("회차를 바꾸면 새 회차의 등단표가 올 때까지 이전 회차 기록으로 편성판을 열지 않는다", async () => {
@@ -110,6 +111,47 @@ describe("찬양팀 작업공간", () => {
       fireEvent.click(screen.getByRole("tab", { name: "등단" }));
       fireEvent.click(screen.getByRole("tab", { name: "이번 주" })); fireEvent.click(screen.getByRole("tab", { name: "등단" }));
       expect(screen.getByLabelText("저장된 등단표")).toHaveValue("version-9");
+    });
+  });
+  describe("팀원·조 탭은 전체 기록을 기다리지 않는다", () => {
+    const answer = (view: PraiseView, scopeReady = true) => mocks.data.mockReturnValue({ view, fullView: null, scopeReady, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" });
+    const scope = () => mocks.data.mock.calls.at(-1)?.[1];
+    const go = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
+    function peopleView(): PraiseView {
+      const view = praiseFixture();
+      view.meetings.push({ ...view.meetings[0], id: "meeting-2", date: "2026-09-12", worshipDate: "2026-09-13", sequence: 2, title: "두 번째 모임" });
+      return { ...view, scopeMeetingId: "meeting-1" };
+    }
+    beforeEach(() => { window.history.replaceState(null, "", "/sunday-ministry/praise?meeting=meeting-1"); });
+    it("첫 응답만으로 명단과 조편성을 열고, 전체 응답이 와도 찾던 이름이 남는다", async () => {
+      const view = peopleView(), open = () => <PraiseWorkspace workspaceId="synthetic-workspace" initialTab="팀원·조" />;
+      answer({ ...view, stages: [], audit: [], inputRevisions: {}, partial: true });
+      const { rerender } = render(open()); await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+      expect(scope()).toBe("meeting-1");
+      const panel = screen.getByRole("tabpanel", { name: "팀원·조" });
+      expect(within(panel).getAllByRole("row")).toHaveLength(view.people.filter((person) => person.active).length + 1);
+      fireEvent.change(within(panel).getByLabelText("팀원 이름 검색"), { target: { value: "합성" } });
+      answer(view); rerender(open());
+      expect(within(panel).getByLabelText("팀원 이름 검색")).toHaveValue("합성");
+      fireEvent.click(within(panel).getByRole("button", { name: "조편성" }));
+      expect(within(panel).getByLabelText("편성 기록")).toHaveValue(view.groups[0].id);
+    });
+    it("들어올 때의 조회 범위를 그대로 써서 등단·운영 설정을 오가도 새로 읽지 않는다", async () => {
+      answer(peopleView()); render(<PraiseWorkspace workspaceId="synthetic-workspace" initialTab="등단" />);
+      await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+      go("팀원·조"); expect(scope()).toBe("meeting-1");
+      go("운영 설정"); expect(scope()).toBeUndefined();
+      go("팀원·조"); expect(scope()).toBeUndefined();
+      go("이번 주"); expect(scope()).toBe("meeting-1");
+    });
+    it("회차만 바꾸면 명단은 그대로 두고, 숨은 출결은 이전 회차 기록을 새 회차의 빈 출결로 보이지 않는다", async () => {
+      answer(peopleView()); render(<PraiseWorkspace workspaceId="synthetic-workspace" initialTab="출결" />);
+      await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+      go("팀원·조"); fireEvent.change(screen.getByLabelText("모임 회차"), { target: { value: "meeting-2" } });
+      expect(scope()).toBe("meeting-1");
+      expect(screen.getByRole("tabpanel", { name: "팀원·조" })).toBeVisible();
+      expect(document.querySelector("#praise-panel-attendance")).toHaveTextContent("선택한 회차 출결을 불러오는 중입니다…");
+      go("출결"); expect(scope()).toBe("meeting-2");
     });
   });
   it("작은 화면에서 기간·모임 변경을 펼칠 수 있게 한다", async () => {
