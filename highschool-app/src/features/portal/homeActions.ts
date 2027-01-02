@@ -37,9 +37,12 @@ export function homeActionDayLabel(item: Pick<SharedCalendarItem, "date" | "endD
   return `D+${utcDay(today) - utcDay(item.endDate ?? item.date)}`;
 }
 
-/** 홈 공유 일정은 사역 캘린더와 같은 항목을 그대로 쓴다. 과거 일정은 미완료 공유 준비만 남긴다. */
+/**
+ * 홈 공유 일정은 사역 캘린더와 같은 항목을 그대로 쓴다. 과거 일정은 미완료 공유 준비만 남긴다.
+ * 오늘 → 예정 → 지난 일정 순서다. 지난 일정이 쌓여도 개수 제한 때문에 오늘 일정이 잘리지 않아야 한다.
+ */
 export function buildHomeActions(items: SharedCalendarItem[], today: string, limit = 6): HomeAction[] {
-  const priority: Record<HomeAction["urgency"], number> = { overdue: 0, today: 1, upcoming: 2 };
+  const priority: Record<HomeAction["urgency"], number> = { today: 0, upcoming: 1, overdue: 2 };
   return items
     .filter((item) => !item.noticeOnly && !item.done && ((item.endDate ?? item.date) >= today || item.editable))
     .map((item) => {
@@ -56,6 +59,6 @@ export function buildHomeActions(items: SharedCalendarItem[], today: string, lim
         dayLabel: homeActionDayLabel(item, today),
       };
     })
-    .sort((a, b) => priority[a.urgency] - priority[b.urgency] || a.date.localeCompare(b.date) || a.title.localeCompare(b.title, "ko"))
+    .sort((a, b) => priority[a.urgency] - priority[b.urgency] || (a.urgency === "overdue" ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)) || a.title.localeCompare(b.title, "ko"))
     .slice(0, limit);
 }

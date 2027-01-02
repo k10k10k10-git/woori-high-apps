@@ -24,7 +24,7 @@ for (const theme of ["light", "dark"]) {
     await expect(link).toBeVisible();
     await page.screenshot({ path: info.outputPath(`meetings-${theme}.png`), fullPage: true });
     await page.evaluate(() => window.__NEW_STAFF_QA__.setAuth("programViewer"));
-    await expect(page.getByRole("heading", { name: "회의록 접근 권한이 필요합니다." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "수련회 회의록 접근 권한이 필요합니다." })).toBeVisible();
     await expect(page.getByText("합성 비공개 회의")).toHaveCount(0);
     const activePrivate = await page.evaluate(() => window.__NEW_STAFF_QA__.subscriptionEvents.filter(event => event.active && event.name === "programMeetings"));
     expect(activePrivate).toEqual([]);

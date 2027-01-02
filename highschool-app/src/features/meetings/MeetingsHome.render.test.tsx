@@ -64,7 +64,7 @@ afterEach(cleanup);
 it("수련회 행정 조회자에게 private 회의와 목록 구독을 열지 않는다", () => {
   mocks.auth.roles = { semester: "leader", retreat: "leader" };
   render(<MeetingsHome />);
-  expect(screen.getByRole("heading", { name: "회의록 접근 권한이 필요합니다." })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "수련회 회의록 접근 권한이 필요합니다." })).toBeInTheDocument();
   expect(mocks.retreats).not.toHaveBeenCalled();
   expect(mocks.programs).not.toHaveBeenCalled();
   expect(mocks.meetings).not.toHaveBeenCalled();

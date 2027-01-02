@@ -7,6 +7,7 @@ import { ArrowRight, X } from "@phosphor-icons/react";
 import OverlayShell from "@/components/OverlayShell";
 import MinistryIcon from "@/components/MinistryIcon";
 import { useAuth } from "@/context/AuthContext";
+import { useUI } from "@/context/UIContext";
 import LandingPage from "@/features/landing/LandingPage";
 import { useSubmitLock } from "@/lib/useSubmitLock";
 import { useLoadErrors } from "@/lib/useLoadErrors";
@@ -36,7 +37,7 @@ import {
 import SharedMinistryCalendar, { calendarKindForSourceSite, calendarSourceSiteForKind, SHARED_CALENDAR_KIND_OPTIONS, type SharedCalendarItem } from "./SharedMinistryCalendar";
 import { HomeStart } from "./HomeStart";
 import { buildHomeEntry } from "./homeEntry";
-import { buildHomeActions } from "./homeActions";
+import { buildHomeActions, type HomeAction } from "./homeActions";
 import HomeAgendaSummary from "./HomeAgendaSummary";
 import { getMonthlyMinistry } from "@/features/ministryGuide/ministryGuideContent";
 import { dailyMinistryMessage, friendlyMinistryName, seoulDateKey } from "./dailyMinistryMessage";
@@ -46,7 +47,7 @@ import { selectRetreatForWork } from "@/lib/retreatSelection";
 import { describeTeamRoles, activeTeamKeys, canAccessOperationsCenter, canEditTeam } from "@/features/teams/teamModel";
 import styles from "./PortalHome.module.css";
 
-/** 홈에서 먼저 보이는 챙길 일정 수. 나머지는 더 보기로 펼친다. */
+/** 홈에서 먼저 보이는 오늘 일정 수. 나머지는 더 보기로 펼친다. */
 const ATTENTION_PREVIEW = 4;
 
 export default function PortalHome() {
@@ -71,6 +72,8 @@ function PortalHomeWorkspace() {
   const { fail, ok, message: dataError } = useLoadErrors(user?.uid ?? "");
   const [subscriptionGeneration, setSubscriptionGeneration] = useState(0);
   const { busy: savingSchedule, run: runScheduleSave } = useSubmitLock();
+  const { busy: savingDone, run: runDoneSave } = useSubmitLock();
+  const { toast, uiConfirm } = useUI();
   const [actionError, setActionError] = useState<string | null>(null);
   const loadError = dataError ?? actionError;
   // 공유 일정(prepMilestones) — 행정·이가드가 함께 쓰는 전역 노드. 스탭은 Rules상 쓰기 불가.
@@ -78,6 +81,7 @@ function PortalHomeWorkspace() {
   const [scheduleDraft, setScheduleDraft] = useState<{ id?: string; date: string; title: string; kind: SharedCalendarItem["kind"] } | null>(null);
   const canEditSchedule = canEditArea("retreat-admin", roles) || iguardScopeOf(roles) === "all";
   const [showAllAttention, setShowAllAttention] = useState(false);
+  const [showOverdue, setShowOverdue] = useState(false);
   const [today] = useState(seoulDateKey);
   const monthlyMinistry = getMonthlyMinistry(Number(today.slice(5, 7)));
   const dailyMessage = dailyMinistryMessage(today);
@@ -236,7 +240,7 @@ function PortalHomeWorkspace() {
   }, [currentSemester, milestones, periods, retreatListStatus, retreatPeriodStatus, retreats, roles, scope, semesterCalendarHref, sessions, sourceStatus]);
 
   const homeActions = useMemo(() => {
-    return buildHomeActions(calendarItems, today);
+    return buildHomeActions(calendarItems, today, Infinity);
   }, [calendarItems, today]);
   const homeEntry = buildHomeEntry({ roles, actions: homeActions, semesterId: currentSemester?.id,
     retreat: currentRetreat ?? undefined,
@@ -245,7 +249,8 @@ function PortalHomeWorkspace() {
     operationsAllowed,
   });
 
-  const attentionActions = homeActions.filter((item) => item.urgency !== "upcoming");
+  const attentionActions = homeActions.filter((item) => item.urgency === "today");
+  const overdueActions = homeActions.filter((item) => item.urgency === "overdue");
   const visibleAttention = showAllAttention ? attentionActions : attentionActions.slice(0, ATTENTION_PREVIEW);
   const upcomingActions = buildHomeActions(calendarItems.filter((item) => item.date > today), today, 3);
   const retreatContext = retreatListStatus === "error" || retreatPeriodStatus === "error"
@@ -257,6 +262,36 @@ function PortalHomeWorkspace() {
     ...(sundayTeams.length > 0 ? [{ href: sundayHref, icon: "teams" as const, label: sundayTitle, context: sundayDescription }] : []),
     ...(retreatAdminAllowed || fieldAllowed ? [{ href: currentRetreat ? retreatEntryHref(currentRetreat.id, roles) : "/events", icon: "retreats" as const, label: "수련회 업무", context: retreatContext }] : []),
   ].filter((item, index, list) => item.href.split("?")[0] !== homeEntry?.href.split("?")[0] && list.findIndex((other) => other.href === item.href) === index);
+
+  async function changeScheduleDone(item: Pick<SharedCalendarItem, "id" | "title">, done: boolean) {
+    if (!authReady || !canEditSchedule) return;
+    await runDoneSave(async () => {
+      setActionError(null);
+      try {
+        await updateMilestone(item.id.replace(/^shared-/, ""), { done });
+        toast(done ? `‘${item.title}’ 완료. 아래 전체 일정에서 되돌릴 수 있습니다.` : `‘${item.title}’ 완료를 취소했습니다.`, "success");
+      } catch {
+        setActionError("완료 상태를 저장하지 못했습니다.");
+      }
+    });
+  }
+
+  async function removeSchedule(item: SharedCalendarItem) {
+    if (!authReady || !canEditSchedule) return;
+    if (!await uiConfirm(`‘${item.title}’(${item.date}) 일정을 삭제할까요? 고등부 전체 일정에서 지워지며 되돌릴 수 없습니다.`)) return;
+    setActionError(null);
+    try {
+      await deleteMilestone(item.id.replace(/^shared-/, ""));
+    } catch {
+      setActionError("일정을 삭제하지 못했습니다.");
+    }
+  }
+
+  function renderAttentionRow(item: HomeAction) {
+    const content = <><span className={`home-action-date home-action-date--${item.urgency}`}>{item.dayLabel}</span><span className="row-text"><strong>{item.title}</strong><small>{item.meta}</small></span>{item.href && <ArrowRight size={18} className="row-arrow" aria-hidden="true" />}</>;
+    if (item.href) return <Link key={item.id} href={item.href} className="row-item">{content}</Link>;
+    return <div key={item.id} className="row-item">{content}{canEditSchedule && item.id.startsWith("shared-") && <button type="button" className="btn-secondary btn-sm flex-none" disabled={savingDone} aria-label={`${item.title} (${item.dayLabel}) 완료로 표시`} onClick={() => void changeScheduleDone(item, true)}>완료</button>}</div>;
+  }
 
   async function submitSchedule() {
     if (!scheduleDraft || !authReady || !canEditSchedule) return;
@@ -350,12 +385,13 @@ function PortalHomeWorkspace() {
 
         <div className="panel-cols home-cols">
           <section className="panel" aria-labelledby="home-attention-title">
-            <div className="panel-head"><h2 id="home-attention-title">챙길 공유 일정</h2><span>{calendarFailed ? "일부 조회 실패" : calendarPending ? "확인 중" : `${attentionActions.length}건`}</span></div>
-            <div className="row-list">{attentionActions.length > 0 ? visibleAttention.map((item) => {
-              const content = <><span className={`home-action-date home-action-date--${item.urgency}`}>{item.dayLabel}</span><span className="row-text"><strong>{item.title}</strong><small>{item.meta}</small></span>{item.href && <ArrowRight size={18} className="row-arrow" aria-hidden="true" />}</>;
-              return item.href ? <Link key={item.id} href={item.href} className="row-item">{content}</Link> : <div key={item.id} className="row-item">{content}</div>;
-            }) : <p role={calendarFailed ? "alert" : calendarPending ? "status" : undefined} className="panel-note">{calendarFailed ? "일부 공유 일정을 확인하지 못했습니다." : calendarPending ? "공유 일정을 확인하는 중입니다…" : "오늘의 공유 일정이나 기한이 지난 준비가 없습니다."}</p>}</div>
+            <div className="panel-head"><h2 id="home-attention-title">챙길 공유 일정</h2><span>{calendarFailed ? "일부 조회 실패" : calendarPending ? "확인 중" : `오늘 ${attentionActions.length}건`}</span></div>
+            <div className="row-list">{attentionActions.length > 0 ? visibleAttention.map(renderAttentionRow) : <p role={calendarFailed ? "alert" : calendarPending ? "status" : undefined} className="panel-note">{calendarFailed ? "일부 공유 일정을 확인하지 못했습니다." : calendarPending ? "공유 일정을 확인하는 중입니다…" : "오늘 챙길 공유 일정이 없습니다."}</p>}</div>
             {attentionActions.length > ATTENTION_PREVIEW && <button type="button" className="panel-more" aria-expanded={showAllAttention} onClick={() => setShowAllAttention((value) => !value)}>{showAllAttention ? "접기" : `${attentionActions.length - ATTENTION_PREVIEW}건 더 보기`}</button>}
+            {overdueActions.length > 0 && <>
+              <button type="button" className="panel-more" aria-expanded={showOverdue} aria-controls="home-overdue-list" onClick={() => setShowOverdue((value) => !value)}>지난 일정 {overdueActions.length}건 <span className="caret" data-open={showOverdue} aria-hidden="true" /></button>
+              <div id="home-overdue-list" className="row-list" hidden={!showOverdue}>{overdueActions.map(renderAttentionRow)}</div>
+            </>}
           </section>
           <div className="min-w-0">
             {otherWork.length > 0 && (
@@ -379,7 +415,8 @@ function PortalHomeWorkspace() {
           canEdit={canEditSchedule}
           onAdd={(date) => setScheduleDraft({ date, title: "", kind: "main" })}
           onEdit={(item) => setScheduleDraft({ id: item.id.replace(/^shared-/, ""), date: item.date, title: item.title, kind: item.kind })}
-          onDelete={async (item) => { setActionError(null); try { await deleteMilestone(item.id.replace(/^shared-/, "")); } catch (error) { setActionError(error instanceof Error ? error.message : String(error)); } }}
+          onToggleDone={(item) => void changeScheduleDone(item, !item.done)}
+          onDelete={(item) => void removeSchedule(item)}
         />}</details>
 
         <div className={styles.guide}><Link href="/library/guide"><strong>{monthlyMinistry.month}월 사역 가이드</strong><span>{monthlyMinistry.curriculum}</span><small>사역계획 가안 · {monthlyMinistry.focus.join(" · ")}</small></Link><Link href="/help/feedback">문제 제보</Link></div>

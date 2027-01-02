@@ -19,7 +19,7 @@ import styles from "./meetings.module.css";
 export default function MeetingsHome() {
   const { user, roles } = useAuth();
   const allowed = canEditArea("retreat-admin", roles);
-  return <WorkspaceAccessGate allowed={allowed} area="회의록" backHref="/events" backLabel="수련회 목록으로">
+  return <WorkspaceAccessGate allowed={allowed} area="수련회 회의록" backHref="/events" backLabel="수련회 목록으로">
     <MeetingsWorkspace key={`${user?.uid ?? "guest"}:${roles.semester}:${roles.retreat}`} />
   </WorkspaceAccessGate>;
 }
@@ -54,7 +54,7 @@ function MeetingsWorkspace() {
 
   return <main className={`team-first-page ${styles.page}`}>
     <header className={styles.heading}>
-      <div><h1>회의록</h1><p>수련회 프로그램 준비회의와 결정 사항을 모아봅니다.</p></div>
+      <div><h1>수련회 회의록</h1><p>수련회 프로그램 준비회의와 결정 사항을 모아봅니다.</p></div>
       <Link href="/events" className="btn-secondary">수련회로 이동<ArrowRight aria-hidden="true" size={16} /></Link>
     </header>
     {error ? <LoadFailureNotice title="수련회 목록을 불러오지 못했습니다." onRetry={() => setAttempt((value) => value + 1)} />
