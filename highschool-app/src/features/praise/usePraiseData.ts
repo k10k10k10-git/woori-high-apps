@@ -3,13 +3,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { executePraiseCommand, praiseOperationId, subscribePraiseWorkspace } from "./api";
 import type { PraiseCommand, PraiseView } from "./types";
 
+/** 이 기록에 고른 회차가 들어 있는가. 회차를 지정하지 않고 받은 기본 회차도 번호가 같으면 그대로 쓴다. */
+function holdsMeeting(shown: { attendanceMeeting?: string; view: PraiseView }, meeting?: string) {
+  return shown.attendanceMeeting === undefined || shown.attendanceMeeting === meeting || Boolean(meeting && shown.view.scopeMeetingId === meeting);
+}
+
 export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
   const [snapshot, setSnapshot] = useState<{ workspaceId: string; attendanceMeeting?: string; view: PraiseView } | null>(null);
   const [complete, setComplete] = useState<{ workspaceId: string; view: PraiseView } | null>(null);
   const view = snapshot?.workspaceId === workspaceId ? snapshot.view : null;
   const fullView = complete?.workspaceId === workspaceId ? complete.view : null;
   // 모든 회차가 든 기록은 어느 회차를 골라도 그대로 쓴다.
-  const scopeReady = Boolean(view && (snapshot?.attendanceMeeting === undefined || snapshot.attendanceMeeting === attendanceMeeting));
+  const scopeReady = Boolean(view && snapshot && holdsMeeting(snapshot, attendanceMeeting));
   const [error, setError] = useState("");
   const [errorCode, setErrorCode] = useState("");
   const [notice, setNotice] = useState("");
@@ -21,18 +26,18 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
   }
   const writing = useRef(false);
   const retry = useRef<{ workspaceId: string; signature: string; operationId: string } | null>(null);
-  const shown = useRef<{ workspaceId: string; attendanceMeeting?: string } | null>(null);
+  const shown = useRef<{ workspaceId: string; attendanceMeeting?: string; view: PraiseView } | null>(null);
   const selected = useRef({ workspaceId, attendanceMeeting });
   const subscription = useRef<ReturnType<typeof subscribePraiseWorkspace> | null>(null);
   useEffect(() => {
     const scope = { workspaceId, attendanceMeeting };
     selected.current = scope;
     if (!workspaceId) return;
-    const hasData = shown.current?.workspaceId === workspaceId && shown.current.attendanceMeeting === undefined;
+    const hasData = shown.current?.workspaceId === workspaceId && holdsMeeting(shown.current, attendanceMeeting);
     const current = subscribePraiseWorkspace(workspaceId, (next) => {
       if (selected.current !== scope) return;
-      shown.current = scope;
-      setSnapshot({ ...scope, view: next });
+      shown.current = { ...scope, view: next };
+      setSnapshot(shown.current);
       if (attendanceMeeting === undefined) setComplete({ workspaceId, view: next });
       setError(""); setErrorCode("");
     }, (failure) => {
@@ -56,8 +61,8 @@ export function usePraiseData(workspaceId: string, attendanceMeeting?: string) {
       const result = await executePraiseCommand(workspaceId, command, operationId, attendanceMeeting);
       if (retry.current?.operationId === operationId) retry.current = null;
       if (selected.current === scope) {
-        shown.current = scope;
-        setSnapshot({ ...scope, view: result.view });
+        shown.current = { ...scope, view: result.view };
+        setSnapshot(shown.current);
         if (attendanceMeeting === undefined) setComplete({ workspaceId, view: result.view });
         setNotice(result.logPending ? "업무 기록은 저장되었습니다. 통합 활동 로그 반영은 지연 중입니다." : "저장했습니다.");
       }
