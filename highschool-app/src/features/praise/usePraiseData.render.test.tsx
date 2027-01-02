@@ -38,6 +38,14 @@ describe("찬양 기록 구독과 저장", () => {
     act(() => emit(praiseFixture())); rerender({ meeting: undefined });
     expect(result.current.scopeReady).toBe(false);
   });
+  it("회차를 지정하지 않고 받은 기본 회차를 주소에 적어도 같은 회차면 그대로 쓴다", () => {
+    const { result, rerender } = renderHook(({ meeting }) => usePraiseData("workspace-a", meeting), { initialProps: { meeting: "" } });
+    act(() => emit({ ...praiseFixture(), scopeMeetingId: "meeting-1" }));
+    rerender({ meeting: "meeting-1" });
+    expect(result.current.scopeReady).toBe(true); expect(mocks.subscribe.mock.calls.at(-1)?.slice(3)).toEqual(["meeting-1", true]);
+    rerender({ meeting: "meeting-2" });
+    expect(result.current.scopeReady).toBe(false); expect(mocks.subscribe.mock.calls.at(-1)?.slice(3)).toEqual(["meeting-2", false]);
+  });
   it("응답 유실 뒤 같은 작업은 같은 번호를 재사용하고 성공·내용 변경 뒤에는 새 번호를 쓴다", async () => {
     const view = praiseFixture(); mocks.execute.mockRejectedValueOnce(new Error("응답을 받지 못했습니다.")).mockResolvedValue({ view, logPending: false });
     const { result } = renderHook(() => usePraiseData("workspace-a")); act(() => emit(view));
