@@ -10,7 +10,7 @@ vi.mock("./components/stageExport", () => ({ exportStagePNG: mocks.png, printSta
 vi.mock("@/lib/firebase", () => ({ auth: { currentUser: { uid: "praise-user" } }, db: {} }));
 import PraiseWorkspace from "./PraiseWorkspace";
 import { praiseFixture } from "./components/praiseTestFixtures";
-import type { PraiseStageVersion } from "./types";
+import type { PraiseStageVersion, PraiseView } from "./types";
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); window.history.replaceState(null, "", "/sunday-ministry/praise"); mocks.references.mockResolvedValue({ semesters: [] }); mocks.accounts.mockResolvedValue({ accounts: [] }); mocks.sharedReferences.mockResolvedValue({ semesters: [] }); mocks.roster.mockResolvedValue({ people: [], semesterHref: null }); const view = praiseFixture(); mocks.list.mockResolvedValue({ workspaces: [view.meta], canCreate: true }); mocks.data.mockReturnValue({ view, fullView: view, scopeReady: true, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" }); });
 afterEach(cleanup);
 describe("지난번 운영 기간 먼저 열기", () => {
@@ -70,6 +70,47 @@ describe("찬양팀 작업공간", () => {
     rerender(<PraiseWorkspace workspaceId="synthetic-workspace" embedded />);
     expect(screen.queryByText(/불러오는 중입니다/)).not.toBeInTheDocument();
     expect(screen.getByText("조회된 변경 기록이 없습니다.")).toBeInTheDocument();
+  });
+  describe("등단 탭은 고른 회차만 받는다", () => {
+    const answer = (view: PraiseView, scopeReady = true) => mocks.data.mockReturnValue({ view, fullView: null, scopeReady, execute: mocks.execute, refresh: mocks.refresh, busy: false, error: "", notice: "" });
+    function stageView(): PraiseView {
+      const view = praiseFixture();
+      const version: PraiseStageVersion = { id: "version-1", meetingId: "meeting-1", number: 1, kind: "CONFIRMED", createdAt: 1, createdBy: "actor", inputRevision: "revision-1", worshipDate: view.meetings[0].worshipDate, config: { ...view.policy!.stage, leaderType: "STAFF", leaderId: "staff-1", staffOnly: false }, leaderName: "합성스탭가", services: [{ department: "FIRST", assignments: [] }, { department: "SECOND", assignments: [] }], candidates: [], overrides: [], warnings: [], acknowledgedWarnings: true };
+      view.meetings.push({ ...view.meetings[0], id: "meeting-2", date: "2026-09-12", worshipDate: "2026-09-13", sequence: 2, title: "두 번째 모임" });
+      return { ...view, scopeMeetingId: "meeting-1", stages: [version] };
+    }
+    const open = () => <PraiseWorkspace workspaceId="synthetic-workspace" initialTab="등단" />;
+    beforeEach(() => { window.history.replaceState(null, "", "/sunday-ministry/praise?meeting=meeting-1"); });
+    it("등단표가 아직 없는 첫 응답에서는 편성판 대신 불러오는 중을 보이고, 오면 저장된 등단표를 고른다", async () => {
+      const view = stageView(); answer({ ...view, stages: [], inputRevisions: {}, partial: true });
+      const { rerender } = render(open());
+      await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+      expect(mocks.data).toHaveBeenLastCalledWith("synthetic-workspace", "meeting-1");
+      expect(screen.getByText("등단표를 불러오는 중입니다…")).toBeInTheDocument(); expect(screen.queryByLabelText("저장된 등단표")).not.toBeInTheDocument();
+      answer({ ...view, audit: [], partial: true, stagesReady: true }); rerender(open());
+      expect(screen.getByLabelText("저장된 등단표")).toHaveValue("version-1"); expect(screen.queryByText("등단표를 불러오는 중입니다…")).not.toBeInTheDocument();
+    });
+    it("편집하던 초안은 전체 기록으로 바뀌거나 다른 탭에 다녀와도 남는다", async () => {
+      const view = stageView(); answer({ ...view, partial: true, stagesReady: true });
+      const { rerender } = render(open()); await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+      fireEvent.click(screen.getByText("등단 조건과 후보 예외"));
+      fireEvent.click(screen.getByLabelText("스탭만 등단")); expect(screen.getByText("초안 저장 후 확정·내보내기 가능")).toBeInTheDocument();
+      answer({ ...view }); rerender(open()); expect(screen.getByLabelText("스탭만 등단")).toBeChecked();
+      answer({ ...view }, false); fireEvent.click(screen.getByRole("tab", { name: "팀원·조" }));
+      expect(mocks.data).toHaveBeenLastCalledWith("synthetic-workspace", undefined);
+      answer({ ...view }); fireEvent.click(screen.getByRole("tab", { name: "등단" }));
+      expect(screen.getByLabelText("스탭만 등단")).toBeChecked();
+    });
+    it("회차를 바꾸면 새 회차의 등단표가 올 때까지 이전 회차 기록으로 편성판을 열지 않는다", async () => {
+      const view = stageView(); answer(view);
+      render(open()); await waitFor(() => expect(mocks.list).toHaveBeenCalled());
+      answer(view, false); fireEvent.change(screen.getByLabelText("모임 회차"), { target: { value: "meeting-2" } });
+      expect(screen.queryByLabelText("저장된 등단표")).not.toBeInTheDocument(); expect(screen.getByText("선택한 기록을 불러오는 중입니다…")).toBeInTheDocument();
+      answer({ ...view, scopeMeetingId: "meeting-2", stages: [{ ...view.stages[0], id: "version-9", meetingId: "meeting-2" }] });
+      fireEvent.click(screen.getByRole("tab", { name: "등단" }));
+      fireEvent.click(screen.getByRole("tab", { name: "이번 주" })); fireEvent.click(screen.getByRole("tab", { name: "등단" }));
+      expect(screen.getByLabelText("저장된 등단표")).toHaveValue("version-9");
+    });
   });
   it("작은 화면에서 기간·모임 변경을 펼칠 수 있게 한다", async () => {
     render(<PraiseWorkspace workspaceId="synthetic-workspace" />);

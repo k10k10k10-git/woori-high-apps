@@ -129,6 +129,11 @@ export async function listStageVersionIds(id: string): Promise<string[]> {
   const value = await getPraiseAdmin().database.shallow(praisePaths.section(id, "stageVersions"));
   return value === null || value === undefined ? [] : Object.keys(object(value));
 }
+/** 등단 기록 전체만 읽는다. 학생별 과거 이력표를 펼쳤을 때 쓴다. */
+export async function readStageVersions(id: string): Promise<PraiseState["stageVersions"]> {
+  const { stageVersions } = await readSections({ stageVersions: praisePaths.section(id, "stageVersions") });
+  return workspace({ schemaVersion: 1, meta: { id }, policy: {}, stageVersions }, id)!.stageVersions;
+}
 /** 목차로 이력 기준을 채우고, 본문은 지정한 회차의 등단 기록만 읽는다. 다른 회차의 배정·후보는 비어 있다. */
 export async function readMeetingStages(state: PraiseState, index: readonly PraiseStageIndexEntry[], meetingId: string): Promise<PraiseState["stageVersions"]> {
   const id = state.meta.id, own = index.filter((entry) => entry.meetingId === meetingId);

@@ -18,6 +18,7 @@ import {
   listStageVersionIds,
   listWorkspaceIds,
   readMeetingStages,
+  readStageVersions,
   readWorkspace,
   readWorkspaceCore,
   readWorkspaceMeeting,
@@ -30,7 +31,7 @@ import { recallStageIndex, rememberStageIndex } from "./stageIndex";
 import { fingerprint } from "./stageModel";
 import { projectPraiseAudit } from "./projection";
 import { requireValue } from "./validation";
-import { praiseView } from "./view";
+import { praiseView, visiblePraiseStages } from "./view";
 import { assertSharedAttendanceCurrent, initialSharedSessions, loadSharedAttendance, overlaySharedAttendance } from "./sharedAttendance";
 import { executeSharedAttendance, executeSharedAttendanceEntries, pendingSharedAttendance, resolveSharedAttendance } from "./sharedAttendanceWrite";
 
@@ -68,6 +69,15 @@ export async function readPraiseFirstView(actor: PraiseActor, workspaceId: strin
   const view = praiseView(shared ? overlaySharedAttendance(state, shared) : state, actor, shared?.sources, undefined, meeting?.id ?? "");
   // 등단 이력 없이 계산한 기준값은 실제와 다르다. 보내지 않는다.
   return stageVersions ? { ...view, partial: true, stagesReady: true } : { ...view, inputRevisions: {}, partial: true };
+}
+
+/** 학생별 과거 등단 기록. 확정본만, 전체 조회와 같은 권한 범위로 준다. */
+export async function readPraiseStageHistory(actor: PraiseActor, workspaceId: string) {
+  requirePraiseAccess(actor);
+  const [found, stageVersions] = await Promise.all([readWorkspaceCore(workspaceId), readStageVersions(workspaceId)]);
+  const core = requireReadable(actor, found), versions = Object.values(stageVersions);
+  await rememberStageIndex(workspaceId, versions);
+  return { stages: visiblePraiseStages(versions.filter((version) => version.kind === "CONFIRMED"), praisePermissions(actor, core).stageEdit) };
 }
 
 function selectedMeeting(state: PraiseState, attendanceMeeting: string) {
@@ -330,5 +340,7 @@ export async function executePraise(
   );
   if (command.type === "attendance.set" || command.type === "availability.set") return savedAttendance(result, actor, attendanceMeeting, afterResponse);
   const logPending = await projectPraiseAudit(result);
+  // 새 등단 기록으로 번호 목록이 바뀌었다. 다음에 여는 사람이 기다리지 않도록 목차를 바로 적어 둔다.
+  if (command.type.startsWith("stage.")) await rememberStageIndex(workspaceId, Object.values(result.stageVersions));
   return { view: await resolvedPraiseView(result, actor, attendanceMeeting), logPending };
 }

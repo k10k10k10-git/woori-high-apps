@@ -14,7 +14,7 @@ import { defaultPraiseMeeting } from "./domain/workflow";
 import { praiseSemesterHref, selectPraiseWorkspace } from "./navigation";
 import { isPraiseHistoricalReadOnly } from "./domain/operatingBoundary";
 import { toSeoulDate } from "./domain/terms";
-import type { PraiseMeta } from "./types";
+import type { PraiseMeta, PraiseView } from "./types";
 import { PraiseAttendance, type PraiseAttendanceDisplay } from "./components/PraiseAttendance";
 import { PraiseStage } from "./components/PraiseStage";
 import { PraisePeople } from "./components/PraisePeople";
@@ -91,8 +91,12 @@ function WorkspaceBody({ workspaceId, initialTab, initialMeetingId, initialPerso
   const [meetingId, setMeetingId] = useState(initialMeetingId);
   const [meetingSource, setMeetingSource] = useState(initialMeetingId);
   if (meetingSource !== initialMeetingId) { setMeetingSource(initialMeetingId); setMeetingId(initialMeetingId); }
-  const scopedAttendance = tab === "week" || (tab === "attendance" && attendanceDisplay === "meeting");
+  const scopedAttendance = tab === "week" || tab === "stage" || (tab === "attendance" && attendanceDisplay === "meeting");
   const { view, fullView, scopeReady, busy, error, errorCode, notice, execute, refresh } = usePraiseData(workspaceId, scopedAttendance ? meetingId : undefined);
+  // 등단 편집 중인 초안은 다른 탭에 다녀와도 남아야 하므로, 등단표가 든 마지막 기록을 따로 붙잡는다.
+  const [stageView, setStageView] = useState<PraiseView | null>(null);
+  const nextStageView = !view ? null : scopeReady && (!view.partial || view.stagesReady) ? view : stageView;
+  if (nextStageView !== stageView) setStageView(nextStageView);
   useEffect(() => { if (view) onWorkspaceMeta(view.meta); }, [onWorkspaceMeta, view]);
   const settled = Boolean(view || error);
   useEffect(() => { if (settled) onSettled(); }, [onSettled, settled]);
@@ -114,6 +118,7 @@ function WorkspaceBody({ workspaceId, initialTab, initialMeetingId, initialPerso
   const statusTone = view.meta.status === "archived" || view.meta.mode === "setup" ? "muted" : view.meta.mode === "shadow" ? "warning" : "live";
   const props = { view, execute: locked ? async () => false : execute, busy };
   const completeProps = fullView && { ...props, view: fullView };
+  const stageProps = stageView && (stageView.scopeMeetingId === undefined || stageView.scopeMeetingId === (meeting?.id ?? "")) ? { ...props, view: stageView } : null;
   const peopleProps = completeProps && { ...completeProps, execute: praisePersonWriteLocked(completeProps.view) ? async () => false : execute };
   const editPerson = (id: string) => { setPeopleSection("people"); setPersonId(id); setTab("people"); setVisited((current) => new Set([...current, "people"])); updatePraiseLocation({ workspace: workspaceId, tab: "people", meeting: meeting?.id ?? null, person: id, section: "people" }); };
   const closeRequestedPerson = () => { setPersonId(""); updatePraiseLocation({ workspace: workspaceId, tab: "people", meeting: meeting?.id ?? null, person: null }); };
@@ -131,7 +136,8 @@ function WorkspaceBody({ workspaceId, initialTab, initialMeetingId, initialPerso
     {!scopeReady && activeTab !== "attendance" && !blockedTab && !error && <p className="praise-loading" role="status">선택한 기록을 불러오는 중입니다…</p>}
     <div role="tabpanel" id="praise-panel-week" aria-labelledby="praise-tab-week" hidden={activeTab !== "week" || !scopeReady}>{activeTab === "week" && scopeReady && <PraiseWeek view={view} meeting={meeting} onTab={selectTab} />}</div>
     {canAttend && visited.has("attendance") && <div role="tabpanel" id="praise-panel-attendance" aria-labelledby="praise-tab-attendance" hidden={activeTab !== "attendance"}><PraiseAttendance {...props} meeting={meeting} active={activeTab === "attendance"} loading={!scopeReady} loadFailed={Boolean(error)} quickEntry display={attendanceDisplay} onDisplayChange={setAttendanceDisplay} onSelectMeeting={selectMeeting} onEditPerson={view.permissions.manage ? editPerson : undefined} /></div>}
-    {completeProps && visited.has("stage") && <div role="tabpanel" id="praise-panel-stage" aria-labelledby="praise-tab-stage" hidden={activeTab !== "stage" || !scopeReady}><PraiseStage key={meeting?.id ?? "no-meeting"} {...completeProps} meeting={meeting} /></div>}
+    {activeTab === "stage" && scopeReady && !stageProps && !error && <p className="praise-loading" role="status">등단표를 불러오는 중입니다…</p>}
+    {stageProps && visited.has("stage") && <div role="tabpanel" id="praise-panel-stage" aria-labelledby="praise-tab-stage" hidden={activeTab !== "stage" || !scopeReady}><PraiseStage key={meeting?.id ?? "no-meeting"} {...stageProps} meeting={meeting} /></div>}
     {peopleProps && (view.permissions.manage || view.permissions.stageEdit) && visited.has("people") && <div role="tabpanel" id="praise-panel-people" aria-labelledby="praise-tab-people" hidden={activeTab !== "people" || !scopeReady}><PraisePeople {...peopleProps} requestedSection={peopleSection === "import" && !view.permissions.manage ? "people" : peopleSection} onSectionChange={(section) => { setPeopleSection(section); updatePraiseLocation({ workspace: workspaceId, tab: "people", meeting: meeting?.id ?? null, section }); }} requestedPersonId={personId || undefined} onRequestedPersonClose={closeRequestedPerson} /></div>}
     {completeProps && view.permissions.manage && visited.has("settings") && <div role="tabpanel" id="praise-panel-settings" aria-labelledby="praise-tab-settings" hidden={activeTab !== "settings" || !scopeReady}><PraiseSettings {...completeProps} /></div>}
   </>;
